@@ -31,7 +31,7 @@ ou para a próxima chamada de uma partida existente, preservando a chamada ativa
 - [x] Revisão concorrente de configuração é recusada sem mover peças.
 - [x] Configuração nova sobrevive à resposta da chamada anterior.
 - [x] UI mostra somente opções aprovadas para jogar e níveis documentados para testar.
-- [ ] Publicar as duas funções atualizadas, conforme autorização do proprietário.
+- [x] Publicar as duas funções atualizadas, conforme autorização do proprietário.
 - [ ] Executar os testes reais dos novos pares e registrar resultados no projeto.
 
 ## Arquivos alterados
@@ -100,10 +100,10 @@ tokens, raciocínio interno e publicação de outras funções. Sem novas depend
 
 ## Limitações e pendências conhecidas
 
-- Validação real dos novos pares depende de publicação seletiva autorizada e
-  execução com conta aprovada/App Check. A consulta da CLI não comprova inferência.
-- O PRD, seção 11, exclui publicação do escopo anterior; solicitar autorização
-  explícita antes de publicar as duas funções atualizadas.
+- As funções foram publicadas. Validação real dos novos pares depende de
+  execução com conta aprovada/App Check; publicação e consulta da CLI não comprovam inferência.
+- O proprietário autorizou explicitamente esta publicação em 2026-10-16,
+  após revisão da implementação e das validações locais.
 - Evidência mostra sucesso anterior, não disponibilidade futura. Níveis altos
   podem exceder os limites existentes de 60 s/4.096 tokens e falhar explicitamente.
 - O padrão Flash-Lite/default foi validado pelo proprietário anteriormente e é
@@ -122,3 +122,36 @@ tokens, raciocínio interno e publicação de outras funções. Sem novas depend
    na chamada seguinte.
 5. Saia e retome, conferindo escolha e histórico preservados. Falhas devem aparecer
    explicitamente, com o modelo escolhido, sem substituição.
+
+## Publicação autorizada — 2026-10-16
+
+O proprietário autorizou a publicação do incremento do commit 4be5caf. Executado:
+
+```bash
+firebase deploy --only functions:ai-chess:aiChessProbe,functions:ai-chess:aiChessGame --project timekeeper-d9a0a --non-interactive
+```
+
+Saída real, processo concluído com código zero:
+
+```text
+✔  functions[ai-chess:aiChessGame(us-central1)] Successful update operation.
+✔  functions[ai-chess:aiChessProbe(us-central1)] Successful update operation.
+✔  Deploy complete!
+```
+
+O deploy usou Node.js 24, 2ª geração, no codebase ai-chess. Não publicou outras
+funções, regras ou frontend. A aba local disponível ao agente estava sem sessão;
+a validação real de combinações continua pendente de login Google/App Check na
+conta aprovada. Não foram feitas chamadas de geração nem testes de modelos nesta
+publicação. O catálogo novo deve ser consultado depois de entrar na aplicação.
+
+A verificação HTTP posterior confirmou proteção dos dois endpoints, sem enviar
+credenciais e sem gerar conteúdo:
+
+```text
+aiChessProbe: HTTP 401, UNAUTHENTICATED
+aiChessGame: HTTP 401, UNAUTHENTICATED
+```
+
+Após registrar a evidência, check:docs e git diff --check passaram. A implementação
+permanece a mesma da validação completa anterior; esta etapa alterou documentação.

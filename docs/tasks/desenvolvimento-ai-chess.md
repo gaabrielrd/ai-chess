@@ -80,7 +80,7 @@ Veja a [ADR 0018](../decisions/0018-geracao-gemini-no-backend.md).
 Catálogo documentado, teste individual com evidência privada no backend e seleção
 por chamada implementados. O padrão anteriormente validado continua disponível;
 os outros 12 pares ficam como candidatos até teste real. A revisão de configuração
-não invalida a chamada ativa. Publicação seletiva das duas funções e evidências
-reais de cada par continuam pendentes; não marcar a validação real como concluída
+não invalida a chamada ativa. As duas funções foram publicadas com autorização explícita do proprietário.
+Evidências reais de cada novo par continuam pendentes; não marcar a validação real como concluída
 com base nos testes simulados. Ver [plano](modelos-raciocinio.md) e
 [ADR 0020](../decisions/0020-catalogo-validado-e-configuracao-da-ia.md).
