@@ -126,3 +126,20 @@ localhost. Os testes do diagnóstico verificam campos, projeto e toolchain sem
 rede. Esses testes não comprovam atestação real, login, aprovação ou inferência.
 `npm run ai:check` retorna pendências enquanto a configuração do console não for
 fornecida; não integra o validate, pois este continua independente de credenciais.
+
+## Regras Firestore
+
+Execute também `npm run test:rules` ao alterar regras ou a configuração Firebase.
+Requer Firebase CLI e Java 21 disponíveis no PATH; não exige login. No macOS com
+OpenJDK 21 do Homebrew, use `PATH="/opt/homebrew/opt/openjdk@21/bin:$PATH" npm run test:rules`.
+A primeira execução da CLI pode baixar o emulador. O teste usa somente o projeto
+fictício `demo-ai-chess`, database `ai-chess` e loopback na porta 8085.
+
+`scripts/firebase/firestore.rules.test.mjs` exercita a autorização real do emulador
+por REST, com identidades simuladas: membro próprio, aprovação ausente ou inválida,
+autoaprovação negada, jogos próprios, isolamento entre contas, consultas sem filtro,
+revogação e escritas negadas. Não adiciona dependências. O teste recusa execução
+sem o endereço local exato do emulador e não usa credenciais reais.
+
+Esse gate é separado de `validate`, como o E2E, para evitar download de binários
+implicitamente. Não comprova App Check, índices remotos ou regras publicadas.

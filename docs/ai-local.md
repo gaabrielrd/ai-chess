@@ -93,6 +93,41 @@ administrada pelo proprietário no console. As regras do backend precisam permit
 somente leitura autorizada; não use regras abertas ou a database `(default)` para
 fazer o teste passar. A criação/escrita de partidas remotas continua fora desta etapa.
 
+### Publicar regras e índice da database ai-chess
+
+As regras iniciais `allow read, write: if false` bloqueiam inclusive a consulta
+da aprovação. O arquivo [firestore.rules](../firebase/firestore.rules) permite
+que uma sessão com e-mail verificado consulte somente o próprio documento de
+membro. Um membro com `approved: true` pode ler somente jogos com seu `ownerUid`.
+Todas as escritas pelo cliente continuam negadas, inclusive autoaprovação.
+
+O [firebase.json](../firebase.json) contém exclusivamente a database `ai-chess`.
+Após revisar e testar as regras, publique regras e índice com a CLI autenticada:
+
+```bash
+firebase deploy --only firestore:ai-chess --project timekeeper-d9a0a
+```
+
+Esse comando altera permissões remotas da database selecionada. A configuração
+não inclui Hosting, Functions nem outras databases. Não execute `firebase init`
+para substituir esta configuração. O índice atende à consulta de `games` com
+`ownerUid` ascendente e `lastMoveAt` descendente; aguarde sua construção antes
+de validar a listagem. Veja o [deploy por database](https://firebase.google.com/docs/rules/manage-deploy).
+
+No console, selecione **Firestore → database ai-chess → Dados** e crie:
+
+- Coleção: `members`.
+- ID do documento: o e-mail exato usado no login, em minúsculas.
+- Campo: `approved`, tipo **boolean**, valor **true**.
+
+Faça isso como administrador do projeto, fora do app. Sem esse documento ou com
+`approved: false`, a aplicação deve mostrar acesso não aprovado. Recarregue
+`/firebase` após a publicação; as regras podem levar alguns minutos para propagar.
+Se a listagem pedir índice, confirme que o deploy terminou e o índice ficou pronto.
+
+Os testes no emulador validam as permissões, mas não comprovam a publicação no
+projeto real. Regras Firestore não autorizam chamadas de AI Logic.
+
 ## 7. Preparar o teste de geração
 
 A [lista oficial de modelos](https://firebase.google.com/docs/ai-logic/models)

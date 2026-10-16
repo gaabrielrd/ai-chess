@@ -25,6 +25,7 @@
     "test:unit": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:setup": "node --test scripts/*.test.mjs",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-ai-chess \"node --test scripts/firebase/*.test.mjs\"",
     "test:e2e": "playwright test",
     "test:e2e:update": "playwright test --update-snapshots",
     "test:watch": "vitest",

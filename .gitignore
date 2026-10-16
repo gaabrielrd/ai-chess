@@ -32,3 +32,5 @@ Thumbs.db
 
 # Logs locais da CLI Firebase podem conter dados de autenticação.
 firebase-debug*.log
+firestore-debug.log
+ui-debug.log

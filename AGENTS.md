@@ -63,6 +63,7 @@
 
 - Use Node 24 (mínimo 24.12.0, anterior a 25) e npm 10.6.0, conforme .nvmrc, engines e packageManager.
 - No projeto Firebase compartilhado, use exclusivamente a database ai-chess; nunca inicialize a database (default), Analytics ou outros serviços sem necessidade aprovada.
+- Preserve o destino único ai-chess em firebase.json; publique com --only firestore:ai-chess e --project timekeeper-d9a0a.
 
 ## Dependências
 
@@ -97,6 +98,7 @@
 - Toda mudança de comportamento deve considerar testes.
 - Teste o resultado observável.
 - `npm run test` aplica limites de cobertura; não os reduza para fazer passar.
+- Execute também `npm run test:rules` ao alterar regras ou configuração Firebase; use somente o projeto fictício demo-ai-chess no emulador.
 
 ## Documentação
 

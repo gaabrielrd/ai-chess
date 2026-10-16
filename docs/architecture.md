@@ -289,3 +289,18 @@ solicitados; acesso e cotas no projeto permanecem pendentes. App Check e login
 não comprovam aprovação. Hooks novos são preview, têm escopo de projeto e não
 cobrem streaming/Live. A proteção efetiva precisa ser desenhada e validada antes
 de expor a geração. Procedimento e fontes: [ambiente IA local](ai-local.md).
+
+### Regras de leitura do Firestore
+
+`firebase.json` associa somente `ai-chess` a `firebase/firestore.rules` e ao
+índice composto de `games` (`ownerUid` ascendente, `lastMoveAt` descendente).
+As regras exigem e-mail verificado, normalizam o e-mail em minúsculas e permitem
+apenas obter o próprio documento `members`; não permitem listar membros.
+Jogos exigem aprovação booleana verdadeira e propriedade pelo UID da sessão.
+Consultas precisam restringir `ownerUid`; regras não filtram resultados.
+Nenhum cliente pode escrever membros ou jogos nesta etapa. Aprovação e revogação
+são administrativas. Subcoleções e demais caminhos permanecem negados.
+
+`npm run test:rules` testa a política no emulador com projeto fictício, sem acesso
+remoto. Publicação e índice pronto no projeto compartilhado exigem verificação
+separada. Esta política não protege AI Logic nem habilita partidas conectadas.
