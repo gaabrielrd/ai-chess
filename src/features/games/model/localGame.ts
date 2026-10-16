@@ -1,4 +1,11 @@
 import {
+  createClock,
+  expireClock,
+  transitionClock,
+  type GameClock,
+  type TimeControl,
+} from './timeControl';
+import {
   automaticOutcome,
   canClaimDraw,
   claimableMoves,
@@ -13,6 +20,7 @@ import {
 import { DEFAULT_DIFFICULTY, LOCAL_DIFFICULTIES, type LocalDifficulty } from '@/features/ai-player';
 
 export interface LocalGame extends Position {
+  clock?: GameClock | null;
   id: string;
   human: Color;
   difficulty: LocalDifficulty;
@@ -30,9 +38,11 @@ export function newGame(
   color: 'w' | 'b' | 'random',
   random = Math.random,
   difficulty: LocalDifficulty = DEFAULT_DIFFICULTY,
+  timeControl: TimeControl = 'none',
 ): LocalGame {
   const now = new Date().toISOString();
   return {
+    clock: createClock(timeControl, Date.parse(now)),
     id: crypto.randomUUID(),
     human: color === 'random' ? (random() < 0.5 ? 'w' : 'b') : color,
     difficulty,
@@ -50,7 +60,7 @@ export function newGame(
 function assertActive(game: LocalGame) {
   if (game.outcome) throw new Error('A partida já terminou.');
 }
-export function moveGame(
+function applyMoveGame(
   game: LocalGame,
   move: Ply,
   source: 'human' | 'random' | 'engine',
@@ -73,7 +83,7 @@ export function moveGame(
   };
   return { ...next, outcome: automaticOutcome(next) };
 }
-export function resign(game: LocalGame): LocalGame {
+function applyResign(game: LocalGame): LocalGame {
   assertActive(game);
   return {
     ...game,
@@ -81,7 +91,7 @@ export function resign(game: LocalGame): LocalGame {
     outcome: { winner: game.human === 'w' ? 'b' : 'w', reason: 'Desistência' },
   };
 }
-export function offerDraw(game: LocalGame, by: 'human' | 'computer'): LocalGame {
+function applyOfferDraw(game: LocalGame, by: 'human' | 'computer'): LocalGame {
   assertActive(game);
   if (game.drawOffer) throw new Error('Já existe uma proposta de empate.');
   const humanTurn = replay(game).chess.turn() === game.human;
@@ -96,7 +106,7 @@ export function offerDraw(game: LocalGame, by: 'human' | 'computer'): LocalGame 
         : 'O computador oferece empate (decisão aleatória).',
   };
 }
-export function answerDraw(game: LocalGame, accepted: boolean): LocalGame {
+function applyAnswerDraw(game: LocalGame, accepted: boolean): LocalGame {
   assertActive(game);
   if (!game.drawOffer) throw new Error('Não há proposta de empate.');
   return {
@@ -106,7 +116,7 @@ export function answerDraw(game: LocalGame, accepted: boolean): LocalGame {
     message: accepted ? 'Empate aceito.' : 'Empate recusado. O turno permanece o mesmo.',
   };
 }
-export function claimDraw(game: LocalGame, intended?: Ply): LocalGame {
+function applyClaimDraw(game: LocalGame, intended?: Ply): LocalGame {
   assertActive(game);
   if (game.drawOffer || !canClaimDraw(game, intended))
     throw new Error('Não é possível reivindicar empate nesta posição.');
@@ -118,4 +128,39 @@ export function claimDraw(game: LocalGame, intended?: Ply): LocalGame {
 }
 export function computerCanClaim(game: LocalGame) {
   return canClaimDraw(game) ? undefined : claimableMoves(game)[0];
+}
+
+function timedChange(
+  game: LocalGame,
+  change: (game: LocalGame) => LocalGame,
+  now: number,
+): LocalGame {
+  assertActive(game);
+  const checked = expireClock(game, now);
+  if (checked.outcome) return checked;
+  const next = change(game);
+  return {
+    ...next,
+    clock: transitionClock(game.clock, next.moves.length > game.moves.length, !!next.outcome, now),
+  };
+}
+export function moveGame(
+  game: LocalGame,
+  move: Ply,
+  source: 'human' | 'random' | 'engine',
+  now = Date.now(),
+): LocalGame {
+  return timedChange(game, () => applyMoveGame(game, move, source), now);
+}
+export function resign(game: LocalGame, now = Date.now()): LocalGame {
+  return timedChange(game, applyResign, now);
+}
+export function offerDraw(game: LocalGame, by: 'human' | 'computer', now = Date.now()): LocalGame {
+  return timedChange(game, () => applyOfferDraw(game, by), now);
+}
+export function answerDraw(game: LocalGame, accepted: boolean, now = Date.now()): LocalGame {
+  return timedChange(game, () => applyAnswerDraw(game, accepted), now);
+}
+export function claimDraw(game: LocalGame, intended?: Ply, now = Date.now()): LocalGame {
+  return timedChange(game, () => applyClaimDraw(game, intended), now);
 }

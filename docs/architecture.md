@@ -468,3 +468,39 @@ cursor composto e páginas de 20; índice está versionado na database ai-chess.
 `admin` usa apenas a interface pública de `access` e mantém o serviço de listagem
 e decisão em services. Controles e confirmações usam shared/ui. A role não amplia
 permissões sobre jogos ou modelos. Nenhuma dependência nova foi adicionada.
+
+### Controle de tempo opcional
+
+Implementação do [plano de controle de tempo](tasks/controle-de-tempo.md), conforme
+[ADR 0023](decisions/0023-controle-de-tempo.md). A feature `games` concentra o
+catálogo de presets e cálculos puros em `model/timeControl.ts`, a seleção local e
+Gemini, os relógios por jogador e a reconciliação dos prazos.
+
+O estado persistido contém preset, saldos de brancas/pretas em milissegundos,
+cor ativa e instante de início do turno. `clock: null` identifica partida sem
+relógio; o frontend normaliza registros remotos legados sem esse campo. O catálogo
+local mantém a chave ai-chess:local:v1, agora com envelope versão 3; migra versões
+1/2 para sem relógio, preservando dificuldade e histórico. A leitura não grava;
+a próxima gravação confirmada persiste a versão atual. Dados inválidos permanecem
+intactos.
+
+No modo local, Web Locks e revisão protegem a expiração e a atualização de saldos
+no momento da gravação. Um prazo persistido sobrevive à saída da página; lista,
+retomada e retorno à aba reconciliam a expiração. O motor local não executa com o
+site fechado, mas seu relógio continua logicamente correndo.
+
+No backend, `functions/src/timeControl.mjs` mantém os cálculos sem importar código
+de navegador; testes de contrato comparam catálogo e transições com o frontend.
+O comando create aceita apenas o identificador timeControl e calcula os saldos
+no servidor. Todas as ações conferem expiração na transação; reconcile permite
+registrar o resultado ao retornar ou vencer o prazo, sem iniciar uma geração.
+Revisão, autorização e propriedade continuam protegidas. Respostas da IA são
+validadas e aplicadas dentro da transação final, após conferir tempo, token e
+revisão; a geração segue fora da transação.
+
+Não há agendador remoto adicional: sem cliente aberto, a perda vale no prazo
+persistido e sua gravação ocorre na próxima reconciliação ou ação. O navegador
+atualiza somente a exibição a cada 100 ms, sem gravar ticks nem decidir o resultado
+remoto. Erros de operação não concedem tempo adicional. Datas do dispositivo
+podem afetar a exibição remota, mas não a autoridade do servidor; no modo local,
+a integridade depende do dispositivo e armazenamento do usuário.

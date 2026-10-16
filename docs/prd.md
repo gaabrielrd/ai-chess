@@ -45,14 +45,14 @@ Visitantes não aprovados não podem jogar com IA; podem solicitar acesso. Jogad
 
 ## 4. Escopo da primeira versão
 
-| Capacidade           | Benefício para o usuário      | Limites                                            |
-| -------------------- | ----------------------------- | -------------------------------------------------- |
-| Login e aprovação    | Acesso privado                | Google; solicitações decididas por administradores |
-| Lista e persistência | Retomar os próprios jogos     | Sem acesso a jogos de outros membros               |
-| Xadrez clássico      | Jogar uma partida válida      | Sem relógio ou desfazer movimentos                 |
-| Agente configurável  | Escolher modelo e raciocínio  | Somente opções suportadas pela integração          |
-| Painel               | Acompanhar execução e jogadas | Explicação curta; sem raciocínio interno           |
-| Encerramento         | Registrar resultado           | Regras clássicas, desistência e empate acordado    |
+| Capacidade           | Benefício para o usuário      | Limites                                             |
+| -------------------- | ----------------------------- | --------------------------------------------------- |
+| Login e aprovação    | Acesso privado                | Google; solicitações decididas por administradores  |
+| Lista e persistência | Retomar os próprios jogos     | Sem acesso a jogos de outros membros                |
+| Xadrez clássico      | Jogar uma partida válida      | Controle de tempo opcional; sem desfazer movimentos |
+| Agente configurável  | Escolher modelo e raciocínio  | Somente opções suportadas pela integração           |
+| Painel               | Acompanhar execução e jogadas | Explicação curta; sem raciocínio interno            |
+| Encerramento         | Registrar resultado           | Regras clássicas, desistência e empate acordado     |
 
 ## 5. Requisitos funcionais
 
@@ -124,7 +124,7 @@ Visitantes não aprovados não podem jogar com IA; podem solicitar acesso. Jogad
 - **RN-01:** autenticação Google não implica aprovação. Somente membros aprovados acessam operações protegidas, sempre limitadas aos próprios jogos.
 - **RN-02:** cada partida tem um humano e uma IA, cores opostas e brancas começando; aleatório escolhe uma das duas cores.
 - **RN-03:** o aplicativo valida as regras independentemente da opinião do modelo. Nenhuma resposta de IA autoriza movimento ilegal.
-- **RN-04:** sem relógio e sem desfazer movimentos; ações ficam indisponíveis fora do turno aplicável ou após encerramento.
+- **RN-04:** controle de tempo opcional, sem relógio por padrão, e sem desfazer movimentos; ações ficam indisponíveis fora do turno aplicável ou após encerramento.
 - **RN-05:** três tentativas automáticas significam três chamadas no total por ciclo, não uma chamada inicial mais três repetições.
 - **RN-06:** troca de configuração não altera movimentos anteriores nem uma chamada já iniciada. Respostas para uma revisão superada não podem ser aplicadas.
 - **RN-07:** empate por afogamento e posição morta encerra automaticamente; repetição tripla e regra dos 50 movimentos permitem reivindicação pela parte elegível; repetição quíntupla e 75 movimentos encerram automaticamente, respeitada a precedência do mate. Empate acordado exige aceitação explícita.
@@ -213,7 +213,7 @@ Modelos solicitados: `gemini-3.5-flash-lite`, `gemini-3.8-flash` e `gemini-4-arg
 ## 14. Não escopo
 
 - Interface para celular, aplicativo nativo, PWA e partidas offline.
-- Multiplayer humano, relógio, desfazer movimentos e análise pós-jogo adicional.
+- Multiplayer humano, desfazer movimentos e análise pós-jogo adicional.
 - Gestão de roles, revogação pelo painel, notificações por e-mail, reenvio após rejeição e compartilhamento de jogos.
 - Importação/exportação de partidas e upload de arquivos.
 - Exposição de raciocínio interno dos modelos ou substituição automática de modelo indisponível.
@@ -300,3 +300,25 @@ Ampliação solicitada em 2026-10-16, conforme o
 - Aceite: testar solicitações duplicadas, decisão concorrente, acesso direto,
   preservação de campos, paginação, rejeição sem reenvio, atualização de aprovação,
   revogação de role, falhas de rede e operação por teclado.
+
+## Controle de tempo (ampliação de 2026-10-16)
+
+Plano: [controle de tempo](tasks/controle-de-tempo.md). A criação local e Gemini
+oferece Sem controle de tempo (padrão em toda criação), Bullet 1+0 e 2+1,
+Blitz 3+0/3+2/5+0/5+3, Rapid 10+0/10+5/15+10 e Clássico 30+0/30+20/60+0.
+O primeiro número representa minutos por jogador e o segundo, segundos de
+incremento após cada lance válido. O controle não muda depois da criação.
+
+Brancas começam quando a criação é confirmada. Somente o lado ativo consome
+tempo; jogadas inválidas, ofertas e recusas de empate não geram incremento nem
+trocam o relógio. Promoção, confirmações, processamento/erro da IA e fechar ou
+sair da página não pausam. Ao atingir zero, o lado ativo perde, inclusive a IA,
+sem exceção por material do adversário; resultados anteriores permanecem finais.
+Lances recebidos no instante do prazo ou depois dele não são aplicados. Essa regra de produto
+difere da exceção da FIDE 6.9, conforme a
+[ADR 0023](decisions/0023-controle-de-tempo.md).
+
+Critérios: relógios independentes e visíveis nas faixas dos jogadores; retomada
+sem recuperar tempo; incremento e resultado únicos entre abas; migração de
+partidas antigas para sem relógio; validação de tempo no backend para partidas
+conectadas, sem confiar em saldos enviados pelo navegador.

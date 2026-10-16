@@ -2,6 +2,7 @@ import { parseRemoteGame, type RemoteGame } from '../model/remoteGame';
 
 export interface GameCommand {
   action:
+    | 'reconcile'
     | 'configure'
     | 'create'
     | 'move'
@@ -11,6 +12,7 @@ export interface GameCommand {
     | 'offerDraw'
     | 'answerDraw'
     | 'claim';
+  timeControl?: import('../model/timeControl').TimeControl;
   id: string;
   model?: string;
   thinking?: import('@/features/ai-player').Thinking;

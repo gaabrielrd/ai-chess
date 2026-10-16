@@ -294,3 +294,71 @@ describe('jornada local', () => {
     expect(screen.getByText('Partida não encontrada')).toBeInTheDocument();
   });
 });
+
+it('seleciona preset na criação e cada novo diálogo começa sem controle de tempo', async () => {
+  const user = userEvent.setup();
+  const repository = repo();
+  open(repository);
+  await user.click(screen.getByRole('button', { name: 'Nova partida' }));
+  expect(screen.getByLabelText('Controle de tempo')).toHaveValue('none');
+  await user.selectOptions(screen.getByLabelText('Controle de tempo'), '3+2');
+  fireEvent(
+    screen.getByRole('dialog', { name: 'Nova partida local' }),
+    new Event('cancel', { cancelable: true }),
+  );
+  await user.click(screen.getByRole('button', { name: 'Nova partida' }));
+  expect(screen.getByLabelText('Controle de tempo')).toHaveValue('none');
+  await user.selectOptions(screen.getByLabelText('Controle de tempo'), '3+2');
+  await user.click(screen.getByRole('button', { name: 'Começar jogo local' }));
+  expect(
+    await screen.findByRole('timer', { name: /Tempo das brancas: 3:00, em andamento/ }),
+  ).toBeInTheDocument();
+  expect(screen.getByRole('timer', { name: 'Tempo das pretas: 3:00' })).toBeInTheDocument();
+  expect(repository.list()[0]?.clock?.preset).toBe('3+2');
+});
+
+it('promoção não pausa e o prazo encerra a partida sem gravar um lance', async () => {
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(1000000);
+    const { repository, game } = await seed({
+      ...newGame('w', Math.random, 'medium', '1+0'),
+      initialFen: '4k3/P7/8/8/8/8/8/4K3 w - - 0 1',
+    });
+    const view = open(repository, `/local/${game.id}`);
+    fireEvent.click(screen.getByRole('button', { name: 'a7 peão branco' }));
+    fireEvent.click(screen.getByRole('button', { name: 'a8 vazia destino legal' }));
+    expect(screen.getByRole('dialog', { name: 'Escolha a promoção' })).toBeInTheDocument();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60000);
+    });
+    expect(repository.list()[0]?.outcome?.reason).toBe('Tempo esgotado');
+    expect(repository.list()[0]?.moves).toHaveLength(0);
+    expect(screen.getByRole('button', { name: 'dama' })).toBeDisabled();
+    expect(screen.getByRole('timer', { name: 'Tempo das brancas: 0:00' })).toBeInTheDocument();
+    view.unmount();
+    open(repository, `/local/${game.id}`);
+    expect(screen.getByRole('status', { name: 'Estado da partida' })).toHaveTextContent(
+      'Tempo esgotado',
+    );
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('reconcilia jogos expirados na biblioteca sem precisar abrir o tabuleiro', async () => {
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(1000000);
+    const { repository } = await seed(newGame('w', Math.random, 'medium', '1+0'));
+    vi.setSystemTime(1060001);
+    open(repository);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    expect(screen.getByRole('link', { name: /Partida de.*Tempo esgotado/ })).toBeInTheDocument();
+    expect(repository.list()[0]?.revision).toBe(1);
+  } finally {
+    vi.useRealTimers();
+  }
+});

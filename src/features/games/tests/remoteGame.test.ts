@@ -115,3 +115,15 @@ it('retoma configuração nova preservando metadados históricos e migra revisã
   expect(restored.moves[0]?.model).toBe(old.model);
   expect(restored.ai.thinking).toBe('low');
 });
+
+it('valida relógio remoto e normaliza partidas antigas sem controle de tempo', () => {
+  const value = remoteFixture();
+  const legacy = { ...value };
+  delete legacy.clock;
+  expect(parseRemoteGame(legacy, value.id, 'alice').clock).toBeNull();
+  const clock = { preset: '1+0', remaining: { w: 60000, b: 60000 }, active: 'w', startedAt: 1000 };
+  expect(parseRemoteGame({ ...value, clock }, value.id, 'alice').clock).toEqual(clock);
+  expect(() =>
+    parseRemoteGame({ ...value, clock: { ...clock, active: 'b' } }, value.id, 'alice'),
+  ).toThrow('Relógio');
+});

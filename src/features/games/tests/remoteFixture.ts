@@ -1,6 +1,7 @@
 import type { RemoteGame } from '../model/remoteGame';
 export function remoteFixture(values: Partial<RemoteGame> = {}): RemoteGame {
   return {
+    clock: null,
     version: 1,
     id: 'remote-012345678901234567890',
     ownerUid: 'alice',

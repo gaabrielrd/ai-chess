@@ -1,3 +1,4 @@
+import { clockDeadline } from '../model/timeControl';
 import { useCallback, useEffect, useState } from 'react';
 import { canClaimDraw, claimableMoves, replay } from '@/features/chess';
 import { randomDrawDecision, engineMove } from '@/features/ai-player';
@@ -79,6 +80,40 @@ export function useLocalGames(repository: LocalRepository, activeId: string | un
     window.addEventListener('storage', listener);
     return () => window.removeEventListener('storage', listener);
   }, [reload]);
+  useEffect(() => {
+    let cancelled = false;
+    const reconcile = () => {
+      void repository
+        .reconcile()
+        .then((games) => {
+          if (!cancelled) setData({ games, error: '' });
+        })
+        .catch((error: unknown) => {
+          if (!cancelled) report(error);
+        });
+    };
+    const deadlines = data.games.flatMap((game) => {
+      const deadline = !game.outcome && game.clock ? clockDeadline(game.clock) : null;
+      return deadline === null ? [] : [deadline];
+    });
+    const timer = deadlines.length
+      ? window.setTimeout(
+          reconcile,
+          Math.min(2147483647, Math.max(0, Math.min(...deadlines) - Date.now())),
+        )
+      : undefined;
+    const resume = () => {
+      reload();
+    };
+    window.addEventListener('focus', resume);
+    document.addEventListener('visibilitychange', resume);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      window.removeEventListener('focus', resume);
+      document.removeEventListener('visibilitychange', resume);
+    };
+  }, [data.games, repository, reload, report]);
   useEffect(() => {
     if (!active || active.outcome || busy || data.error || active.drawOffer === 'computer') return;
     const humanTurn = replay(active).chess.turn() === active.human;

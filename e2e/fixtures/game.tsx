@@ -1,3 +1,4 @@
+import { createClock, expireClock } from '@/features/games/model/timeControl';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router';
 import { RemoteGamePage } from '@/features/games';
@@ -42,6 +43,8 @@ if (scenario === 'captures')
       { from: 'd8', to: 'd5', san: 'Qxd5', source: 'ai', at },
     ],
   };
+if (new URLSearchParams(location.search).get('clock') === '1+0')
+  game = { ...game, clock: createClock('1+0') };
 let emit: (() => void) | undefined;
 const service: RemoteGamesService = {
   read: () => Promise.resolve(game),
@@ -53,6 +56,10 @@ const service: RemoteGamesService = {
     };
   },
   command: async (command) => {
+    if (command.action === 'reconcile') {
+      const next = expireClock(game, Date.now());
+      if (next !== game) game = { ...next, status: 'finished', revision: game.revision + 1 };
+    }
     if (command.action === 'advance') return new Promise(() => {});
     if (command.action === 'configure')
       game = {

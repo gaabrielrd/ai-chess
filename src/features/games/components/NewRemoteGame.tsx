@@ -1,3 +1,5 @@
+import { TimeControlSelect } from './TimeControlSelect';
+import type { TimeControl } from '../model/timeControl';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { AiConfigurationFields, DEFAULT_AI, useAiCatalog } from '@/features/ai-player';
@@ -22,6 +24,7 @@ export function NewRemoteGame({
   const [config, setConfig] = useState(DEFAULT_AI);
   const { ready } = useAiCatalog();
   const [color, setColor] = useState<'w' | 'b' | 'random'>('w');
+  const [timeControl, setTimeControl] = useState<TimeControl>('none');
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   const pending = useRef<string | null>(null),
@@ -39,6 +42,7 @@ export function NewRemoteGame({
         action: 'create',
         id: pending.current,
         color,
+        timeControl,
         ...config,
       });
       pending.current = null;
@@ -76,6 +80,15 @@ export function NewRemoteGame({
           pending.current = null;
         }}
       />
+      <TimeControlSelect
+        value={timeControl}
+        disabled={busy}
+        onChange={(value) => {
+          setTimeControl(value);
+          pending.current = null;
+        }}
+      />
+      <p>Com relógio, sair ou fechar a página não pausa a partida.</p>
       <Button
         disabled={busy || !ready}
         onClick={() => {

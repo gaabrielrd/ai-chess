@@ -41,7 +41,7 @@ function setup(
           action,
           id,
           ...(action !== 'create' ? { revision: game?.revision ?? 0 } : {}),
-          ...(action !== 'advance' && action !== 'create' ? { commandId } : {}),
+          ...(!['advance', 'create', 'reconcile'].includes(action) ? { commandId } : {}),
           ...values,
         },
       }),
@@ -342,4 +342,157 @@ test('troca durante geração vale na próxima chamada e preserva a configuraç�
     { model: 'gemini-3.5-flash-lite', thinking: 'default' },
     { model: 'gemini-4-argon', thinking: 'high' },
   ]);
+});
+
+test('catálogos de tempo e cálculos do navegador e backend concordam', async () => {
+  const server = await import('../src/timeControl.mjs');
+  const client = await import('../../src/features/games/model/timeControl.ts');
+  assert.deepEqual(server.TIME_CONTROLS, client.TIME_CONTROLS);
+  for (const preset of server.TIME_CONTROLS) {
+    const initial = server.createClock(preset.value, 1000);
+    assert.deepEqual(initial, client.createClock(preset.value, 1000));
+    for (const moved of [false, true])
+      for (const ended of [false, true]) {
+        assert.deepEqual(
+          server.transitionClock(initial, moved, ended, 2000),
+          client.transitionClock(initial, moved, ended, 2000),
+        );
+      }
+  }
+});
+
+test('presets criam saldos no servidor; campos forjados e mudanças de controle são recusados', async () => {
+  const { TIME_CONTROLS } = await import('../src/timeControl.mjs');
+  for (const control of TIME_CONTROLS) {
+    const app = setup();
+    await app.run('create', { color: 'b', timeControl: control.value });
+    assert.equal(app.game.clock?.preset ?? 'none', control.value);
+    if (app.game.clock) {
+      assert.deepEqual(app.game.clock.remaining, { w: control.initialMs, b: control.initialMs });
+      assert.equal(app.game.clock.active, 'w');
+      assert.equal(app.game.clock.startedAt, 1000000);
+    }
+    await assert.rejects(app.run('configure', { settingsRevision: 0, timeControl: '1+0' }), {
+      code: 'invalid-argument',
+    });
+  }
+  for (const forged of [
+    { timeControl: 'other' },
+    { clock: { remaining: { w: 9999999 } } },
+    { timeControl: null },
+    { serverNow: 0 },
+  ]) {
+    await assert.rejects(setup().run('create', { color: 'w', ...forged }), {
+      code: 'invalid-argument',
+    });
+  }
+});
+
+test('tempo do servidor decide jogada e incremento exatamente uma vez, apesar de duplicação', async () => {
+  const app = setup(async () =>
+    JSON.stringify({ move: 'e7e5', offerDraw: false, explanation: 'Centro.' }),
+  );
+  await app.run('create', { color: 'w', timeControl: '3+2' });
+  app.tick(1000);
+  await app.run('move', { move: { from: 'e2', to: 'e4' } });
+  assert.deepEqual(app.game.clock.remaining, { w: 181000, b: 180000 });
+  assert.equal(app.game.clock.active, 'b');
+  app.tick(2000);
+  await app.run('move', { move: { from: 'e2', to: 'e4' }, revision: 0 });
+  assert.deepEqual(app.game.clock.remaining, { w: 181000, b: 180000 });
+  await Promise.all([app.run('advance'), app.run('advance')]);
+  assert.deepEqual(app.game.clock.remaining, { w: 181000, b: 180000 });
+  assert.equal(app.game.clock.active, 'w');
+  assert.equal(app.game.moves.length, 2);
+});
+
+test('perda por tempo precede movimento, empate, configuração e desistência no prazo', async () => {
+  for (const action of [
+    'move',
+    'resign',
+    'offerDraw',
+    'answerDraw',
+    'claim',
+    'configure',
+    'reconcile',
+    'advance',
+  ]) {
+    const app = setup();
+    await app.run('create', { color: 'w', timeControl: '1+0' });
+    app.tick(60000);
+    await app.run(action, {
+      ...(action === 'move' ? { move: { from: 'e2', to: 'e4' } } : {}),
+      ...(action === 'answerDraw' ? { accept: true } : {}),
+      ...(action === 'configure' ? { settingsRevision: 0 } : {}),
+    });
+    assert.deepEqual(app.game.outcome, { winner: 'b', reason: 'Tempo esgotado' });
+    assert.equal(app.game.status, 'finished');
+    assert.equal(app.game.moves.length, 0);
+    assert.equal(app.game.clock.active, null);
+    assert.equal(app.game.clock.remaining.w, 0);
+    const finished = app.game;
+    app.tick(10000);
+    await app.run('reconcile');
+    assert.deepEqual(app.game, finished);
+  }
+});
+
+test('IA perde por tempo durante geração; resposta tardia e retries não mudam resultado', async () => {
+  let release, started;
+  const ready = new Promise((resolve) => {
+    started = resolve;
+  });
+  let calls = 0;
+  const app = setup(() => {
+    calls++;
+    started();
+    return new Promise((resolve) => {
+      release = resolve;
+    });
+  });
+  await app.run('create', { color: 'b', timeControl: '1+0' });
+  const thinking = app.run('advance');
+  await ready;
+  app.tick(60001);
+  await Promise.all([app.run('reconcile'), app.run('reconcile')]);
+  const ended = app.game;
+  assert.equal(ended.revision, 1);
+  assert.deepEqual(ended.outcome, { winner: 'b', reason: 'Tempo esgotado' });
+  release(JSON.stringify({ move: 'e2e4', offerDraw: false, explanation: 'Centro.' }));
+  await thinking;
+  await app.run('advance');
+  assert.deepEqual(app.game, ended);
+  assert.equal(calls, 1);
+});
+
+test('expiração é verificada mesmo sem cliente e ao receber geração inválida ou falha', async () => {
+  for (const response of ['valid', 'invalid', 'failure']) {
+    const app = setup(async () => {
+      app.tick(60000);
+      if (response === 'failure') throw new Error('Rede');
+      return response === 'valid'
+        ? JSON.stringify({ move: 'e2e4', offerDraw: false, explanation: 'Centro.' })
+        : 'invalid';
+    });
+    await app.run('create', { color: 'b', timeControl: '1+0' });
+    await app.run('advance');
+    assert.equal(app.game.outcome.reason, 'Tempo esgotado');
+    assert.equal(app.game.moves.length, 0);
+  }
+});
+
+test('propostas e recusas não transferem ou reiniciam relógio e encerramentos congelam saldos', async () => {
+  const app = setup(async () => JSON.stringify({ accept: false, explanation: 'Continuar.' }));
+  await app.run('create', { color: 'w', timeControl: '2+1' });
+  const initial = app.game.clock;
+  app.tick(1000);
+  await app.run('offerDraw');
+  assert.deepEqual(app.game.clock, initial);
+  app.tick(2000);
+  await app.run('advance');
+  assert.deepEqual(app.game.clock, initial);
+  app.tick(1000);
+  await app.run('resign', { commandId: commandId + 'resign' });
+  assert.equal(app.game.clock.active, null);
+  assert.equal(app.game.clock.remaining.w, 116000);
 });

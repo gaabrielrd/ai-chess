@@ -127,3 +127,16 @@ incluindo en passant e peças promovidas; não há campo adicional salvo.
 
 Na partida Gemini, o indicador de turno/processamento fica centralizado no espaço
 entre a identificação/capturas do modelo e a cor, preservando a leitura dos nomes.
+
+## Relógios de partida
+
+Nova partida local e Gemini inclui Select rotulado Controle de tempo, com Sem
+controle de tempo como padrão. As opções mostram categoria e notação minutos +
+segundos de incremento. O formulário explica que sair não pausa o relógio.
+
+Cada faixa de jogador mostra seu relógio com dígitos tabulares e tokens locais.
+A cor ativa tem destaque e ícone Play, sem depender apenas da cor. O role timer
+identifica brancas/pretas e tempo restante; aria-live off evita anunciar cada tick.
+O resultado Tempo esgotado usa o estado da partida existente. Os relógios não
+alteram a altura das faixas nem as dimensões do tabuleiro nas três resoluções
+contratadas. Partidas sem controle não exibem relógios.

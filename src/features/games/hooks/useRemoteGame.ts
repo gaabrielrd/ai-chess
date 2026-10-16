@@ -1,3 +1,5 @@
+import { useClockNow } from './useClockNow';
+import { clockDeadline } from '../model/timeControl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { play, replay, type Ply } from '@/features/chess';
 import { type RemoteGame } from '../model/remoteGame';
@@ -12,6 +14,9 @@ type PendingMove = { revision: number; game: RemoteGame };
 
 export function useRemoteGame(service: RemoteGamesService, id: string, ownerUid: string) {
   const [saved, setSaved] = useState<RemoteGame | null>(null);
+  const clockNow = useClockNow(!!saved?.clock?.active);
+  const reconciling = useRef(false);
+  const lastReconciliation = useRef(0);
   const latest = useRef<RemoteGame | null>(null);
   const [pending, setPending] = useState<PendingMove | null>(null);
   const [loading, setLoading] = useState(true),
@@ -149,6 +154,30 @@ export function useRemoteGame(service: RemoteGamesService, id: string, ownerUid:
     },
     [service, refresh],
   );
+  useEffect(() => {
+    const deadline = saved?.clock ? clockDeadline(saved.clock) : null;
+    if (
+      !saved ||
+      saved.outcome ||
+      deadline === null ||
+      clockNow < deadline ||
+      !synced ||
+      reconciling.current ||
+      clockNow - lastReconciliation.current < 1000
+    )
+      return;
+    reconciling.current = true;
+    lastReconciliation.current = clockNow;
+    void service
+      .command({ action: 'reconcile', id, revision: saved.revision })
+      .then(refresh)
+      .catch((failure: unknown) => {
+        if (active.current) setError(remoteGameError(failure));
+      })
+      .finally(() => {
+        reconciling.current = false;
+      });
+  }, [saved, clockNow, synced, service, id, refresh]);
   const needsAi =
     !!saved &&
     !saved.outcome &&
@@ -209,6 +238,7 @@ export function useRemoteGame(service: RemoteGamesService, id: string, ownerUid:
     void execute({ action: 'advance', id, revision: saved.revision });
   }, [saved, loading, needsAi, synced, error, busy, pending, waiting, leaseActive, execute, id]);
   return {
+    clockNow,
     game: pending && saved && saved.revision <= pending.revision ? pending.game : saved,
     loading,
     synced,

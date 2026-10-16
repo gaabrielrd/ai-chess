@@ -32,3 +32,22 @@ it('cria a cor escolhida e só navega após confirmação; retry reutiliza o mes
   expect(command.mock.calls[0]?.[0]).toEqual(command.mock.calls[1]?.[0]);
   expect(command.mock.calls[0]?.[0].color).toBe('b');
 });
+
+it('envia somente o identificador do preset escolhido, com sem tempo como padrão', async () => {
+  const command = vi.fn<RemoteGamesService['command']>((value) =>
+    Promise.resolve({ id: value.id }),
+  );
+  render(
+    <MemoryRouter>
+      <NewRemoteGame service={{ command, read: vi.fn(), watch: vi.fn() }} />
+    </MemoryRouter>,
+  );
+  const user = userEvent.setup();
+  expect(screen.getByLabelText('Controle de tempo')).toHaveValue('none');
+  await user.selectOptions(screen.getByLabelText('Controle de tempo'), '15+10');
+  await user.click(screen.getByRole('button', { name: 'Começar partida contra IA' }));
+  expect(command).toHaveBeenCalledWith(
+    expect.objectContaining({ action: 'create', timeControl: '15+10' }),
+  );
+  expect(command.mock.calls[0]![0]).not.toHaveProperty('clock');
+});

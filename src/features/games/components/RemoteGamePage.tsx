@@ -1,3 +1,4 @@
+import { PlayerClock } from './PlayerClock';
 import { EvaluationBar } from '@/features/ai-player';
 import { GameAiSettings } from './GameAiSettings';
 import { GameActivity, GameSaveState } from './GameActivity';
@@ -142,6 +143,11 @@ export function RemoteGamePage({
               waiting={state.waiting || state.leaseActive}
               failed={!!state.error}
             />
+            <PlayerClock
+              clock={game.clock}
+              color={game.human === 'w' ? 'b' : 'w'}
+              now={state.clockNow}
+            />
             <span className={styles.colorTag}>{game.human === 'w' ? 'Pretas' : 'Brancas'}</span>
           </div>
           <div className={styles.boardWithEvaluation}>
@@ -168,6 +174,7 @@ export function RemoteGamePage({
             <strong>Você</strong>
             <CapturedPieces pieces={captured[game.human]} by={game.human} player="Você" />
             <GameSaveState synced={state.synced} busy={state.busy} failed={!!state.error} />
+            <PlayerClock clock={game.clock} color={game.human} now={state.clockNow} />
             <span className={styles.colorTag}>{game.human === 'w' ? 'Brancas' : 'Pretas'}</span>
           </div>
         </section>
@@ -426,7 +433,7 @@ export function RemoteGamePage({
             </Button>
             <Button
               variant="danger"
-              disabled={state.busy}
+              disabled={state.busy || (confirm === 'resign' && !!game.outcome)}
               onClick={() => {
                 void (async () => {
                   if (confirm !== 'resign' && confirm !== 'delete') return;

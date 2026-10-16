@@ -150,5 +150,6 @@ Preservar os limites de cobertura existentes.
 
 ## Estado deste documento
 
-Planejamento somente. Nenhuma implementação ou validação funcional foi executada
-como parte da elaboração do plano.
+Implementado em 2026-10-16. Decisões registradas na
+[ADR 0023](../decisions/0023-controle-de-tempo.md). A evidência de funcionalidades,
+testes e validações fica na [entrega](../entregas/2026-10-16-controle-de-tempo.md).

@@ -1,10 +1,11 @@
 import { replay, automaticOutcome } from '@/features/chess';
 import { LOCAL_DIFFICULTIES } from '@/features/ai-player';
+import { createClock, expireClock, parseClock, transitionClock } from '../model/timeControl';
 import type { LocalGame } from '../model/localGame';
 
 export const LOCAL_GAMES_KEY = 'ai-chess:local:v1';
 interface Catalog {
-  version: 2;
+  version: 3;
   games: LocalGame[];
 }
 const object = (value: unknown): value is Record<string, unknown> =>
@@ -13,6 +14,7 @@ const object = (value: unknown): value is Record<string, unknown> =>
 function validate(value: unknown): value is LocalGame {
   if (
     !object(value) ||
+    value.clock === undefined ||
     typeof value.id !== 'string' ||
     !value.id ||
     !['w', 'b'].includes(String(value.human)) ||
@@ -54,6 +56,7 @@ function validate(value: unknown): value is LocalGame {
     )
       return false;
     if (game.outcome && game.drawOffer) return false;
+    parseClock(game.clock, chess.turn(), !!game.outcome);
     const ending = automaticOutcome(game);
     return (
       !ending || (game.outcome?.winner === ending.winner && game.outcome.reason === ending.reason)
@@ -82,7 +85,7 @@ export function createLocalRepository(storage: Storage, lock: <T>(task: () => T)
         'Não foi possível ler os jogos. Verifique a permissão de armazenamento do navegador.',
       );
     }
-    if (raw === null) return { version: 2, games: [] };
+    if (raw === null) return { version: 3, games: [] };
     let data: unknown;
     try {
       data = JSON.parse(raw);
@@ -99,9 +102,16 @@ export function createLocalRepository(storage: Storage, lock: <T>(task: () => T)
         ),
       };
     }
+    if (object(data) && data.version === 2 && Array.isArray(data.games)) {
+      data = {
+        ...data,
+        version: 3,
+        games: data.games.map((game: unknown) => (object(game) ? { ...game, clock: null } : game)),
+      };
+    }
     if (
       !object(data) ||
-      data.version !== 2 ||
+      data.version !== 3 ||
       !Array.isArray(data.games) ||
       !data.games.every(validate) ||
       new Set(data.games.map((game) => game.id)).size !== data.games.length
@@ -120,7 +130,25 @@ export function createLocalRepository(storage: Storage, lock: <T>(task: () => T)
       const current = catalog.games.find((entry) => entry.id === game.id);
       if ((current?.revision ?? null) !== expected)
         throw new Error('Esta partida mudou em outra aba. Recarregue os jogos antes de continuar.');
-      const next = { ...game, revision: (expected ?? -1) + 1, updatedAt: new Date().toISOString() };
+      const now = Date.now();
+      const expired = current ? expireClock(current, now) : null;
+      const candidate = expired?.outcome && !current?.outcome ? expired : game;
+      const clock = current
+        ? transitionClock(
+            current.clock,
+            candidate.moves.length > current.moves.length,
+            !!candidate.outcome,
+            now,
+          )
+        : game.clock && !game.outcome && !game.moves.length
+          ? createClock(game.clock.preset, now)
+          : (game.clock ?? null);
+      const next = {
+        ...candidate,
+        clock: expired?.outcome && !current?.outcome ? expired.clock : clock,
+        revision: (expected ?? -1) + 1,
+        updatedAt: new Date().toISOString(),
+      };
       if (!validate(next)) throw new Error('A partida é inválida e não foi salva.');
       catalog.games = [...catalog.games.filter((entry) => entry.id !== game.id), next];
       write(catalog);
@@ -132,10 +160,25 @@ export function createLocalRepository(storage: Storage, lock: <T>(task: () => T)
       const catalog = read();
       if (catalog.games.find((game) => game.id === id)?.revision !== expected)
         throw new Error('Esta partida mudou. Recarregue antes de excluir.');
-      write({ version: 2, games: catalog.games.filter((game) => game.id !== id) });
+      write({ version: 3, games: catalog.games.filter((game) => game.id !== id) });
     });
   }
-  return { list, save, remove };
+  function reconcile() {
+    return lock(() => {
+      const catalog = read();
+      const now = Date.now();
+      let changed = false;
+      catalog.games = catalog.games.map((game) => {
+        const next = expireClock(game, now);
+        if (next === game) return game;
+        changed = true;
+        return { ...next, revision: game.revision + 1, updatedAt: new Date(now).toISOString() };
+      });
+      if (changed) write(catalog);
+      return list();
+    });
+  }
+  return { list, save, remove, reconcile };
 }
 
 export function browserRepository() {

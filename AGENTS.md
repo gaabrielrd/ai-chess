@@ -58,6 +58,7 @@
 - Confirmar suporte dos modelos e opções de raciocínio na integração antes de oferecê-los; exigir evidência válida do backend por combinação no catálogo compartilhado ou em registros individuais, sem substituir modelos silenciosamente (ADR 0020).
 - Mantenha settingsRevision independente da posição: mudanças de configuração valem na próxima chamada; preserve o par da reserva ativa e os metadados históricos de cada lance.
 - Validar movimentos independentemente do modelo e impedir duplicação de jogadas na persistência/retomada.
+- Preserve controle de tempo imutável e sem pausa; confira prazo sob lock/transação antes de aceitar ações ou respostas da IA, com horário do servidor no Firebase (ADR 0023).
 - O modo local é explícito, usa dados isolados no navegador e motor local com três dificuldades; não inicializa Firebase nem funciona como fallback de falhas da IA. O header só ativa a conexão ao entrar em Gemini ou por login explícito (ADR 0021).
 
 ## Toolchain

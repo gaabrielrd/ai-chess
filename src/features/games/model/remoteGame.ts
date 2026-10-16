@@ -1,3 +1,4 @@
+import { parseClock, type GameClock } from './timeControl';
 import { isAiConfiguration, type Thinking } from '@/features/ai-player';
 import { replay, type Color, type Outcome, type Ply } from '@/features/chess';
 
@@ -10,6 +11,7 @@ export interface RemotePly extends Ply {
   thinking?: Thinking;
 }
 export interface RemoteGame {
+  clock?: GameClock | null;
   version: 1;
   id: string;
   ownerUid: string;
@@ -132,6 +134,7 @@ export function parseRemoteGame(value: unknown, id: string, ownerUid: string): R
   )
     throw new Error('Estado da partida incompatível.');
   return {
+    clock: parseClock(data.clock, chess.turn(), !!outcome),
     version: 1,
     id,
     ownerUid,

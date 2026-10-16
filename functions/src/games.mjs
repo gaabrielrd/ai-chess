@@ -1,3 +1,4 @@
+import { createClock, expireClock, transitionClock } from './timeControl.mjs';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { randomUUID } from 'node:crypto';
 import { appendMove, canClaim, gamePosition, invalid, aiRequest, parseTurn } from './gameRules.mjs';
@@ -7,6 +8,7 @@ const LEASE_MS = 270000;
 function finish(game, at) {
   return {
     ...game,
+    clock: transitionClock(game.clock, false, !!game.outcome, Date.parse(at)),
     revision: game.revision + 1,
     updatedAt: at,
     status: game.outcome ? 'finished' : 'active',
@@ -24,7 +26,8 @@ function validate(data) {
   )
     throw new HttpsError('invalid-argument', 'Identificador inválido.');
   const fields = {
-    create: ['action', 'id', 'color', 'model', 'thinking'],
+    create: ['action', 'id', 'color', 'model', 'thinking', 'timeControl'],
+    reconcile: ['action', 'id', 'revision'],
     configure: ['action', 'id', 'revision', 'commandId', 'settingsRevision', 'model', 'thinking'],
     move: ['action', 'id', 'revision', 'commandId', 'move'],
     advance: ['action', 'id', 'revision'],
@@ -44,13 +47,18 @@ function validate(data) {
   )
     throw new HttpsError('invalid-argument', 'Revisão de configuração inválida.');
   if (data.action === 'create') {
+    try {
+      createClock(data.timeControl);
+    } catch {
+      throw new HttpsError('invalid-argument', 'Controle de tempo inválido.');
+    }
     if (!['w', 'b', 'random'].includes(data.color))
       throw new HttpsError('invalid-argument', 'Cor inválida.');
   } else {
     if (
       !Number.isSafeInteger(data.revision) ||
       data.revision < 0 ||
-      (data.action !== 'advance' &&
+      (!['advance', 'reconcile'].includes(data.action) &&
         (typeof data.commandId !== 'string' || !identifier.test(data.commandId)))
     )
       throw new HttpsError('invalid-argument', 'Revisão ou comando inválido.');
@@ -107,10 +115,20 @@ export function createGameService({
       : null;
     if (requested) await checkConfiguration(actor, requested);
     const at = () => new Date(now()).toISOString();
+    const expiredResult = (game) => {
+      const expired = expireClock(game, now());
+      return expired === game
+        ? null
+        : {
+            write: finish(expired, at()),
+            value: { id: game.id, expired: true, done: true },
+          };
+    };
     if (data.action === 'create')
       return store.transact(actor, data.id, (game) => {
-        if (game) return { value: { id: game.id } };
+        if (game) return expiredResult(game) ?? { value: { id: game.id } };
         const created = {
+          clock: createClock(data.timeControl, now()),
           version: 1,
           id: data.id,
           ownerUid: actor.uid,
@@ -136,6 +154,9 @@ export function createGameService({
       return store.transact(actor, data.id, (game) => {
         if (data.action === 'delete' && !game) return { value: { id: data.id } };
         requireGame(game);
+        const expired = expiredResult(game);
+        if (expired && data.action !== 'delete') return expired;
+        if (data.action === 'reconcile') return { value: { id: game.id } };
         if (game.commands.includes(data.commandId)) return { value: { id: game.id } };
         if (data.action === 'configure') {
           if (game.outcome) throw invalid('A partida já terminou.');
@@ -202,6 +223,8 @@ export function createGameService({
     const token = uuid();
     const reserved = await store.transact(actor, data.id, (game) => {
       requireGame(game);
+      const expired = expiredResult(game);
+      if (expired) return expired;
       if (game.revision > data.revision) return { value: { done: true } };
       requireRevision(game, data.revision);
       if (!aiTurn(game)) return { value: { done: true } };
@@ -227,6 +250,10 @@ export function createGameService({
         throw new HttpsError('permission-denied', 'Acesso não autorizado.');
       return store.transact(currentActor, data.id, (game) => {
         requireGame(game);
+        const expired = expiredResult(game);
+        if (expired) return expired;
+        if (game.outcome?.reason === 'Tempo esgotado')
+          return { value: { id: game.id, done: true } };
         if (
           game.revision !== base.revision ||
           game.ai.token !== token ||
@@ -245,7 +272,8 @@ export function createGameService({
     };
     let failure = 'Não foi possível obter uma jogada válida. Tente novamente.';
     for (let attempt = 1; attempt <= 3; attempt++) {
-      await commit((game) => ({ ...game, ai: { ...game.ai, attempts: attempt } }));
+      const checked = await commit((game) => ({ ...game, ai: { ...game.ai, attempts: attempt } }));
+      if (checked.done) return checked;
       try {
         const { chess } = gamePosition(base);
         const declared = chess.moves({ verbose: true }).find((move) => canClaim(base, move));
@@ -257,8 +285,12 @@ export function createGameService({
             ),
           );
         const text = await generate(aiRequest(base));
-        const next = parseTurn(base, text, at());
-        return await commit(() => finish(next, at()));
+        return await commit((game) =>
+          finish(
+            parseTurn({ ...game, ...configuration(base.model, base.thinking) }, text, at()),
+            at(),
+          ),
+        );
       } catch (error) {
         if (error instanceof HttpsError && error.code !== 'failed-precondition') throw error;
         if (error?.status === 403 || error?.status === 404) {

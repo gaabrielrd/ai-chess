@@ -1,3 +1,4 @@
+import { transitionClock } from './timeControl.mjs';
 import { Chess } from 'chess.js';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { GAME_MODEL } from './models.mjs';
@@ -56,6 +57,7 @@ export function appendMove(game, move, source, at, explanation = '') {
   };
   const next = {
     ...game,
+    clock: transitionClock(game.clock, true, false, Date.parse(at)),
     moves: [...game.moves, ply],
     lastMoveAt: at,
     ai: { phase: 'idle', attempts: 0 },

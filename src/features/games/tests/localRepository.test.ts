@@ -29,7 +29,7 @@ describe('persistência local', () => {
     await repo.remove(second.id, second.revision);
     expect(repo.list()).toHaveLength(1);
   });
-  it('migra v1 sem perder histórico e grava v2 com dificuldade', async () => {
+  it('migra v1 sem perder histórico e grava v3 com dificuldade e sem relógio', async () => {
     const moved = moveGame(
       moveGame(newGame('w'), { from: 'e2', to: 'e4' }, 'human'),
       { from: 'e7', to: 'e5' },
@@ -46,7 +46,7 @@ describe('persistência local', () => {
     expect(saved.difficulty).toBe('easy');
     expect(
       (JSON.parse(localStorage.getItem(LOCAL_GAMES_KEY)!) as { version: number }).version,
-    ).toBe(2);
+    ).toBe(3);
     const reply = moveGame(
       { ...newGame('b'), difficulty: 'hard' },
       { from: 'e2', to: 'e4' },
@@ -77,7 +77,7 @@ describe('persistência local', () => {
     await repo.save(saved, saved.revision);
     await expect(repo.save(saved, saved.revision)).rejects.toThrow('outra aba');
   });
-  it.each(['{', '{"version":3,"games":[]}', '{"version":1,"games":[{}]}'])(
+  it.each(['{', '{"version":4,"games":[]}', '{"version":1,"games":[{}]}'])(
     'preserva dados inválidos %s',
     (raw) => {
       localStorage.setItem(LOCAL_GAMES_KEY, raw);
@@ -143,4 +143,84 @@ describe('persistência local', () => {
     await expect(browserRepository().save(newGame('w'), null)).rejects.toThrow('Chromium');
     vi.unstubAllGlobals();
   });
+});
+
+it('migra v2 sem relógio e preserva o histórico ao gravar v3', async () => {
+  const legacy = { ...newGame('w') };
+  delete legacy.clock;
+  localStorage.setItem(LOCAL_GAMES_KEY, JSON.stringify({ version: 2, games: [legacy] }));
+  const repo = repository();
+  const game = repo.list()[0]!;
+  expect(game.clock).toBeNull();
+  await repo.save(game, game.revision);
+  expect((JSON.parse(localStorage.getItem(LOCAL_GAMES_KEY)!) as { version: number }).version).toBe(
+    3,
+  );
+});
+
+it('confere expiração dentro do lock, sem aceitar jogada preparada antes do prazo', async () => {
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(1000000);
+    const repo = repository();
+    const game = await repo.save(newGame('w', Math.random, 'medium', '2+1'), null);
+    vi.setSystemTime(1001000);
+    const proposed = moveGame(game, { from: 'e2', to: 'e4' }, 'human');
+    vi.setSystemTime(1120000);
+    const ended = await repo.save(proposed, game.revision);
+    expect(ended.moves).toHaveLength(0);
+    expect(ended.outcome).toEqual({ winner: 'b', reason: 'Tempo esgotado' });
+    expect(ended.clock?.remaining.w).toBe(0);
+    expect(ended.clock?.active).toBeNull();
+    await expect(repo.save(proposed, game.revision)).rejects.toThrow('outra aba');
+    await repo.reconcile();
+    expect(repo.list()[0]?.revision).toBe(1);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('retoma por instantes persistidos e reconcilia expiração sem duplicar resultado', async () => {
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(1000000);
+    const repo = repository();
+    const game = await repo.save(newGame('w', Math.random, 'medium', '1+0'), null);
+    vi.setSystemTime(1060001);
+    await Promise.all([repo.reconcile(), repository().reconcile()]);
+    const ended = repository().list()[0]!;
+    expect(ended.outcome?.reason).toBe('Tempo esgotado');
+    expect(ended.revision).toBe(game.revision + 1);
+    expect(ended.clock?.startedAt).toBe(1060000);
+    vi.setSystemTime(9999999);
+    await repository().reconcile();
+    expect(repository().list()[0]).toEqual(ended);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('não aceita estado inválido de relógio e não confirma expiração se a escrita falhar', async () => {
+  const game = newGame('w', Math.random, 'medium', '1+0');
+  const invalid = { ...game, clock: { ...game.clock!, remaining: { w: -1, b: 10 } } };
+  localStorage.setItem(LOCAL_GAMES_KEY, JSON.stringify({ version: 3, games: [invalid] }));
+  expect(() => repository().list()).toThrow('inválidos');
+  expect(
+    (
+      JSON.parse(localStorage.getItem(LOCAL_GAMES_KEY)!) as {
+        games: { clock: { remaining: { w: number } } }[];
+      }
+    ).games[0]!.clock.remaining.w,
+  ).toBe(-1);
+  const expired = { ...game, clock: { ...game.clock!, startedAt: 0 } };
+  const raw = JSON.stringify({ version: 3, games: [expired] });
+  const storage = {
+    getItem: () => raw,
+    setItem: () => {
+      throw new Error('Quota');
+    },
+  } as unknown as Storage;
+  const repo = createLocalRepository(storage, unlocked);
+  await expect(repo.reconcile()).rejects.toThrow('Não foi possível salvar');
+  expect(repo.list()[0]?.outcome).toBeNull();
 });

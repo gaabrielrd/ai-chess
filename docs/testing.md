@@ -266,3 +266,22 @@ modalidade, foco e perda de role no Chromium com serviços injetados. A fixture
 o build E2E ignora arquivos .env locais com envDir: false;
 `npm run build` não publica essa entrada. Ela valida a interface, não autenticação
 real ou implantação. App Check e o projeto real exigem validação separada.
+
+## Controle de tempo
+
+`games/tests/timeControl.test.ts` cobre presets, incremento, troca de turno,
+limite exato de expiração, empate/desistência, mate anterior ao prazo e validação
+de relógios. A persistência cobre migração v1/v2 para v3, conferência de prazo
+sob lock, reconciliação concorrente e falhas de escrita sem confirmar sucesso.
+Os testes de componentes cobrem seleção padrão, reinício do formulário,
+promoção sem pausa e resultado remoto somente após confirmação do servidor.
+
+`functions/tests/games.test.mjs` compara os catálogos e cálculos frontend/backend,
+recusa saldos e controles forjados, impede mudar o preset, valida incremento único
+e expiração durante geração, retries e respostas tardias da IA.
+
+`e2e/time-control.spec.ts` usa o relógio controlado do Playwright para verificar
+expiração enquanto um diálogo está aberto, fechar e retomar em outra aba sem
+recuperar tempo, e a geometria com relógios nas três resoluções. Não espera
+minutos reais nem consulta serviços externos. A suíte completa preserva os testes
+anteriores de layout, promoção, isolamento local e concorrência.

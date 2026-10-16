@@ -1,3 +1,7 @@
+import { TimeControlSelect } from './TimeControlSelect';
+import { PlayerClock } from './PlayerClock';
+import { useClockNow } from '../hooks/useClockNow';
+import { TIME_CONTROLS, type TimeControl } from '../model/timeControl';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { Button, Dialog, EmptyState, ErrorState, PageHeader, Select } from '@/shared/ui';
@@ -50,11 +54,17 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
   const navigate = useNavigate();
   const state = useLocalGames(repository, gameId);
   const [creating, setCreating] = useState(false);
+  const [timeControl, setTimeControl] = useState<TimeControl>('none');
+  const openCreation = () => {
+    setTimeControl('none');
+    setCreating(true);
+  };
   const [color, setColor] = useState<'w' | 'b' | 'random'>('w');
   const [difficulty, setDifficulty] = useState<LocalDifficulty>(DEFAULT_DIFFICULTY);
   const [confirmation, setConfirmation] = useState<'resign' | LocalGame | null>(null);
   const [intended, setIntended] = useState<Ply | null>(null);
   const game = state.active;
+  const clockNow = useClockNow(!!game?.clock?.active);
   const position = game ? replay(game) : null;
   const humanTurn = game ? position!.chess.turn() === game.human : false;
   const choices = game && !game.outcome && !game.drawOffer && humanTurn ? claimableMoves(game) : [];
@@ -65,7 +75,7 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
   }, [game?.id, game?.moves.length]);
 
   async function create() {
-    const saved = await state.save(newGame(color, Math.random, difficulty), null);
+    const saved = await state.save(newGame(color, Math.random, difficulty, timeControl), null);
     if (saved) {
       setCreating(false);
       await navigate(`/local/${saved.id}`);
@@ -89,7 +99,7 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
             title="Partidas locais"
             description="Seu ritmo, seu navegador. Enfrente o computador e retome quando quiser."
             actions={
-              <Button onClick={() => setCreating(true)}>
+              <Button onClick={openCreation}>
                 <Plus className="icon icon-sm" aria-hidden="true" />
                 Nova partida
               </Button>
@@ -111,7 +121,7 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
                   title="Nenhum jogo local"
                   description="Crie uma partida para começar a jogar contra o computador."
                 />
-                <Button variant="secondary" disabled={blocked} onClick={() => setCreating(true)}>
+                <Button variant="secondary" disabled={blocked} onClick={openCreation}>
                   Criar primeira partida
                 </Button>
               </div>
@@ -134,7 +144,12 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
                               LOCAL_DIFFICULTIES.find((level) => level.value === entry.difficulty)!
                                 .label
                             }{' '}
-                            · {entry.moves.length} lances
+                            · {entry.moves.length} lances ·{' '}
+                            {
+                              TIME_CONTROLS.find(
+                                (control) => control.value === (entry.clock?.preset ?? 'none'),
+                              )!.label
+                            }
                           </span>
                         </span>
                       </span>
@@ -210,6 +225,12 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
                     onChange={(event) => setDifficulty(event.target.value as LocalDifficulty)}
                   />
                 </div>
+                <TimeControlSelect
+                  value={timeControl}
+                  onChange={setTimeControl}
+                  disabled={state.busy}
+                />
+                <p>Com relógio, sair ou fechar a página não pausa a partida.</p>
                 <Button
                   disabled={blocked}
                   onClick={() => {
@@ -241,6 +262,11 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
                   Motor ·{' '}
                   {LOCAL_DIFFICULTIES.find((level) => level.value === game.difficulty)!.label}
                 </span>
+                <PlayerClock
+                  clock={game.clock}
+                  color={game.human === 'w' ? 'b' : 'w'}
+                  now={clockNow}
+                />
                 <span className={styles.colorTag}>{game.human === 'w' ? 'Pretas' : 'Brancas'}</span>
               </div>
               <div className={styles.boardWithEvaluation}>
@@ -266,6 +292,7 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
                   player="Você"
                 />
                 <span>{humanTurn && !game.outcome ? 'Sua vez de jogar' : 'Modo local'}</span>
+                <PlayerClock clock={game.clock} color={game.human} now={clockNow} />
                 <span className={styles.colorTag}>{game.human === 'w' ? 'Brancas' : 'Pretas'}</span>
               </div>
             </section>
@@ -480,7 +507,7 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
             </Button>
             <Button
               variant="danger"
-              disabled={blocked}
+              disabled={blocked || (confirmation === 'resign' && !!game?.outcome)}
               onClick={() => {
                 if (confirmation === 'resign') void state.update(resign);
                 else if (confirmation) void state.remove(confirmation);

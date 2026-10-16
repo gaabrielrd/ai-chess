@@ -689,3 +689,55 @@ it('atualiza capturas ao receber a posição e preserva a atribuição com human
   expect(yours.querySelector('li')).toHaveAttribute('aria-label', 'peão branco');
   expect(theirs.querySelector('li')).toHaveAttribute('aria-label', 'peão preto');
 });
+
+it('relógio solicita expiração ao servidor e aguarda resultado confirmado', async () => {
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(1000000);
+    const game = remoteFixture({
+      clock: {
+        preset: '1+0',
+        remaining: { w: 60000, b: 60000 },
+        active: 'w',
+        startedAt: Date.now(),
+      },
+    });
+    open(game);
+    let resolve!: (value: { id: string }) => void;
+    vi.mocked(service.command).mockImplementation(
+      () =>
+        new Promise((done) => {
+          resolve = done;
+        }),
+    );
+    expect(
+      screen.getByRole('timer', { name: /Tempo das brancas: 1:00, em andamento/ }),
+    ).toBeInTheDocument();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60000);
+    });
+    expect(service.command).toHaveBeenCalledWith({ action: 'reconcile', id: game.id, revision: 0 });
+    expect(screen.getByRole('status', { name: 'Estado da partida' })).not.toHaveTextContent(
+      'Tempo esgotado',
+    );
+    const ended = {
+      ...game,
+      revision: 1,
+      status: 'finished' as const,
+      outcome: { winner: 'b' as const, reason: 'Tempo esgotado' },
+      clock: { ...game.clock!, remaining: { w: 0, b: 60000 }, active: null },
+    };
+    vi.mocked(service.read).mockResolvedValue(ended);
+    await act(async () => {
+      resolve({ id: game.id });
+      await Promise.resolve();
+    });
+    expect(screen.getByRole('status', { name: 'Estado da partida' })).toHaveTextContent(
+      'Tempo esgotado',
+    );
+    expect(screen.getByRole('timer', { name: 'Tempo das brancas: 0:00' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Desistir' })).toBeDisabled();
+  } finally {
+    vi.useRealTimers();
+  }
+});

@@ -20,7 +20,7 @@ O [PRD](docs/prd.md) descreve o produto e os limites aprovados.
 
 ## Quando NÃO usar
 
-- Multiplayer, relógio, desfazer movimentos ou análise pós-jogo.
+- Multiplayer, desfazer movimentos ou análise pós-jogo.
 - Aplicativo móvel ou operação em serviços de alta criticidade.
 - Uso de combinações de modelo/raciocínio sem evidência de validação no backend.
 
@@ -54,6 +54,15 @@ positivos favorecem brancas e negativos favorecem pretas. A faixa clara acompanh
 a orientação das brancas. Passe o ponteiro sobre a barra para identificar quem
 está em vantagem. A análise local busca até dois meios-lances, independente da
 dificuldade; é uma estimativa limitada, não uma probabilidade de vitória.
+
+Ao criar uma partida local ou Gemini, escolha o controle de tempo: sem relógio
+(padrão), Bullet, Blitz, Rapid ou Clássico. `3+2` significa três minutos por lado
+mais dois segundos após cada lance válido. O controle fica fixo por partida.
+Os relógios aparecem junto aos jogadores; promoção, diálogos e saída da página
+não pausam a contagem. Quem fica sem tempo perde, inclusive o computador.
+Partidas antigas continuam sem relógio. No Firebase, o servidor decide a
+expiração; a exibição usa o relógio do dispositivo e pode divergir se ele estiver
+incorreto. Sem a página aberta, o resultado é gravado na próxima reconciliação.
 
 Selecione origem e destino com cliques ou use setas, Enter e Esc. Promoção exige
 escolha explícita; desistência e exclusão exigem confirmação. Jogos ficam somente
