@@ -119,8 +119,8 @@ novos modelos, multiplayer, dependências novas e publicação remota automátic
   próxima reconciliação/ação; não há agendador adicional nem execução contínua da IA.
 - Os testes remotos usam dependências injetadas; Chromium usa a fixture exclusiva
   do build E2E. Não comprovam implantação, autenticação real ou inferência real.
-- A atualização de produção exige publicação seletiva de aiChessGame em tarefa
-  separada. Regras, índices e configuração Firebase não foram alterados.
+- O backend aiChessGame foi publicado a pedido do usuário em 2026-10-16, conforme
+  o registro abaixo. Regras, índices e configuração Firebase não foram alterados.
 - A regra de derrota por tempo segue o pedido do usuário e difere da exceção da
   FIDE 6.9, conforme a [ADR 0023](../decisions/0023-controle-de-tempo.md).
 - CI e pull request não foram executados como parte desta entrega local.
@@ -134,3 +134,34 @@ novos modelos, multiplayer, dependências novas e publicação remota automátic
 5. Crie outra partida, feche a aba e retome após o prazo: o tempo não deve reiniciar.
 6. No ambiente Gemini com o backend atualizado e acesso aprovado, repita a criação
    e confira a confirmação do resultado pelo servidor.
+
+## Publicação do backend — 2026-10-16
+
+Publicação solicitada explicitamente pelo usuário após a implementação do
+commit `935c0a8`. Executado somente o destino aiChessGame do codebase ai-chess:
+
+```bash
+firebase deploy --only functions:ai-chess:aiChessGame --project timekeeper-d9a0a --non-interactive
+```
+
+Saída real:
+
+```text
+✔  functions[ai-chess:aiChessGame(us-central1)] Successful update operation.
+✔  Deploy complete!
+```
+
+A consulta posterior com gcloud confirmou:
+
+```text
+name: projects/timekeeper-d9a0a/locations/us-central1/functions/aiChessGame
+state: ACTIVE
+runtime: nodejs24
+revision: aichessgame-00004-sig
+updateTime: 2026-10-16T20:53:59.997934506Z
+```
+
+Não foram publicados Hosting, regras/índices Firestore ou outras funções. A
+verificação confirma implantação ativa, sem executar inferência real ou criar
+partidas na conta do usuário. A alteração documental foi conferida com Prettier,
+check:docs e git diff --check; o código permanece o já validado na implementação.
