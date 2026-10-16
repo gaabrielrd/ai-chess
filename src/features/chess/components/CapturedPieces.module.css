@@ -17,7 +17,7 @@
   height: 24px;
 }
 .captured li + li {
-  margin-left: -12px;
+  margin-left: calc(-1 * var(--space-1));
 }
 .captured svg {
   width: 100%;

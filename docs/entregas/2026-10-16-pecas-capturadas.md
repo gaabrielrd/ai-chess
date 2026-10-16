@@ -78,3 +78,15 @@ PostCSS e tamanho de chunk Firebase.
 1. Abra uma partida local ou Gemini e capture uma peça.
 2. Confira a peça adversária junto ao nome de quem capturou.
 3. Recarregue a partida e confirme a lista restaurada.
+
+## Ajuste de espaçamento e alinhamento — 2026-10-16
+
+A sobreposição entre peças foi reduzida de 12 para 4 px, usando o token de
+espaçamento. O status Sua vez/Gemini pensando ficou centralizado no espaço entre
+identificação/capturas e cor do modelo. A revisão altera apenas dois CSS Modules;
+o tabuleiro e os dados permanecem com o mesmo comportamento.
+
+Validação completa verde: 31 arquivos/212 testes React, 60 de ferramentas e 31 de
+backend; build e smoke aprovados. A seleção Chromium de processamento, capturas e
+geometria nas três resoluções passou com `5 passed (4.6s)`. Captura visual final
+inspecionada. Não foram adicionados testes para espelhar as duas regras de CSS.

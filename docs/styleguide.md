@@ -120,7 +120,10 @@ A tela limpa os pedidos ao perder a permissão e apresenta acesso negado.
 
 As faixas dos jogadores mostram as peças adversárias capturadas por cada um,
 ao lado do nome, tanto no modo local quanto Gemini. Usam os SVGs do tabuleiro,
-agrupados por tipo e sobrepostos em uma linha compacta, sem alterar sua altura
+agrupados por tipo, com sobreposição leve de 4 px em uma linha compacta, sem alterar sua altura
 ou o tamanho do tabuleiro. A lista vazia não ocupa espaço. Labels e título
 identificam as peças e sua cor. O histórico legal é a fonte das capturas,
 incluindo en passant e peças promovidas; não há campo adicional salvo.
+
+Na partida Gemini, o indicador de turno/processamento fica centralizado no espaço
+entre a identificação/capturas do modelo e a cor, preservando a leitura dos nomes.

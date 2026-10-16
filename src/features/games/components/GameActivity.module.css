@@ -1,6 +1,7 @@
 .activity {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: var(--space-3);
   min-width: 0;
   flex: 1;
