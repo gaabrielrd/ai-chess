@@ -368,3 +368,12 @@ mantido após falha parcial e remoção no encerramento. A linha usa o mesmo est
 da avaliação, sem nova busca. Os E2E de progressão e desenvolvimento verificam
 visibilidade sem hover; design.spec.ts confirma que fica abaixo da barra e no
 viewport nas três resoluções, preservando tamanho, posição e ausência de rolagem.
+
+## Equivalência da partida local
+
+LocalGamesPage cobre o mesmo fluxo de oferta em modal do Gemini: cancelamento
+sem gravação, oferta recebida que fecha e reabre, envio bloqueado contra duplicação
+e erro de armazenamento recuperável no próprio modal. Também verifica status de
+processamento separado do salvamento e exclusão pelo painel com retorno à biblioteca.
+Os E2E locais exercitam oferta enviada/recebida, Esc e retorno de foco, status nas
+faixas do tabuleiro, exclusão e layout nas três resoluções de computador.

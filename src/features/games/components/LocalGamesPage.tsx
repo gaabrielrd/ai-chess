@@ -1,6 +1,7 @@
 import { GamePreviewLink } from './GamePreviewLink';
 import { TimeControlSelect } from './TimeControlSelect';
 import { PlayerClock } from './PlayerClock';
+import { GameActivity, GameSaveState, ModelProcessing } from './GameActivity';
 import { useClockNow } from '../hooks/useClockNow';
 import { TIME_CONTROLS, type TimeControl } from '../model/timeControl';
 import { useEffect, useRef, useState } from 'react';
@@ -63,6 +64,9 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
   const [color, setColor] = useState<'w' | 'b' | 'random'>('w');
   const [difficulty, setDifficulty] = useState<LocalDifficulty>(DEFAULT_DIFFICULTY);
   const [confirmation, setConfirmation] = useState<'resign' | LocalGame | null>(null);
+  const [drawConfirmation, setDrawConfirmation] = useState<'offer' | 'answer' | null>(null);
+  const [dismissedOffer, setDismissedOffer] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
   const [intended, setIntended] = useState<Ply | null>(null);
   const game = state.active;
   const clockNow = useClockNow(!!game?.clock?.active);
@@ -75,6 +79,33 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
     if (history.current) history.current.scrollTop = history.current.scrollHeight;
   }, [game?.id, game?.moves.length]);
 
+  const incoming = !!game && !game.outcome && game.drawOffer === 'computer';
+  const offerKey = game ? `${game.id}:${game.computerOfferedAt ?? game.revision}` : '';
+  const drawDialog =
+    !!gameId &&
+    !!game &&
+    !game.outcome &&
+    confirmation === null &&
+    (drawConfirmation === 'offer' ||
+      (incoming && (drawConfirmation === 'answer' || dismissedOffer !== offerKey)));
+  const closeDraw = () => {
+    if (sending) return;
+    setDrawConfirmation(null);
+    if (incoming) setDismissedOffer(offerKey);
+  };
+  const submitDraw = async (accept?: boolean) => {
+    if (sending || blocked) return;
+    setSending(true);
+    const saved = await state.update((current) =>
+      accept === undefined ? offerDraw(current, 'human') : answerDraw(current, accept),
+    );
+    setSending(false);
+    if (saved) {
+      setDrawConfirmation(null);
+      if (incoming) setDismissedOffer(offerKey);
+    }
+  };
+
   async function create() {
     const saved = await state.save(newGame(color, Math.random, difficulty, timeControl), null);
     if (saved) {
@@ -84,7 +115,7 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
   }
   return (
     <>
-      {state.error && !creating && (
+      {state.error && !creating && !confirmation && !drawDialog && (
         <ErrorState
           description={state.error}
           action={
@@ -254,19 +285,27 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
             <section aria-label="Partida" className={styles.boardArea}>
               <h1 className={styles.pageTitle}>Partida local</h1>
               <div className={styles.player}>
-                <span className={styles.avatar}>
-                  <Bot className="icon" aria-hidden="true" />
-                </span>
-                <strong>Computador</strong>
+                <div className={styles.opponent}>
+                  <ModelProcessing
+                    active={!game.outcome && !humanTurn && !game.drawOffer && !blocked}
+                  />
+                  <strong>
+                    Motor ·{' '}
+                    {LOCAL_DIFFICULTIES.find((level) => level.value === game.difficulty)!.label}
+                  </strong>
+                </div>
                 <CapturedPieces
                   pieces={position!.captured[game.human === 'w' ? 'b' : 'w']}
                   by={game.human === 'w' ? 'b' : 'w'}
                   player="Computador"
                 />
-                <span>
-                  Motor ·{' '}
-                  {LOCAL_DIFFICULTIES.find((level) => level.value === game.difficulty)!.label}
-                </span>
+                <GameActivity
+                  game={game}
+                  humanTurn={humanTurn}
+                  check={position!.chess.isCheck()}
+                  busy={state.busy}
+                  failed={!!state.error}
+                />
                 <PlayerClock
                   clock={game.clock}
                   color={game.human === 'w' ? 'b' : 'w'}
@@ -296,7 +335,7 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
                   by={game.human}
                   player="Você"
                 />
-                <span>{humanTurn && !game.outcome ? 'Sua vez de jogar' : 'Modo local'}</span>
+                <GameSaveState synced busy={state.busy} failed={!!state.error} storage="local" />
                 <PlayerClock clock={game.clock} color={game.human} now={clockNow} />
                 <span className={styles.colorTag}>{game.human === 'w' ? 'Brancas' : 'Pretas'}</span>
               </div>
@@ -312,22 +351,6 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
                   Local
                 </span>
               </div>
-              <section className={styles.status} aria-label="Status">
-                <div aria-live="polite" role="status" aria-label="Estado da partida">
-                  <span className={styles.eyebrow}>{outcomeLabel(game)}</span>
-                  {!game.outcome && (
-                    <h2>
-                      {game.drawOffer
-                        ? 'Aguardando resposta à proposta de empate'
-                        : humanTurn
-                          ? 'Sua vez'
-                          : 'Computador escolhendo um movimento legal'}
-                    </h2>
-                  )}
-                  {replay(game).chess.isCheck() && !game.outcome && <p>Xeque!</p>}
-                  <p className={styles.message}>{game.message}</p>
-                </div>
-              </section>
               <section className={styles.historySection} aria-label="Histórico de movimentos">
                 <div className={styles.historyTitle}>
                   <h3>Movimentos</h3>
@@ -371,53 +394,31 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
                       </li>
                     ))}
                   </ol>
-                  {!game.moves.length && (
-                    <div className={styles.noMoves}>
-                      <ChevronRight className="icon" aria-hidden="true" />
-                      <p>
-                        Nenhum movimento ainda.
-                        <br />
-                        <span>Selecione uma peça para começar.</span>
-                      </p>
-                    </div>
-                  )}
+                  {!game.moves.length && <p className={styles.noMoves}>Nenhum movimento ainda.</p>}
                 </div>
                 {/* eslint-enable jsx-a11y/no-noninteractive-tabindex */}
               </section>
               <section className={styles.controlSection} aria-label="Controles">
                 <div className={styles.controls}>
-                  {game.drawOffer === 'computer' && (
-                    <>
-                      <p>O computador propôs empate por sorteio.</p>
-                      <Button
-                        disabled={blocked}
-                        onClick={() => {
-                          void state.update((current) => answerDraw(current, true));
-                        }}
-                      >
-                        Aceitar empate
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        disabled={blocked}
-                        onClick={() => {
-                          void state.update((current) => answerDraw(current, false));
-                        }}
-                      >
-                        Recusar empate
-                      </Button>
-                    </>
+                  {incoming ? (
+                    <Button
+                      variant="secondary"
+                      disabled={blocked}
+                      onClick={() => setDrawConfirmation('answer')}
+                    >
+                      <Handshake className="icon icon-sm" aria-hidden="true" />
+                      Ver oferta de empate
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="secondary"
+                      disabled={blocked || !!game.outcome || !humanTurn || !!game.drawOffer}
+                      onClick={() => setDrawConfirmation('offer')}
+                    >
+                      <Handshake className="icon icon-sm" aria-hidden="true" />
+                      Oferecer empate
+                    </Button>
                   )}
-                  <Button
-                    variant="secondary"
-                    disabled={blocked || !!game.outcome || !humanTurn || !!game.drawOffer}
-                    onClick={() => {
-                      void state.update((current) => offerDraw(current, 'human'));
-                    }}
-                  >
-                    <Handshake className="icon icon-sm" aria-hidden="true" />
-                    Oferecer empate
-                  </Button>
                   {humanTurn &&
                     !game.outcome &&
                     !game.drawOffer &&
@@ -466,7 +467,7 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
                                 );
                               }}
                             >
-                              Reivindicar com lance declarado
+                              Reivindicar empate
                             </Button>
                           </>
                         )}
@@ -480,15 +481,16 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
                     <Flag className="icon icon-sm" aria-hidden="true" />
                     Desistir
                   </Button>
+                  <Button
+                    variant="secondary"
+                    disabled={blocked}
+                    onClick={() => setConfirmation(game)}
+                  >
+                    <Trash2 className="icon icon-sm" aria-hidden="true" />
+                    Excluir
+                  </Button>
                 </div>
               </section>
-              <details className={styles.help}>
-                <summary>Teclado e modo local</summary>
-                <p>
-                  Use as setas para navegar, Enter para selecionar e Esc para cancelar. O computador
-                  usa um motor local; jogos ficam somente neste navegador.
-                </p>
-              </details>
             </aside>
           </div>
         </>
@@ -502,24 +504,100 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
         )
       )}
       <Dialog
+        open={drawDialog}
+        title={incoming ? 'O computador propôs empate' : 'Oferecer empate?'}
+        onClose={closeDraw}
+        dismissible={!sending}
+        footer={
+          incoming ? (
+            <>
+              <Button
+                variant="secondary"
+                disabled={blocked || sending}
+                onClick={() => {
+                  void submitDraw(false);
+                }}
+              >
+                Recusar empate
+              </Button>
+              <Button
+                disabled={blocked || sending}
+                onClick={() => {
+                  void submitDraw(true);
+                }}
+              >
+                Aceitar empate
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button variant="secondary" disabled={sending} onClick={closeDraw}>
+                Cancelar
+              </Button>
+              <Button
+                disabled={blocked || sending || !humanTurn || !!game?.drawOffer}
+                onClick={() => {
+                  void submitDraw();
+                }}
+              >
+                <Handshake className="icon icon-sm" aria-hidden="true" />
+                {sending ? 'Enviando…' : 'Enviar oferta'}
+              </Button>
+            </>
+          )
+        }
+      >
+        <p>
+          {incoming
+            ? 'Aceitar encerra a partida em empate. Você pode fechar este diálogo e responder depois.'
+            : 'O computador poderá aceitar ou recusar. A partida termina em empate apenas se ele aceitar.'}
+        </p>
+        <p>No modo local, as decisões sobre empate são aleatórias.</p>
+        {sending && <p role="status">Enviando resposta…</p>}
+        {drawDialog && state.error && (
+          <ErrorState
+            description={state.error}
+            action={
+              <Button variant="secondary" onClick={state.reload}>
+                Recarregar jogos
+              </Button>
+            }
+          />
+        )}
+      </Dialog>
+      <Dialog
         open={confirmation !== null}
         title={confirmation === 'resign' ? 'Desistir da partida?' : 'Excluir partida local?'}
-        onClose={() => setConfirmation(null)}
+        onClose={() => {
+          if (!sending) setConfirmation(null);
+        }}
+        dismissible={!sending}
         footer={
           <>
-            <Button variant="secondary" onClick={() => setConfirmation(null)}>
+            <Button variant="secondary" disabled={sending} onClick={() => setConfirmation(null)}>
               Cancelar
             </Button>
             <Button
               variant="danger"
-              disabled={blocked || (confirmation === 'resign' && !!game?.outcome)}
+              disabled={blocked || sending || (confirmation === 'resign' && !!game?.outcome)}
               onClick={() => {
-                if (confirmation === 'resign') void state.update(resign);
-                else if (confirmation) void state.remove(confirmation);
-                setConfirmation(null);
+                void (async () => {
+                  if (!confirmation || sending) return;
+                  setSending(true);
+                  const success =
+                    confirmation === 'resign'
+                      ? await state.update(resign)
+                      : await state.remove(confirmation);
+                  setSending(false);
+                  if (success) {
+                    setConfirmation(null);
+                    if (confirmation !== 'resign' && gameId === confirmation.id)
+                      await navigate('/local');
+                  }
+                })();
               }}
             >
-              Confirmar
+              {sending ? 'Salvando…' : 'Confirmar'}
             </Button>
           </>
         }
@@ -529,6 +607,16 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
             ? 'A desistência encerra a partida com vitória do computador.'
             : 'A partida e seu histórico serão removidos deste navegador.'}
         </p>
+        {confirmation && state.error && (
+          <ErrorState
+            description={state.error}
+            action={
+              <Button variant="secondary" onClick={state.reload}>
+                Recarregar jogos
+              </Button>
+            }
+          />
+        )}
       </Dialog>
     </>
   );

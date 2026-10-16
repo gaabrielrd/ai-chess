@@ -27,9 +27,9 @@ test('joga localmente, retoma e encerra sem acessar serviços externos', async (
   await expect(evaluation).toHaveAttribute('aria-busy', 'false');
   await expect(evaluation).toHaveAttribute('aria-valuenow', score!);
   await page.getByRole('button', { name: 'Oferecer empate' }).click();
-  await expect(page.getByRole('status', { name: 'Estado da partida' })).toContainText(
-    'Empate recusado',
-  );
+  await page.getByRole('button', { name: 'Enviar oferta' }).click();
+  await expect(page.getByRole('status', { name: 'Estado da partida' })).toContainText('Sua vez');
+  await expect(page.getByRole('button', { name: 'Oferecer empate' })).toBeEnabled();
   await page.getByRole('button', { name: 'Desistir', exact: true }).click();
   await page.getByRole('button', { name: 'Confirmar', exact: true }).click();
   await expect(page.getByRole('status', { name: 'Estado da partida' })).toContainText(
@@ -165,3 +165,39 @@ for (const [level, label] of [
     expect(external).toEqual([]);
   });
 }
+
+test('oferta local recebida pode ser reaberta e exclusão pelo painel volta à biblioteca', async ({
+  page,
+}) => {
+  await page.goto('/local');
+  await page.getByRole('button', { name: 'Nova partida', exact: true }).click();
+  await page.getByRole('button', { name: 'Começar jogo local' }).click();
+  await expect(page.getByRole('group', { name: 'Tabuleiro de xadrez' })).toBeVisible();
+  await page.evaluate(() => {
+    const key = 'ai-chess:local:v1';
+    const data = JSON.parse(localStorage.getItem(key)!) as { games: Record<string, unknown>[] };
+    Object.assign(data.games[0], { human: 'b', drawOffer: 'computer', computerOfferedAt: 0 });
+    localStorage.setItem(key, JSON.stringify(data));
+  });
+  await page.reload();
+  const dialog = page.getByRole('dialog', { name: 'O computador propôs empate' });
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).not.toBeVisible();
+  const reopen = page.getByRole('button', { name: 'Ver oferta de empate' });
+  await reopen.click();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(reopen).toBeFocused();
+  await reopen.click();
+  await dialog.getByRole('button', { name: 'Aceitar empate' }).click();
+  await expect(page.getByRole('status', { name: 'Estado da partida' })).toContainText(
+    'Empate acordado',
+  );
+  await page.getByRole('button', { name: 'Excluir', exact: true }).click();
+  await page
+    .getByRole('dialog', { name: 'Excluir partida local?' })
+    .getByRole('button', { name: 'Confirmar' })
+    .click();
+  await expect(page.getByText('Nenhum jogo local')).toBeVisible();
+});

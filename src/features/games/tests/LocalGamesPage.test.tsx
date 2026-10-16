@@ -84,9 +84,8 @@ describe('jornada local', () => {
     await waitFor(() => expect(repository.list()[0]?.moves).toHaveLength(2), { timeout: 5000 });
     expect(repository.list()[0]?.difficulty).toBe('hard');
     expect(screen.getByText('Motor · Difícil')).toBeInTheDocument();
-    expect(
-      screen.getByText('Motor local · Difícil. Nenhuma IA externa foi consultada.'),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Salvamento' })).toHaveTextContent('Salvo');
+    expect(screen.queryByText('Teclado e modo local')).not.toBeInTheDocument();
     await user.click(screen.getByRole('link', { name: 'Voltar aos jogos locais' }));
     const savedLink = await screen.findByRole('link', { name: /Partida de.*Difícil/ });
     await user.click(savedLink);
@@ -148,6 +147,10 @@ describe('jornada local', () => {
     const { repository, game } = await seed(newGame('b'));
     open(repository, `/local/${game.id}`);
     await waitFor(() => expect(engineMove).toHaveBeenCalled());
+    expect(screen.getByRole('status', { name: 'Estado da partida' })).toHaveTextContent(
+      'Computador pensando…',
+    );
+    expect(screen.getByRole('status', { name: 'Salvamento' })).toHaveTextContent('Salvo');
     const signal = vi.mocked(engineMove).mock.calls[0]![2]!;
     await user.click(screen.getByRole('link', { name: 'Voltar aos jogos locais' }));
     expect(signal.aborted).toBe(true);
@@ -194,14 +197,17 @@ describe('jornada local', () => {
     const { repository, game } = await seed(newGame('w'));
     open(repository, `/local/${game.id}`);
     await user.click(screen.getByRole('button', { name: 'Oferecer empate' }));
+    await user.click(screen.getByRole('button', { name: 'Enviar oferta' }));
     await waitFor(() =>
       expect(screen.getByRole('status', { name: 'Estado da partida' })).toHaveTextContent(
-        'Empate recusado',
+        'Sua vez',
       ),
     );
+    await waitFor(() => expect(repository.list()[0]?.message).toContain('Empate recusado'));
     expect(repository.list()[0]?.moves).toHaveLength(0);
     vi.mocked(randomDrawDecision).mockReturnValue(true);
     await user.click(screen.getByRole('button', { name: 'Oferecer empate' }));
+    await user.click(screen.getByRole('button', { name: 'Enviar oferta' }));
     await waitFor(() =>
       expect(screen.getByRole('status', { name: 'Estado da partida' })).toHaveTextContent(
         'Empate acordado',
@@ -224,6 +230,72 @@ describe('jornada local', () => {
     await user.click(screen.getByRole('button', { name: 'Aceitar empate' }));
     await waitFor(() => expect(repository.list()[0]?.outcome?.reason).toBe('Empate acordado'));
   });
+  it('cancela oferta sem gravar e fecha/reabre oferta recebida sem responder', async () => {
+    const user = userEvent.setup();
+    const { repository, game } = await seed(newGame('w'));
+    open(repository, `/local/${game.id}`);
+    await user.click(screen.getByRole('button', { name: 'Oferecer empate' }));
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(repository.list()[0]).toEqual(game);
+    await act(async () => {
+      await repository.save(
+        { ...game, human: 'b', drawOffer: 'computer', computerOfferedAt: 0 },
+        game.revision,
+      );
+      window.dispatchEvent(new StorageEvent('storage', { key: LOCAL_GAMES_KEY }));
+    });
+    const dialog = screen.getByRole('dialog', { name: 'O computador propôs empate' });
+    fireEvent(dialog, new Event('cancel', { cancelable: true }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(repository.list()[0]?.drawOffer).toBe('computer');
+    await user.click(screen.getByRole('button', { name: 'Ver oferta de empate' }));
+    expect(screen.getByRole('dialog', { name: 'O computador propôs empate' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Aceitar empate' }));
+    await waitFor(() => expect(repository.list()[0]?.outcome?.reason).toBe('Empate acordado'));
+  });
+  it('mantém oferta aberta ao falhar, bloqueia duplicação e recupera sem perder a posição', async () => {
+    const user = userEvent.setup();
+    const { repository, game } = await seed(newGame('w'));
+    let reject!: (error: Error) => void;
+    const save = vi.spyOn(repository, 'save').mockImplementationOnce(
+      () =>
+        new Promise((_, fail) => {
+          reject = fail;
+        }),
+    );
+    open(repository, `/local/${game.id}`);
+    await user.click(screen.getByRole('button', { name: 'Oferecer empate' }));
+    await user.click(screen.getByRole('button', { name: 'Enviar oferta' }));
+    const dialog = screen.getByRole('dialog', { name: 'Oferecer empate?' });
+    expect(within(dialog).getByRole('button', { name: 'Enviando…' })).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: 'Fechar diálogo' })).toBeDisabled();
+    fireEvent(dialog, new Event('cancel', { cancelable: true }));
+    expect(dialog).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Salvamento' })).toHaveTextContent('Salvando…');
+    await act(async () => {
+      reject(new Error('Sem espaço'));
+      await Promise.resolve();
+    });
+    expect(within(dialog).getByText('Sem espaço')).toBeInTheDocument();
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(repository.list()[0]).toEqual(game);
+    await user.click(within(dialog).getByRole('button', { name: 'Recarregar jogos' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Enviar oferta' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(repository.list()[0]?.message).toContain('Empate recusado'));
+  });
+  it('exclui pelo painel da partida e retorna à biblioteca apenas após salvar', async () => {
+    const user = userEvent.setup();
+    const { repository, game } = await seed(newGame('w'));
+    open(repository, `/local/${game.id}`);
+    await user.click(screen.getByRole('button', { name: 'Excluir' }));
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(repository.list()).toHaveLength(1);
+    await user.click(screen.getByRole('button', { name: 'Excluir' }));
+    await user.click(screen.getByRole('button', { name: 'Confirmar' }));
+    expect(await screen.findByText('Nenhum jogo local')).toBeInTheDocument();
+    expect(repository.list()).toHaveLength(0);
+  });
   it('reivindica empate atual e com lance declarado', async () => {
     const user = userEvent.setup();
     const current = await seed({
@@ -242,7 +314,7 @@ describe('jornada local', () => {
     const select = screen.getByLabelText('Lance declarado para reivindicar empate');
     const option = within(select).getAllByRole('option')[1] as HTMLOptionElement;
     await user.selectOptions(select, option.value);
-    await user.click(screen.getByRole('button', { name: 'Reivindicar com lance declarado' }));
+    await user.click(screen.getByRole('button', { name: 'Reivindicar empate' }));
     await waitFor(() => expect(next.repository.list()[0]?.outcome).not.toBeNull());
   });
   it('computador reivindica empate em vez de jogar', async () => {
@@ -263,7 +335,9 @@ describe('jornada local', () => {
       );
       window.dispatchEvent(new StorageEvent('storage', { key: LOCAL_GAMES_KEY }));
     });
-    expect(screen.getByText('Xeque!')).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Estado da partida' })).toHaveTextContent(
+      'Sua vez · Xeque!',
+    );
     fireEvent(window, new StorageEvent('storage', { key: 'irrelevante' }));
     fireEvent(window, new StorageEvent('storage', { key: null }));
   });

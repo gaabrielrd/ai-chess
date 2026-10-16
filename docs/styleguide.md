@@ -36,8 +36,8 @@ no final. A foto tem border-radius de 50%; o menu contém e-mail e saída.
 A rota /styleguide continua disponível diretamente, sem item Interface no header. A partida usa duas colunas: tabuleiro e painel de 320 px.
 O tabuleiro é limitado pela largura e altura úteis da janela e por 760 px. Em
 1366 × 768 ele mede 588 px; em 1280 × 720, 540 px; em 1440 × 900, 720 px.
-As faixas dos jogadores ficam acima e abaixo. O painel contém estado, histórico
-em colunas, ações de empate/desistência e ajuda recolhível. O histórico é uma
+As faixas dos jogadores ficam acima e abaixo. Nos dois modos, o painel contém
+navegação, histórico em colunas e ações de empate, desistência e exclusão. O histórico é uma
 região rolável por teclado, com último lance destacado e visível automaticamente.
 Em janelas com altura inferior a 620 px, a página admite rolagem para preservar
 um tabuleiro legível. A interface continua voltada ao computador.
@@ -50,11 +50,14 @@ resultados encerrados têm estados próprios. A barra não reduz as dimensões
 contratadas do tabuleiro nas três resoluções de referência.
 
 Nas partidas Gemini, nome e ícone do modelo acima do tabuleiro abrem Configurar IA
-em Dialog. Uma animação SVG funcional no ícone indica processamento e para assim
+em Dialog. No modo local, a mesma faixa identifica o motor e sua dificuldade fixa. Uma animação SVG funcional no ícone indica processamento e para assim
 que a posição confirmada muda o turno; movimento reduzido usa o desenho estático.
 Turno/resultado ficam na faixa superior, e salvamento na faixa inferior, sempre
 com texto e ícone. A lateral contém navegação, histórico e ações, sem a seção
-Teclado e conexão. Falhas têm recuperação explícita.
+Teclado e conexão. O modo local segue a mesma composição e animação, com status
+do motor e salvamento no navegador; a ajuda sobre isolamento fica na biblioteca.
+Falhas têm recuperação explícita e confirmações locais aguardam a gravação antes
+de fechar, mantendo erro e recuperação no modal quando a operação falha.
 
 Justificativas aparecem em tooltip nos lances da IA com explicação disponível.
 Hover, foco ou clique abrem; Esc e saída fecham. O popover usa top layer, limites
@@ -125,8 +128,8 @@ ou o tamanho do tabuleiro. A lista vazia não ocupa espaço. Labels e título
 identificam as peças e sua cor. O histórico legal é a fonte das capturas,
 incluindo en passant e peças promovidas; não há campo adicional salvo.
 
-Na partida Gemini, o indicador de turno/processamento fica centralizado no espaço
-entre a identificação/capturas do modelo e a cor, preservando a leitura dos nomes.
+Nos dois modos, o indicador de turno/processamento fica centralizado no espaço
+entre a identificação/capturas do oponente e a cor, preservando a leitura dos nomes.
 
 ## Relógios de partida
 

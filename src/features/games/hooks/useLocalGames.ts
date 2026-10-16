@@ -53,11 +53,12 @@ export function useLocalGames(repository: LocalRepository, activeId: string | un
   );
   const update = useCallback(
     async (change: (game: LocalGame) => LocalGame) => {
-      if (!active || busy || data.error) return;
+      if (!active || busy || data.error) return null;
       try {
-        await save(change(active), active.revision);
+        return await save(change(active), active.revision);
       } catch (error) {
         report(error);
+        return null;
       }
     },
     [active, busy, data.error, report, save],
@@ -67,8 +68,10 @@ export function useLocalGames(repository: LocalRepository, activeId: string | un
     try {
       await repository.remove(game.id, game.revision);
       reload();
+      return true;
     } catch (error) {
       report(error);
+      return false;
     } finally {
       setBusy(false);
     }

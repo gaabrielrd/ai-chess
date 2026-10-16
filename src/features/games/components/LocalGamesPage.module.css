@@ -24,6 +24,12 @@
 .player > span:not(.avatar):not(.colorTag) {
   color: var(--ink-soft);
 }
+.opponent {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
 .avatar {
   width: 30px;
   height: 30px;
@@ -79,25 +85,6 @@
   gap: var(--space-1);
   font-size: var(--text-xs);
   color: var(--accent);
-}
-.status {
-  padding: var(--space-4);
-  border-bottom: var(--border-width) solid var(--line);
-}
-.eyebrow {
-  display: block;
-  font-size: var(--text-xs);
-  color: var(--ink-soft);
-  margin-bottom: var(--space-2);
-}
-.status h2 {
-  font-size: var(--text-lg);
-  margin-bottom: var(--space-2);
-}
-.message {
-  font-size: var(--text-sm);
-  color: var(--ink-soft);
-  line-height: 1.45;
 }
 .historySection {
   flex: 1;
@@ -188,28 +175,6 @@
 .controls > div {
   flex-basis: 100%;
 }
-.help {
-  border-top: var(--border-width) solid var(--line);
-  font-size: var(--text-xs);
-  color: var(--ink-soft);
-  padding: var(--space-3);
-}
-.help p {
-  margin-top: var(--space-2);
-}
-@media (max-height: 620px) {
-  .layout {
-    --board-size: min(440px, calc(100vw - 424px));
-  }
-  .panel {
-    height: auto;
-    min-height: calc(var(--board-size) + 100px);
-  }
-  .historyScroll {
-    max-height: 200px;
-  }
-}
-
 .pageTitle {
   position: absolute;
   width: 1px;

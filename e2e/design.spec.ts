@@ -60,7 +60,7 @@ for (const viewport of [
   });
 }
 
-test('mantém foco nas bordas do tabuleiro e ajuda acessível', async ({ page }) => {
+test('mantém foco nas bordas e status junto ao tabuleiro', async ({ page }) => {
   await page.goto('/local');
   await page.getByRole('button', { name: 'Nova partida', exact: true }).click();
   await page.getByRole('button', { name: 'Começar jogo local' }).click();
@@ -70,12 +70,12 @@ test('mantém foco nas bordas do tabuleiro e ajuda acessível', async ({ page })
   await expect(corner).toBeFocused();
   await page.keyboard.press('ArrowUp');
   await expect(corner).toBeFocused();
-  await page.getByText('Teclado e modo local', { exact: true }).click();
+  await expect(page.getByText('Teclado e modo local', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('status', { name: 'Estado da partida' })).toBeInViewport();
+  await expect(page.getByRole('status', { name: 'Salvamento' })).toContainText('Salvo');
   await expect(
-    page.getByText(
-      /Use as setas para navegar, Enter para selecionar e Esc para cancelar\. O computador/,
-    ),
-  ).toBeVisible();
+    page.locator('aside').getByRole('status', { name: 'Estado da partida' }),
+  ).toHaveCount(0);
 });
 
 test('histórico longo tem rolagem própria e mantém o último lance visível', async ({ page }) => {

@@ -3,6 +3,7 @@ import {
   CloudCheck,
   CloudUpload,
   Handshake,
+  HardDrive,
   LoaderCircle,
   ShieldAlert,
   Trophy,
@@ -10,6 +11,7 @@ import {
   WifiOff,
 } from 'lucide-react';
 import type { RemoteGame } from '../model/remoteGame';
+import type { LocalGame } from '../model/localGame';
 import styles from './GameActivity.module.css';
 
 export function ModelProcessing({ active }: { active: boolean }) {
@@ -33,34 +35,36 @@ export function GameActivity({
   game,
   humanTurn,
   check,
-  synced,
+  synced = true,
   busy,
   waiting,
   failed,
 }: {
-  game: RemoteGame;
+  game: RemoteGame | LocalGame;
   humanTurn: boolean;
   check: boolean;
-  synced: boolean;
+  synced?: boolean;
   busy: boolean;
-  waiting: boolean;
+  waiting?: boolean;
   failed: boolean;
 }) {
+  const local = !('ai' in game);
+  const opponent = local ? 'O computador' : 'A IA';
   const outcome = game.outcome;
-  const trouble = failed || (game.ai.phase === 'error' && !humanTurn);
+  const trouble = failed || (!local && game.ai.phase === 'error' && !humanTurn);
   const thinking = !outcome && synced && !busy && !trouble && !humanTurn && !game.drawOffer;
   const label = outcome
     ? outcome.winner === null
       ? 'Empate'
       : outcome.winner === game.human
         ? 'Você venceu'
-        : 'A IA venceu'
+        : `${opponent} venceu`
     : !synced
       ? 'Aguardando conexão'
       : trouble
         ? 'Não foi possível concluir'
         : game.drawOffer === 'computer'
-          ? 'A IA propôs empate'
+          ? `${opponent} propôs empate`
           : game.drawOffer === 'human'
             ? 'Aguardando resposta à oferta'
             : busy
@@ -69,9 +73,11 @@ export function GameActivity({
                 ? check
                   ? 'Sua vez · Xeque!'
                   : 'Sua vez'
-                : waiting || game.ai.phase === 'thinking'
-                  ? 'Gemini pensando…'
-                  : 'Preparando resposta';
+                : local
+                  ? 'Computador pensando…'
+                  : waiting || game.ai.phase === 'thinking'
+                    ? 'Gemini pensando…'
+                    : 'Preparando resposta';
   const Icon = outcome
     ? Trophy
     : !synced
@@ -107,12 +113,22 @@ export function GameSaveState({
   synced,
   busy,
   failed,
+  storage = 'remote',
 }: {
   synced: boolean;
   busy: boolean;
   failed: boolean;
+  storage?: 'remote' | 'local';
 }) {
-  const Icon = !synced ? WifiOff : failed ? CircleAlert : busy ? CloudUpload : CloudCheck;
+  const Icon = !synced
+    ? WifiOff
+    : failed
+      ? CircleAlert
+      : storage === 'local'
+        ? HardDrive
+        : busy
+          ? CloudUpload
+          : CloudCheck;
   return (
     <div
       role="status"
