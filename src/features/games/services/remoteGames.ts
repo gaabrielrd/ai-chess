@@ -11,6 +11,7 @@ export interface GameCommand {
   accept?: boolean;
 }
 export interface RemoteGamesService {
+  read: (id: string, ownerUid: string) => Promise<RemoteGame | null>;
   command: (value: GameCommand) => Promise<{ id: string }>;
   watch: (
     id: string,
@@ -42,6 +43,14 @@ export function remoteGameError(error: unknown): string {
 }
 export function createRemoteGamesService(): RemoteGamesService {
   return {
+    async read(id, ownerUid) {
+      const [{ doc, getDocFromServer }, { firebaseClient }] = await Promise.all([
+        import('firebase/firestore'),
+        import('@/shared/services/firebaseClient'),
+      ]);
+      const snapshot = await getDocFromServer(doc(firebaseClient().db, 'games', id));
+      return snapshot.exists() ? parseRemoteGame(snapshot.data(), id, ownerUid) : null;
+    },
     async command(value) {
       const [{ getFunctions, httpsCallable }, { firebaseClient }] = await Promise.all([
         import('firebase/functions'),

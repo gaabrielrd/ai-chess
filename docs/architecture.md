@@ -380,3 +380,18 @@ alterar o número informado. Não representa probabilidade ou análise certifica
 O layout base de partidas continua compartilhado com a tela conectada. A classe
 `withEvaluation`, aplicada somente na tela local, reserva a largura da barra e
 alinha os jogadores; a tela remota mantém as medidas anteriores.
+
+### Feedback e reconciliação das partidas IA
+
+O hook de partidas conectadas mantém a posição salva e um lance humano
+provisório validado localmente. A interface mostra salvamento e bloqueia ações
+até a confirmação; a revisão do servidor substitui o lance provisório. Recusas
+revertem a previsão. A IA só inicia a partir da posição confirmada.
+
+Além de onSnapshot, o serviço usa getDocFromServer após operações, inclusive
+quando a resposta HTTP falha, e ao voltar à janela/conexão. Durante espera da IA
+ou salvamento, consulta a cada cinco segundos com a aba visível, sem sobrepor
+consultas periódicas. Revisões anteriores são ignoradas. Uma revisão nova libera
+a espera da operação antiga mesmo que sua chamada HTTP ainda esteja aberta.
+Esse caminho só lê Firestore e preserva autorização, legalidade, revisões e
+idempotência no backend; não exige nova publicação de funções ou regras.

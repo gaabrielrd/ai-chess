@@ -14,6 +14,7 @@ let fail: (error: unknown) => void;
 let service: RemoteGamesService;
 beforeEach(() => {
   service = {
+    read: vi.fn<RemoteGamesService['read']>(() => new Promise(() => {})),
     command: vi.fn<RemoteGamesService['command']>((value) => Promise.resolve({ id: value.id })),
     watch: vi.fn<RemoteGamesService['watch']>((_id, _uid, next, error) => {
       emit = next;
@@ -23,6 +24,7 @@ beforeEach(() => {
   };
 });
 function open(game = remoteFixture()) {
+  vi.mocked(service.read).mockResolvedValue(game);
   const result = render(
     <MemoryRouter initialEntries={['/firebase/game']}>
       <Routes>
@@ -37,7 +39,7 @@ function open(game = remoteFixture()) {
   act(() => emit(game, true));
   return result;
 }
-it('envia intenção legal sem alterar o tabuleiro antes da confirmação e observa retomada', async () => {
+it('mostra o lance imediatamente e aguarda confirmação antes de iniciar a IA', async () => {
   open();
   const user = userEvent.setup();
   await user.click(screen.getByRole('button', { name: 'e2 peão branco' }));
@@ -45,7 +47,8 @@ it('envia intenção legal sem alterar o tabuleiro antes da confirmação e obse
   expect(service.command).toHaveBeenCalledWith(
     expect.objectContaining({ action: 'move', revision: 0, move: { from: 'e2', to: 'e4' } }),
   );
-  expect(screen.getByRole('button', { name: 'e2 peão branco' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'e4 peão branco' })).toBeInTheDocument();
+  expect(screen.getByText('Salvando operação')).toBeInTheDocument();
   const game = remoteFixture({
     revision: 1,
     moves: [{ from: 'e2', to: 'e4', san: 'e4', source: 'human', at: '2026-10-16T00:00:00Z' }],
@@ -204,4 +207,178 @@ it('reivindica empate com lance declarado sem executar esse lance no cliente', a
     expect.objectContaining({ action: 'claim', move: { from: 'f6', to: 'g8' } }),
   );
   expect(screen.getByRole('button', { name: 'f6 cavalo preto' })).toBeInTheDocument();
+});
+
+function afterHumanMove() {
+  return remoteFixture({
+    revision: 1,
+    moves: [{ from: 'e2', to: 'e4', san: 'e4', source: 'human', at: '2026-10-16T00:00:00Z' }],
+  });
+}
+async function moveE4() {
+  const user = userEvent.setup();
+  await user.click(screen.getByRole('button', { name: 'e2 peão branco' }));
+  await user.click(screen.getByRole('button', { name: 'e4 vazia destino legal' }));
+}
+it('confirma jogada pelo servidor mesmo quando o listener não entrega a atualização', async () => {
+  open();
+  const updated = afterHumanMove();
+  vi.mocked(service.read).mockResolvedValue(updated);
+  await moveE4();
+  await waitFor(() =>
+    expect(service.command).toHaveBeenCalledWith({
+      action: 'advance',
+      id: updated.id,
+      revision: 1,
+    }),
+  );
+  expect(screen.getByRole('button', { name: 'e4 peão branco' })).toBeInTheDocument();
+  expect(screen.queryByText('Salvando operação')).not.toBeInTheDocument();
+  act(() => emit(remoteFixture(), false));
+  expect(screen.getByRole('button', { name: 'e4 peão branco' })).toBeInTheDocument();
+});
+it('reconcilia resposta HTTP perdida sem desfazer lance já salvo nem exibir erro falso', async () => {
+  open();
+  vi.mocked(service.command).mockRejectedValueOnce(new Error('Resposta perdida'));
+  vi.mocked(service.read).mockResolvedValue(afterHumanMove());
+  await moveE4();
+  await waitFor(() => expect(service.command).toHaveBeenCalledTimes(2));
+  expect(screen.getByRole('button', { name: 'e4 peão branco' })).toBeInTheDocument();
+  expect(screen.queryByText(/Não foi possível confirmar/)).not.toBeInTheDocument();
+});
+it('reverte lance recusado, mostra erro e não chama a IA', async () => {
+  open();
+  vi.mocked(service.command).mockRejectedValueOnce({
+    code: 'functions/failed-precondition',
+    message: 'Movimento recusado.',
+  });
+  await moveE4();
+  expect(await screen.findByText('Movimento recusado.')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'e2 peão branco' })).toBeInTheDocument();
+  expect(service.command).toHaveBeenCalledTimes(1);
+});
+it('mantém lance visível e impede duplicação enquanto a gravação está pendente', async () => {
+  open();
+  vi.mocked(service.command).mockImplementation(() => new Promise(() => {}));
+  await moveE4();
+  expect(screen.getByRole('button', { name: 'e4 peão branco' })).toHaveAttribute(
+    'aria-disabled',
+    'true',
+  );
+  await userEvent.click(screen.getByRole('button', { name: 'd2 peão branco' }));
+  expect(service.command).toHaveBeenCalledTimes(1);
+  act(() => emit(afterHumanMove(), true));
+  await waitFor(() => expect(service.command).toHaveBeenCalledTimes(2));
+  expect(screen.queryByText('Salvando operação')).not.toBeInTheDocument();
+});
+it('recupera resposta da IA por consulta periódica antes da chamada HTTP terminar', async () => {
+  vi.useFakeTimers();
+  try {
+    const initial = remoteFixture({ human: 'b' });
+    vi.mocked(service.command).mockImplementation(() => new Promise(() => {}));
+    open(initial);
+    const updated = remoteFixture({
+      human: 'b',
+      revision: 1,
+      moves: [
+        {
+          from: 'e2',
+          to: 'e4',
+          san: 'e4',
+          source: 'ai',
+          at: initial.createdAt,
+          model: initial.model,
+          thinking: 'default',
+          explanation: 'Controla o centro.',
+        },
+      ],
+    });
+    vi.mocked(service.read).mockResolvedValue(updated);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5000);
+    });
+    expect(screen.getByRole('button', { name: 'e4 peão branco' })).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Estado da partida' })).toHaveTextContent('Sua vez');
+    expect(screen.getByRole('button', { name: 'e7 peão preto' })).toHaveAttribute(
+      'aria-disabled',
+      'false',
+    );
+    expect(service.command).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+it('atualiza ao voltar para a janela e cancela consultas ao sair da tela', async () => {
+  const view = open();
+  vi.mocked(service.read).mockResolvedValue(afterHumanMove());
+  await act(async () => {
+    window.dispatchEvent(new Event('focus'));
+    await Promise.resolve();
+  });
+  expect(screen.getByRole('button', { name: 'e4 peão branco' })).toBeInTheDocument();
+  view.unmount();
+  vi.mocked(service.read).mockClear();
+  window.dispatchEvent(new Event('focus'));
+  expect(service.read).not.toHaveBeenCalled();
+});
+
+it('permite o próximo turno mesmo com a chamada antiga aberta e ignora sua falha tardia', async () => {
+  let rejectOld!: (failure: unknown) => void;
+  vi.mocked(service.command).mockImplementationOnce(
+    () =>
+      new Promise((_resolve, reject) => {
+        rejectOld = reject;
+      }),
+  );
+  const initial = remoteFixture({ human: 'b' });
+  open(initial);
+  const first = remoteFixture({
+    human: 'b',
+    revision: 1,
+    moves: [
+      {
+        from: 'e2',
+        to: 'e4',
+        san: 'e4',
+        source: 'ai',
+        at: initial.createdAt,
+        model: initial.model,
+        thinking: 'default',
+        explanation: 'Centro.',
+      },
+    ],
+  });
+  act(() => emit(first, true));
+  const next = {
+    ...first,
+    revision: 2,
+    moves: [
+      ...first.moves,
+      {
+        from: 'e7' as const,
+        to: 'e5' as const,
+        san: 'e5',
+        source: 'human' as const,
+        at: first.createdAt,
+      },
+    ],
+  };
+  vi.mocked(service.read).mockResolvedValue(next);
+  vi.mocked(service.command).mockImplementation((value) =>
+    value.action === 'advance' ? new Promise(() => {}) : Promise.resolve({ id: value.id }),
+  );
+  const user = userEvent.setup();
+  await user.click(screen.getByRole('button', { name: 'e7 peão preto' }));
+  await user.click(screen.getByRole('button', { name: 'e5 vazia destino legal' }));
+  await waitFor(() =>
+    expect(service.command).toHaveBeenCalledWith({ action: 'advance', id: next.id, revision: 2 }),
+  );
+  await act(async () => {
+    rejectOld(new Error('Timeout antigo'));
+    await Promise.resolve();
+  });
+  expect(screen.queryByText(/Não foi possível confirmar/)).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'e5 peão preto' })).toBeInTheDocument();
+  act(() => emit({ ...next, ai: { phase: 'error', attempts: 3, error: 'Modelo falhou.' } }, true));
+  expect(screen.getByRole('button', { name: 'Tentar novamente' })).toBeEnabled();
 });

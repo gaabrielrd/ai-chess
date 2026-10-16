@@ -172,7 +172,7 @@ scripts/firebase/games.test.mjs, que usa transações reais no emulador para
 verificar isolamento, revogação e concorrência sem chamar Gemini.
 
 Os testes de games cobrem criação sem confirmação otimista, retry com o mesmo
-identificador, observação/cache/erro, histórico inválido, jogada humana, retomada
+identificador, observação/cache/erro, histórico inválido, jogada humana provisória e confirmação, retomada
 após expiração, recuperação explícita e ações de encerramento/empate. SDKs e
 serviços são simulados nos testes React. Uma partida real com a função publicada
 continua sendo validação separada, sem confundir esses testes com acesso real.
@@ -190,3 +190,8 @@ A barra de avaliação tem testes de perspectiva independente do turno, vantagem
 material, equilíbrio, mate, empate, orientação, carregamento, erro e descarte de
 resposta antiga. Chromium verifica retomada da pontuação, orientação com pretas
 e altura/alinhamento da barra nas três resoluções, sem retirar espaço do histórico.
+
+Os testes de sincronização conectada simulam listener atrasado, resposta HTTP
+perdida, lance recusado, gravação pendente, cache com revisão antiga, consulta
+periódica da resposta da IA e retorno à janela. A confirmação libera a espera
+antes de a chamada HTTP terminar; nenhuma consulta gera outra jogada humana.

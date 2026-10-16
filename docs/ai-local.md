@@ -231,15 +231,18 @@ configurar IAM no projeto compartilhado. Regras Firestore de leitura existentes
 continuam válidas: nenhuma escrita de cliente precisa ser liberada.
 
 Em /firebase, escolha brancas, pretas ou aleatório e clique em **Começar partida
-contra IA**. A criação confirmada abre /firebase/identificador. Jogadas aparecem
-após confirmação do servidor; histórico guarda explicação, modelo e raciocínio.
+contra IA**. A criação confirmada abre /firebase/identificador. Jogadas humanas
+aparecem imediatamente com indicação de salvamento; a confirmação continua
+dependendo do servidor. O histórico guarda explicação, modelo e raciocínio.
 Na lista, use Retomar partida ou Consultar partida. A tela permite desistir,
 negociar/reivindicar empate e excluir com confirmação.
 
 Se fechar na vez da IA, a chamada já iniciada pode concluir no backend. Ao retomar,
 a tela observa a resposta; uma reserva abandonada permite nova chamada depois de
-270 segundos. Após até três falhas, use **Tentar novamente**. Erros de rede exigem
-recarregar para obter o último estado confirmado. Não há fallback local.
+270 segundos. Após até três falhas, use **Tentar novamente**. O cliente reconcilia
+a posição após operações e consulta o servidor a cada cinco segundos durante a espera, com a aba visível. Ao voltar à janela ou reconectar,
+busca o estado salvo. Falhas persistentes oferecem recuperação
+explícita. Não há fallback local.
 
 Publicação e partida real ainda devem ser verificadas pelo proprietário após
 este incremento. Detalhes da concorrência na [ADR 0019](decisions/0019-partidas-transacionais.md).

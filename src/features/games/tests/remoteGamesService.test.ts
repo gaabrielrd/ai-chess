@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
       ) => () => void
     >(),
   stop: vi.fn(),
+  read: vi.fn(),
 }));
 vi.mock('@/shared/services/firebaseClient', () => ({
   firebaseClient: () => ({ db: 'db', auth: { app: 'app' } }),
@@ -23,7 +24,11 @@ vi.mock('firebase/functions', () => ({
   getFunctions: () => 'functions',
   httpsCallable: () => mocks.call,
 }));
-vi.mock('firebase/firestore', () => ({ doc: () => 'ref', onSnapshot: mocks.watch }));
+vi.mock('firebase/firestore', () => ({
+  doc: () => 'ref',
+  onSnapshot: mocks.watch,
+  getDocFromServer: mocks.read,
+}));
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.watch.mockReturnValue(mocks.stop);
@@ -93,4 +98,14 @@ it('orienta erros sem exibir mensagens internas de credenciais', () => {
     'Formato de partida',
   );
   expect(remoteGameError(new Error('secret'))).not.toContain('secret');
+});
+
+it('reconcilia pelo servidor com validação de proprietário e ausência', async () => {
+  const service = createRemoteGamesService(),
+    game = remoteFixture();
+  mocks.read.mockResolvedValue({ exists: () => true, data: () => game });
+  await expect(service.read(game.id, game.ownerUid)).resolves.toEqual(game);
+  await expect(service.read(game.id, 'other')).rejects.toThrow('incompatível');
+  mocks.read.mockResolvedValue({ exists: () => false });
+  await expect(service.read(game.id, game.ownerUid)).resolves.toBeNull();
 });

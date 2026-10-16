@@ -295,8 +295,8 @@ export function RemoteGamePage({
           <details className={styles.help}>
             <summary>Teclado e conexão</summary>
             <p>
-              Setas, Enter e Esc controlam o tabuleiro. Cada movimento é confirmado no Firebase. Ao
-              voltar, a vez da IA continua sem duplicar jogadas.
+              Setas, Enter e Esc controlam o tabuleiro. Seu lance aparece imediatamente enquanto é
+              salvo no Firebase. Ao voltar, a vez da IA continua sem duplicar jogadas.
             </p>
           </details>
         </aside>

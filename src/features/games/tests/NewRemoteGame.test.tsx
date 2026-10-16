@@ -13,7 +13,7 @@ it('cria a cor escolhida e só navega após confirmação; retry reutiliza o mes
     .fn<RemoteGamesService['command']>()
     .mockRejectedValueOnce(new Error('Rede'))
     .mockImplementation((value) => Promise.resolve({ id: value.id }));
-  const service = { command, watch: vi.fn() };
+  const service = { command, watch: vi.fn(), read: vi.fn() };
   render(
     <MemoryRouter>
       <Routes>

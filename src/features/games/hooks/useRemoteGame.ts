@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { replay } from '@/features/chess';
+import { play, replay, type Ply } from '@/features/chess';
 import { type RemoteGame } from '../model/remoteGame';
 import {
   remoteGameError,
@@ -7,8 +7,13 @@ import {
   type RemoteGamesService,
 } from '../services/remoteGames';
 
+type Operation = { revision: number };
+type PendingMove = { revision: number; game: RemoteGame };
+
 export function useRemoteGame(service: RemoteGamesService, id: string, ownerUid: string) {
-  const [game, setGame] = useState<RemoteGame | null>(null);
+  const [saved, setSaved] = useState<RemoteGame | null>(null);
+  const latest = useRef<RemoteGame | null>(null);
+  const [pending, setPending] = useState<PendingMove | null>(null);
   const [loading, setLoading] = useState(true),
     [synced, setSynced] = useState(false);
   const [error, setError] = useState(''),
@@ -16,89 +21,184 @@ export function useRemoteGame(service: RemoteGamesService, id: string, ownerUid:
     [waiting, setWaiting] = useState(false);
   const [version, setVersion] = useState(0),
     [clock, setClock] = useState(Date.now);
-  const mutating = useRef(false),
-    advancing = useRef(false),
-    attempts = useRef(new Set<string>());
-  useEffect(() => {
-    return service.watch(
-      id,
-      ownerUid,
-      (value, confirmed) => {
-        setGame(value);
-        setSynced(confirmed);
-        setLoading(false);
-      },
-      (failure) => {
-        setGame(null);
-        setError(remoteGameError(failure));
-        setLoading(false);
-      },
+  const mutating = useRef<Operation | null>(null),
+    advancing = useRef<Operation | null>(null);
+  const attempts = useRef(new Set<string>());
+  const active = useRef(false);
+  const accept = useCallback((value: RemoteGame | null, confirmed: boolean) => {
+    if (!active.current) return;
+    // A delayed cache/listener event cannot undo a newer confirmed position.
+    if (value && latest.current && value.revision < latest.current.revision) return;
+    if (confirmed && value && latest.current && value.revision > latest.current.revision)
+      setError('');
+    latest.current = value;
+    setSaved(value);
+    setSynced(confirmed);
+    setLoading(false);
+    if (!confirmed) return;
+    setPending((current) =>
+      !value || (current && value.revision > current.revision) ? null : current,
     );
-  }, [service, id, ownerUid, version]);
+    if (!value || (mutating.current && value.revision > mutating.current.revision)) {
+      mutating.current = null;
+      setBusy(false);
+      setPending(null);
+    }
+    if (
+      !value ||
+      (advancing.current &&
+        (value.revision > advancing.current.revision || value.ai.phase === 'error'))
+    ) {
+      advancing.current = null;
+      setWaiting(false);
+    }
+  }, []);
+  const refresh = useCallback(async () => {
+    const value = await service.read(id, ownerUid);
+    accept(value, true);
+    return value;
+  }, [service, id, ownerUid, accept]);
   useEffect(() => {
-    if (game?.ai.phase !== 'thinking') return;
+    active.current = true;
+    const stop = service.watch(id, ownerUid, accept, (failure) => {
+      if (!active.current) return;
+      latest.current = null;
+      setSaved(null);
+      setPending(null);
+      setError(remoteGameError(failure));
+      setLoading(false);
+    });
+    return () => {
+      active.current = false;
+      stop();
+    };
+  }, [service, id, ownerUid, version, accept]);
+  useEffect(() => {
+    if (saved?.ai.phase !== 'thinking') return;
     const timer = window.setInterval(() => setClock(Date.now()), 1000);
     return () => window.clearInterval(timer);
-  }, [game?.ai.phase]);
+  }, [saved?.ai.phase]);
   const execute = useCallback(
     async (command: GameCommand) => {
       const ai = command.action === 'advance';
-      if (ai ? advancing.current : mutating.current) return false;
-      if (ai) {
-        advancing.current = true;
-        setWaiting(true);
-      } else {
-        mutating.current = true;
-        setBusy(true);
-      }
+      const slot = ai ? advancing : mutating;
+      if (slot.current) return false;
+      const operation = { revision: command.revision ?? 0 };
+      slot.current = operation;
+      if (ai) setWaiting(true);
+      else setBusy(true);
       setError('');
+      if (command.action === 'move' && command.move && latest.current) {
+        const base = latest.current;
+        try {
+          const move = play(base, command.move as Ply);
+          setPending({
+            revision: base.revision,
+            game: {
+              ...base,
+              moves: [...base.moves, { ...move, source: 'human', at: new Date().toISOString() }],
+              message: 'Salvando movimento…',
+            },
+          });
+        } catch {
+          slot.current = null;
+          setBusy(false);
+          return false;
+        }
+      }
       try {
         await service.command(command);
+        if (command.action !== 'delete') await refresh();
         return true;
       } catch (failure) {
-        setError(remoteGameError(failure));
-        return false;
+        // A lost HTTP response does not mean the transaction was rejected.
+        try {
+          await refresh();
+        } catch {
+          /* Keep the last position and expose the operation failure. */
+        }
+        if (active.current && slot.current === operation) {
+          setPending(null);
+          setError(remoteGameError(failure));
+        }
+        return slot.current !== operation;
       } finally {
-        if (ai) {
-          advancing.current = false;
-          setWaiting(false);
-        } else {
-          mutating.current = false;
-          setBusy(false);
+        if (slot.current === operation) {
+          slot.current = null;
+          if (active.current) {
+            if (ai) setWaiting(false);
+            else setBusy(false);
+          }
         }
       }
     },
-    [service],
+    [service, refresh],
   );
   const needsAi =
-    !!game &&
-    !game.outcome &&
-    (game.drawOffer === 'human' || (!game.drawOffer && replay(game).chess.turn() !== game.human));
-  const leaseActive = game?.ai.phase === 'thinking' && (game.ai.leaseUntil ?? 0) > clock;
+    !!saved &&
+    !saved.outcome &&
+    (saved.drawOffer === 'human' ||
+      (!saved.drawOffer && replay(saved).chess.turn() !== saved.human));
+  const leaseActive = saved?.ai.phase === 'thinking' && (saved.ai.leaseUntil ?? 0) > clock;
+  // Reconcile stalled listeners without waiting for a page reload. Only one read at a time.
+  useEffect(() => {
+    let reading = false,
+      cancelled = false;
+    const check = () => {
+      if (reading || cancelled || document.visibilityState === 'hidden') return;
+      reading = true;
+      void refresh()
+        .catch((failure: unknown) => {
+          if (!cancelled && (failure as { code?: string })?.code === 'permission-denied') {
+            latest.current = null;
+            setSaved(null);
+            setPending(null);
+            setError(remoteGameError(failure));
+          }
+        })
+        .finally(() => {
+          reading = false;
+        });
+    };
+    const polling =
+      (needsAi && saved?.ai.phase !== 'error' && !error) || busy || pending || waiting;
+    const timer = polling ? window.setInterval(check, 5000) : undefined;
+    window.addEventListener('focus', check);
+    window.addEventListener('online', check);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', check);
+      window.removeEventListener('online', check);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [needsAi, saved?.ai.phase, error, busy, pending, waiting, refresh]);
   useEffect(() => {
     if (
-      !game ||
+      !saved ||
       loading ||
       !needsAi ||
       !synced ||
       error ||
       busy ||
+      pending ||
       waiting ||
       leaseActive ||
-      game.ai.phase === 'error'
+      saved.ai.phase === 'error'
     )
       return;
-    const key = `${game.id}:${game.revision}:${game.ai.leaseUntil ?? 'idle'}`;
+    const key = `${saved.id}:${saved.revision}:${saved.ai.leaseUntil ?? 'idle'}`;
     if (attempts.current.has(key)) return;
     attempts.current.add(key);
-    void execute({ action: 'advance', id, revision: game.revision });
-  }, [game, loading, needsAi, synced, error, busy, waiting, leaseActive, execute, id]);
+    void execute({ action: 'advance', id, revision: saved.revision });
+  }, [saved, loading, needsAi, synced, error, busy, pending, waiting, leaseActive, execute, id]);
   return {
-    game,
+    game: pending && saved && saved.revision <= pending.revision ? pending.game : saved,
     loading,
     synced,
     error,
-    busy,
+    busy: busy || !!pending,
     waiting,
     needsAi,
     leaseActive,
@@ -108,10 +208,16 @@ export function useRemoteGame(service: RemoteGamesService, id: string, ownerUid:
       setLoading(true);
       setVersion((value) => value + 1);
     },
-    retry: () => game && execute({ action: 'advance', id, revision: game.revision }),
+    retry: () => saved && execute({ action: 'advance', id, revision: saved.revision }),
     action: (action: GameCommand['action'], extra: Partial<GameCommand> = {}) =>
-      game
-        ? execute({ action, id, revision: game.revision, commandId: crypto.randomUUID(), ...extra })
+      saved
+        ? execute({
+            action,
+            id,
+            revision: saved.revision,
+            commandId: crypto.randomUUID(),
+            ...extra,
+          })
         : Promise.resolve(false),
   };
 }
