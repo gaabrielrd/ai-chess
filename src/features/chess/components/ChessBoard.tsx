@@ -11,6 +11,7 @@ import {
 } from '../model/position';
 import styles from './ChessBoard.module.css';
 import { Piece } from './Piece';
+import { usePieceDrag } from './usePieceDrag';
 
 const names: Record<PieceSymbol, string> = {
   p: 'peão',
@@ -39,17 +40,35 @@ export function ChessBoard({ position, human, disabled, onMove }: Props) {
   );
   const lastMove = position.moves.at(-1);
   const inCheck = chess.isCheck();
-  const options = legalMoves(position).filter((move) => move.from === selected);
+  const moves = legalMoves(position);
+  const drag = usePieceDrag(
+    JSON.stringify([position.initialFen, position.moves]),
+    disabled || !!promotion,
+    human,
+    attemptMove,
+  );
+  const origin = drag.drag?.from ?? selected;
+  const options = moves.filter((move) => move.from === origin);
+  const draggedPiece = drag.drag ? chess.get(drag.drag.from) : undefined;
+
+  function attemptMove(from: Square, to: Square) {
+    if (disabled || promotion || chess.turn() !== human || chess.get(from)?.color !== human) return;
+    const move = moves.find((option) => option.from === from && option.to === to);
+    if (!move) return;
+    if (move.promotion) {
+      setSelected(from);
+      setPromotion({ from, to });
+    } else {
+      onMove({ from, to });
+      setSelected(null);
+    }
+  }
 
   function choose(square: Square) {
     if (disabled || promotion) return;
     const move = options.find((option) => option.to === square);
     if (move && selected) {
-      if (move.promotion) setPromotion({ from: selected, to: square });
-      else {
-        onMove({ from: selected, to: square });
-        setSelected(null);
-      }
+      attemptMove(selected, square);
     } else setSelected(chess.get(square)?.color === human ? square : null);
   }
   function navigate(event: KeyboardEvent<HTMLButtonElement>, index: number) {
@@ -80,14 +99,32 @@ export function ChessBoard({ position, human, disabled, onMove }: Props) {
   return (
     <div className={styles.frame}>
       <p id="board-help" className={styles.instructions}>
-        Selecione a peça e o destino. Use as setas para navegar, Enter para selecionar e Esc para
-        cancelar.
+        Arraste a peça até um destino legal ou selecione a peça e o destino. Use as setas para
+        navegar, Enter para selecionar e Esc para cancelar.
       </p>
       <div
         className={styles.board}
+        data-dragging={!!drag.drag}
         role="group"
         aria-label="Tabuleiro de xadrez"
         aria-describedby="board-help"
+        onPointerDown={(event) => {
+          const square = (event.target as HTMLElement).closest<HTMLButtonElement>(
+            'button[data-square]',
+          )?.dataset.square as Square | undefined;
+          if (square)
+            drag.start(event, square, chess.get(square)?.color === human && chess.turn() === human);
+        }}
+        onPointerMove={drag.move}
+        onPointerUp={drag.end}
+        onPointerCancel={drag.cancel}
+        onLostPointerCapture={drag.cancel}
+        onClickCapture={(event) => {
+          if (event.detail > 0 && drag.consumeClick()) {
+            event.preventDefault();
+            event.stopPropagation();
+          }
+        }}
       >
         {squares.map((square, index) => {
           const piece = chess.get(square);
@@ -97,10 +134,11 @@ export function ChessBoard({ position, human, disabled, onMove }: Props) {
             <button
               key={square}
               id={`square-${square}`}
+              data-square={square}
               type="button"
               className={`${styles.square} ${dark ? styles.dark : styles.light} ${destination ? styles.destination : ''} ${lastMove && (lastMove.from === square || lastMove.to === square) ? styles.lastMove : ''} ${inCheck && piece?.type === 'k' && piece.color === chess.turn() ? styles.check : ''}`}
               tabIndex={square === focus ? 0 : -1}
-              aria-pressed={selected === square}
+              aria-pressed={origin === square}
               aria-label={`${square}${piece ? ` ${names[piece.type]} ${piece.color === 'w' ? 'branco' : 'preto'}` : ' vazia'}${destination ? ' destino legal' : ''}`}
               aria-disabled={disabled || !!promotion}
               onFocus={() => setFocus(square)}
@@ -108,7 +146,9 @@ export function ChessBoard({ position, human, disabled, onMove }: Props) {
               onKeyDown={(event) => navigate(event, index)}
             >
               {piece && (
-                <span className={styles.piece}>
+                <span
+                  className={`${styles.piece} ${drag.drag?.from === square ? styles.dragOrigin : ''}`}
+                >
                   <Piece type={piece.type} color={piece.color} />
                 </span>
               )}
@@ -117,6 +157,20 @@ export function ChessBoard({ position, human, disabled, onMove }: Props) {
           );
         })}
       </div>
+      {drag.drag && draggedPiece && (
+        <span
+          aria-hidden="true"
+          className={styles.dragPiece}
+          style={{
+            left: drag.drag.x,
+            top: drag.drag.y,
+            width: drag.drag.size,
+            height: drag.drag.size,
+          }}
+        >
+          <Piece type={draggedPiece.type} color={draggedPiece.color} />
+        </span>
+      )}
       <div className={styles.ranks} aria-hidden="true">
         {[...ranks].map((rank) => (
           <span key={rank}>{rank}</span>

@@ -207,3 +207,12 @@ suspende o cálculo, sem pausar relógios ou operações da partida.
 A altura da barra de avaliação usa `--transition-evaluation`: 800 ms com
 `ease-in-out`, para tornar a mudança de vantagem mais gradual. As demais
 transições mantêm a duração padrão. Movimento reduzido desativa esta animação.
+
+## Arraste no tabuleiro
+
+Mouse/trackpad permite arrastar peças próprias na vez do jogador. Após 5 px de
+movimento, a peça acompanha o ponteiro sem transição e sua origem fica oculta;
+os destinos legais mantêm o destaque existente. O SVG flutuante é decorativo e
+usa o mesmo conjunto das demais peças. Soltura inválida e cancelamento restauram
+a origem imediatamente. Não há animação adicional nem mudança de geometria.
+Cliques, teclado e foco visível permanecem disponíveis. Promoção usa Dialog local.

@@ -377,3 +377,21 @@ e erro de armazenamento recuperável no próprio modal. Também verifica status 
 processamento separado do salvamento e exclusão pelo painel com retorno à biblioteca.
 Os E2E locais exercitam oferta enviada/recebida, Esc e retorno de foco, status nas
 faixas do tabuleiro, exclusão e layout nas três resoluções de computador.
+
+## Arrastar para mover
+
+ChessBoard.drag.test.tsx cobre limiar entre clique e arraste, um único envio,
+destinos inválidos, limites externos, origem, Esc, perda de foco, aba oculta,
+cancelamento/captura do ponteiro, mudança de posição/orientação/bloqueio,
+peça adversária, botão secundário, pretas, promoção, captura, en passant e roque.
+A captura de ponteiros no jsdom é simulada; Chromium verifica o gesto real.
+A peça flutuante também é verificada nos três conjuntos. O teste de avaliação
+em RemoteGamePage aguarda até 3 s: o analisador curto já admite 1,2 s, acima da
+espera padrão de 1 s da Testing Library. As asserções permanecem iguais.
+
+`e2e/drag-to-move.spec.ts` usa mouse down/move/up em partidas locais nas duas
+orientações, retomada, cliques e teclado após cancelamento, promoção com Esc e
+retorno de foco, captura, en passant e roque. A fixture Gemini aplica movimentos
+legais pelo serviço injetado e comprova um único lance e bloqueio na espera.
+Os testes não acessam Firebase nem Gemini reais. A suíte de design preserva as
+três resoluções contratadas e as referências visuais existentes.

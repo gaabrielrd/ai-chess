@@ -511,7 +511,7 @@ it.each(['w', 'b'] as const)(
       }),
     );
     const meter = screen.getByRole('meter', { name: 'Vantagem das brancas' });
-    await waitFor(() => expect(meter).toHaveAttribute('aria-busy', 'false'));
+    await waitFor(() => expect(meter).toHaveAttribute('aria-busy', 'false'), { timeout: 3000 });
     expect(meter).toHaveAttribute('data-white-at', human === 'w' ? 'bottom' : 'top');
     expect(service.command).not.toHaveBeenCalled();
     const chess = replay({ moves: [] }).chess;
@@ -537,7 +537,8 @@ it.each(['w', 'b'] as const)(
       ),
     );
     const updated = screen.getByRole('meter');
-    await waitFor(() => expect(updated).toHaveAttribute('aria-busy', 'false'));
+    // O analisador curto pode consumir 1,2 s; a espera padrão da RTL é de 1 s.
+    await waitFor(() => expect(updated).toHaveAttribute('aria-busy', 'false'), { timeout: 3000 });
     expect(Number(updated.getAttribute('aria-valuenow'))).toBeGreaterThan(0.2);
     expect(updated.getAttribute('aria-valuetext')).toContain(
       human === 'w' ? 'Brancas (você)' : 'Brancas (IA)',

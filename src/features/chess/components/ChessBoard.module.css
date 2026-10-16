@@ -5,6 +5,7 @@
   padding-bottom: 20px;
 }
 .board {
+  user-select: none;
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
   grid-template-rows: repeat(8, minmax(0, 1fr));
@@ -130,4 +131,21 @@
   height: 44px;
   display: grid;
   place-items: center;
+}
+
+.dragOrigin {
+  visibility: hidden;
+}
+.dragPiece {
+  position: fixed;
+  display: grid;
+  place-items: center;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 10;
+  cursor: grabbing;
+}
+
+.board[data-dragging='true'] .square {
+  cursor: grabbing;
 }

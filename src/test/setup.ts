@@ -26,3 +26,17 @@ HTMLElement.prototype.showPopover = function () {
 HTMLElement.prototype.hidePopover = function () {
   this.style.display = 'none';
 };
+
+// jsdom não captura ponteiros. O gesto real é exercitado no Chromium.
+const capturedPointers = new WeakMap<HTMLElement, Set<number>>();
+HTMLElement.prototype.setPointerCapture = function (id) {
+  const pointers = capturedPointers.get(this) ?? new Set<number>();
+  pointers.add(id);
+  capturedPointers.set(this, pointers);
+};
+HTMLElement.prototype.hasPointerCapture = function (id) {
+  return capturedPointers.get(this)?.has(id) ?? false;
+};
+HTMLElement.prototype.releasePointerCapture = function (id) {
+  capturedPointers.get(this)?.delete(id);
+};

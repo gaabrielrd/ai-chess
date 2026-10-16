@@ -1,3 +1,4 @@
+import { legalMoves, play } from '@/features/chess';
 import { createClock, expireClock } from '@/features/games/model/timeControl';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router';
@@ -59,6 +60,21 @@ const service: RemoteGamesService = {
     if (command.action === 'reconcile') {
       const next = expireClock(game, Date.now());
       if (next !== game) game = { ...next, status: 'finished', revision: game.revision + 1 };
+    }
+    if (command.action === 'move') {
+      const move = legalMoves(game).find(
+        (candidate) =>
+          candidate.from === command.move?.from &&
+          candidate.to === command.move.to &&
+          candidate.promotion === command.move.promotion,
+      );
+      if (!move) throw new Error('Movimento inválido na fixture.');
+      const next = play(game, move);
+      game = {
+        ...game,
+        revision: game.revision + 1,
+        moves: [...game.moves, { ...next, source: 'human', at }],
+      };
     }
     if (command.action === 'advance') return new Promise(() => {});
     if (command.action === 'configure')

@@ -592,3 +592,13 @@ e2e sem variáveis locais e fixtures de transporte injetado. Seus testes usam
 o worker real nos modos local/Gemini, verificam profundidade e troca de posição
 e recusam erros ou recursos de UI/CSS/HMR no worker. O projeto chromium continua
 usando build/preview e as referências visuais existentes.
+
+### Arrastar peças
+
+ChessBoard compartilha a tentativa de movimento entre clique, teclado e arraste.
+O hook interno usePieceDrag usa Pointer Events, captura o ponteiro na casa de origem para preservar cliques e acompanhar saídas;
+inicia o arraste após 5 px e calcula o destino pelos limites reais do board e orientação humana.
+Posição lógica, orientação e bloqueios invalidam gestos antigos. O estado do
+ponteiro é transitório; a peça flutuante usa Piece e não é persistida. O callback
+onMove continua encaminhando a intenção para o fluxo local/remoto existente,
+com legalidade, promoção, revisões e relógios preservados. Não há dependência nova.

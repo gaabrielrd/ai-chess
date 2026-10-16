@@ -77,7 +77,7 @@ Visitantes não aprovados não podem jogar com IA; podem solicitar acesso. Jogad
 ### RF-03 — Operar o tabuleiro
 
 - **Quem:** jogador na própria vez.
-- **Interface/gatilho:** seleção de peça e casa por clique ou teclado.
+- **Interface/gatilho:** seleção de peça e casa por clique, teclado ou arraste com mouse/trackpad.
 - **Entrada:** origem, destino e peça escolhida na promoção.
 - **Comportamento:** destacar destinos legais e validar a jogada conforme xadrez clássico, incluindo roque, en passant e promoção.
 - **Saída:** posição e histórico atualizados após persistência confirmada.
@@ -364,3 +364,15 @@ ou saída da tela, descartando respostas antigas. A busca vai de 1 a 64 meios-la
 ou até posição terminal/mate comprovado; não há garantia de atingir o limite nem
 de força certificada. Erros preservam a última estimativa e informam falha.
 Plano: [avaliação progressiva](tasks/avaliacao-progressiva.md).
+
+## Arrastar para mover (ampliação de 2026-10-16)
+
+Nas partidas locais e Gemini, o jogador pode arrastar uma peça própria até uma
+casa legal, sem seleção prévia. O gesto destaca destinos e acompanha o ponteiro
+com o conjunto de peças escolhido. Soltar em destino inválido, na origem ou fora
+do tabuleiro não joga. Esc, perda de foco, aba oculta, cancelamento do ponteiro,
+mudança da posição, orientação ou bloqueio interrompem o arraste.
+Promoção exige escolha no diálogo existente. Cliques e teclado continuam
+funcionais; os relógios não pausam. Cada soltura válida solicita um único lance
+pelo fluxo de persistência existente. Suporte mobile e pré-movimentos não fazem
+parte desta ampliação.
