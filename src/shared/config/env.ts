@@ -14,7 +14,15 @@
 /** Variaveis sem as quais a aplicacao nao deve subir. */
 const REQUIRED_KEYS: readonly string[] = [];
 
+export interface FirebaseSettings {
+  apiKey: string;
+  authDomain: string;
+  projectId: string;
+  appId: string;
+}
+
 export interface Env {
+  readonly firebase: FirebaseSettings | null;
   /** Modo do Vite: `development`, `production` ou um modo customizado. */
   readonly mode: string;
   readonly isProduction: boolean;
@@ -70,6 +78,19 @@ export function createEnv(raw: ImportMetaEnv): Env {
   }
 
   const apiUrl = readUrl(raw, 'VITE_API_URL', problems);
+  const firebaseValues = {
+    apiKey: readOptional(raw, 'VITE_FIREBASE_API_KEY'),
+    authDomain: readOptional(raw, 'VITE_FIREBASE_AUTH_DOMAIN'),
+    projectId: readOptional(raw, 'VITE_FIREBASE_PROJECT_ID'),
+    appId: readOptional(raw, 'VITE_FIREBASE_APP_ID'),
+  };
+  const hasFirebase = Object.values(firebaseValues).some((value) => value !== undefined);
+  if (hasFirebase) {
+    for (const [key, value] of Object.entries(firebaseValues)) {
+      if (!value) problems.push(`Configuração Firebase incompleta: ${key}.`);
+    }
+  }
+  const firebase = hasFirebase ? (firebaseValues as FirebaseSettings) : null;
 
   if (problems.length > 0) throw new EnvValidationError(problems);
 
@@ -77,6 +98,7 @@ export function createEnv(raw: ImportMetaEnv): Env {
     mode: raw.MODE,
     isProduction: raw.PROD,
     apiUrl,
+    firebase,
   };
 }
 

@@ -42,8 +42,15 @@ Mobile, multiplayer humano, relógio, desfazer movimentos, painel administrativo
 
 ## Riscos e bloqueios
 
-Os modelos solicitados não tiveram suporte confirmado. A documentação oficial retornou HTTP 403. O projeto Firebase do usuário não foi identificado/configurado no checkout. Regras Firestore não autorizam automaticamente chamadas AI Logic: é obrigatório demonstrar a fronteira de autorização. Não substituir SDK/provedor/modelos silenciosamente. Um bloqueio da integração remota não impede concluir a versão local.
+Os modelos solicitados não tiveram suporte confirmado. A documentação oficial retornou HTTP 403. A configuração pública foi fornecida e aplicada localmente; o projeto real ainda não pôde ser validado. Regras Firestore não autorizam automaticamente chamadas AI Logic: é obrigatório demonstrar a fronteira de autorização. Não substituir SDK/provedor/modelos silenciosamente. Um bloqueio da integração remota não impede concluir a versão local.
 
 ## Situação atual
 
-Modo local entregue e validado; detalhes na [evidência](../entregas/2026-10-16-modo-local-ai-chess.md). Continuação remota bloqueada pela ausência de configuração pública do app Web Firebase. Foram conferidos nomes de variáveis e arquivos, sem ler ou expor segredos. A disponibilidade de modelos e a autorização de chamadas permanecem verificações obrigatórias antes da integração real.
+Modo local entregue e validado; detalhes na [evidência](../entregas/2026-10-16-modo-local-ai-chess.md).
+O usuário forneceu a configuração pública do projeto compartilhado e determinou
+uso exclusivo da database ai-chess e site roda-chess. Cliente, login e leitura
+privada estão preparados com testes simulados. O upgrade para Node 24 foi
+autorizado para usar o Firebase 13. A validação remota está bloqueada: Firestore,
+Authentication e AI Logic retornam HTTP 403 na política de rede atual. Regras,
+índices, persistência de jogos, autorização efetiva da IA e suporte dos modelos
+ainda não foram validados. Nenhuma permissão foi ampliada e não houve deploy.

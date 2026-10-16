@@ -1,0 +1,139 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
+import {
+  Alert,
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  PageHeader,
+} from '@vitru/styleguide';
+import {
+  createFirebaseAccess,
+  accessError,
+  type AccessState,
+  type FirebaseAccess,
+  type RemoteGameSummary,
+} from '../services/firebaseAccess';
+
+function ConnectedPage({ service }: { service: FirebaseAccess }) {
+  const [access, setAccess] = useState<AccessState>({ phase: 'checking' });
+  const [games, setGames] = useState<RemoteGameSummary[] | null>(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(
+    () =>
+      service.subscribe((state) => {
+        setAccess(state);
+        setGames(null);
+        setError('');
+      }),
+    [service],
+  );
+  useEffect(() => {
+    if (access.phase !== 'approved') return;
+    return service.watchGames(access.member, setGames, (message) => {
+      setGames(null);
+      setError(message);
+    });
+  }, [access, service]);
+  async function action(kind: 'login' | 'logout') {
+    setBusy(true);
+    setError('');
+    try {
+      await service[kind]();
+    } catch (failure) {
+      setError(accessError(failure));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <PageHeader
+        title="Jogos Firebase"
+        description="Suas partidas privadas vinculadas à conta Google"
+        actions={<Link to="/local">Jogar localmente</Link>}
+      />
+      {error && <ErrorState description={error} />}
+      {access.phase === 'checking' && <LoadingState label="Verificando sessão e aprovação" />}
+      {access.phase === 'error' && <ErrorState description={access.message} />}
+      {access.phase === 'signed-out' && (
+        <Card title="Entre para acessar seus jogos">
+          <Button
+            disabled={busy}
+            onClick={() => {
+              void action('login');
+            }}
+          >
+            Entrar com Google
+          </Button>
+        </Card>
+      )}
+      {access.phase === 'denied' && (
+        <Alert variant="danger" title="Acesso não autorizado">
+          Seu e-mail precisa estar aprovado pelo proprietário no console do Firebase.
+        </Alert>
+      )}
+      {access.phase !== 'signed-out' && access.phase !== 'checking' && (
+        <Button
+          variant="secondary"
+          disabled={busy}
+          onClick={() => {
+            void action('logout');
+          }}
+        >
+          Sair
+        </Button>
+      )}
+      {access.phase === 'approved' && (
+        <>
+          <p>Conectado como {access.member.email}</p>
+          <Card title="Seus jogos">
+            {games === null && !error ? (
+              <LoadingState label="Carregando seus jogos" />
+            ) : games?.length ? (
+              <ul>
+                {games.map((game) => (
+                  <li key={game.id}>
+                    {game.status === 'active' ? 'Em andamento' : 'Encerrada'} — último movimento em{' '}
+                    {new Date(game.lastMoveAt).toLocaleString('pt-BR')}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              !error && (
+                <EmptyState
+                  title="Nenhum jogo conectado"
+                  description="Os jogos locais permanecem separados neste navegador."
+                />
+              )
+            )}
+          </Card>
+        </>
+      )}
+      <Alert title="Integração em validação">
+        Criação e jogadas contra modelos serão habilitadas após confirmar modelos, raciocínio e
+        autorização das chamadas de IA.
+      </Alert>
+    </>
+  );
+}
+export function FirebasePage({ service: injected }: { service?: FirebaseAccess }) {
+  const [connection] = useState(() => {
+    try {
+      return { service: injected ?? createFirebaseAccess(), error: '' };
+    } catch (error) {
+      return {
+        service: null,
+        error: error instanceof Error ? error.message : 'Configuração Firebase indisponível.',
+      };
+    }
+  });
+  return connection.service ? (
+    <ConnectedPage service={connection.service} />
+  ) : (
+    <ErrorState description={connection.error} action={<Link to="/local">Jogar localmente</Link>} />
+  );
+}

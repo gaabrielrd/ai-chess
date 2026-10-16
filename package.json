@@ -6,7 +6,7 @@
   "type": "module",
   "packageManager": "npm@10.6.0",
   "engines": {
-    "node": ">=22"
+    "node": ">=24.12.0 <25"
   },
   "scripts": {
     "dev": "vite",
@@ -39,6 +39,7 @@
   "dependencies": {
     "@vitru/styleguide": "^0.1.0",
     "chess.js": "1.4.0",
+    "firebase": "13.0.0",
     "lucide-react": "^1.55.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",

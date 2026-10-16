@@ -235,3 +235,34 @@ legal que produziria a condição, sem executá-lo após o encerramento.
 Não há SDK Firebase inicializado nem serviço externo usado no modo local. A
 configuração pública do app Web e a viabilidade/autorização da integração real
 continuam necessárias para o próximo incremento.
+
+### Preparação da integração Firebase e Node 24
+
+O usuário forneceu configuração pública e autorizou Node 24 em 2026-10-16.
+Usar Node >=24.12.0 e <25, npm 10.6.0 e Firebase JS SDK 13.0.0. A linha 13
+exige Node >=24.12.0 por meio do SDK de IA; não desabilitar engine-strict.
+Atualizar CI, .nvmrc, engines, lockfile e setup do ambiente juntos.
+
+`shared/services/firebaseClient.ts` cria/reutiliza somente o app nomeado
+`ai-chess` e solicita `getFirestore(app, 'ai-chess')`. O projeto compartilhado
+é `timekeeper-d9a0a` e o site informado é `roda-chess`. Nenhuma operação usa
+(default), Realtime Database, Storage ou Analytics. A configuração pública fica
+no arquivo local ignorado, com nomes documentados em .env.example.
+
+A feature `access` carrega apenas na rota `/firebase`. O observador de sessão
+Google acompanha a aprovação em `members/<e-mail em minúsculas>`; revogação
+limpa os dados na interface e encerra o observador de jogos. A consulta de
+`games` exige filtro por ownerUid e ordem decrescente de lastMoveAt; registros
+incompatíveis são rejeitados sem alterar dados. Nenhuma escrita de partidas ou membros foi
+implementada antes de validar a autorização e o esquema. Os registros esperados
+para o resumo contêm ownerUid, lastMoveAt ISO e status active/finished.
+
+Os testes do cliente comprovam app/database explícitos, limpeza por revogação,
+tratamento de erros e consulta limitada ao proprietário usando SDK simulado.
+Eles não comprovam regras do backend. O serviço real continua sem validação:
+requisições de leitura para Firestore, Authentication e AI Logic receberam
+HTTP 403 do ambiente. A política restrita permanece sem expansão.
+
+A inspeção do SDK mostra suporte ao envio de token de autenticação nas chamadas
+de IA; isso não comprova avaliação da lista de membros pelo serviço. A
+verificação desse contrato, dos modelos e do projeto remoto continua bloqueada.

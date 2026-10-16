@@ -61,6 +61,11 @@
 - Validar movimentos independentemente do modelo e impedir duplicação de jogadas na persistência/retomada.
 - O modo local é explícito, usa dados isolados no navegador e oponente aleatório; nunca inicializa Firebase nem funciona como fallback silencioso de falhas da IA.
 
+## Toolchain
+
+- Use Node 24 (mínimo 24.12.0, anterior a 25) e npm 10.6.0, conforme .nvmrc, engines e packageManager.
+- No projeto Firebase compartilhado, use exclusivamente a database ai-chess; nunca inicialize a database (default), Analytics ou outros serviços sem necessidade aprovada.
+
 ## Dependências
 
 - Não adicione dependências sem explicar a necessidade.

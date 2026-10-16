@@ -105,3 +105,11 @@ Os três identificadores de modelos e os níveis de raciocínio ainda precisam d
 3. Selecionar peça e destino legal; conferir resposta aleatória e histórico no painel direito.
 4. Recarregar e conferir a posição preservada; abrir a mesma rota em outra aba para acompanhar alterações.
 5. Oferecer empate ou desistir; voltar à lista e excluir com confirmação.
+
+## Continuação em 2026-10-16
+
+Após este incremento o usuário forneceu a configuração pública e autorizou Node 24.
+O bloqueio deixou de ser identificação do projeto e passou a ser acesso de rede
+aos serviços. A preparação do acesso e a validação atual estão na
+[entrega Firebase/Node 24](2026-10-16-firebase-node24.md). Os resultados acima
+continuam sendo a evidência histórica do modo local no commit original.

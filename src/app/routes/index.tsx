@@ -20,6 +20,13 @@ export const routes: RouteObject[] = [
         index: true,
         element: <HomePage />,
       },
+      {
+        path: 'firebase',
+        lazy: async () => {
+          const { FirebasePage } = await import('@/features/access');
+          return { Component: FirebasePage };
+        },
+      },
       { path: 'local', element: <LocalGamesPage /> },
       { path: 'local/:gameId', element: <LocalGamesPage /> },
       {

@@ -1,19 +1,20 @@
 # AI Chess
 
-Aplicação de xadrez clássico em React + TypeScript + Vite. O modo local está disponível: jogue contra movimentos aleatórios legais, sem login, Firebase ou modelo de IA. A integração remota permanece planejada.
+Aplicação de xadrez clássico em React + TypeScript + Vite. O modo local está disponível: jogue contra movimentos aleatórios legais, sem login, Firebase ou modelo de IA. O acesso Google e a leitura de jogos Firebase estão preparados; a validação real e o agente conectado continuam bloqueados pela rede do ambiente.
 
 ## Produto aprovado neste repositório
 
 O escopo do AI Chess está aprovado no [PRD](docs/prd.md), com decisões em
 [arquitetura](docs/architecture.md) e na [ADR 0015](docs/decisions/0015-firebase-ai-chess.md).
-As regras de xadrez e o modo local estão implementados. Firebase, autenticação e
-modelos de IA ainda não foram conectados. A exceção aprovada para esse produto
+As regras de xadrez e o modo local estão implementados. O acesso Google e a leitura
+de jogos Firebase estão preparados para validação; as chamadas aos modelos de IA
+ainda não foram habilitadas. A exceção aprovada para esse produto
 permite autenticação real e backend Firebase. Os limites genéricos do template
 abaixo permanecem como referência da base original.
 
 ## Usar o modo local
 
-Com Node 22 e npm 10.6.0, execute `npm ci` e `npm run dev`. Na página inicial,
+Com Node 24 e npm 10.6.0, execute `npm ci` e `npm run dev`. Na página inicial,
 selecione **Jogar localmente**, escolha sua cor e comece. A rota é `/local`.
 Nenhuma variável de ambiente é necessária. Use Chromium atualizado com Web Locks
 para gravações seguras entre abas. Os jogos ficam somente neste navegador.
@@ -56,7 +57,7 @@ Indicado para:
 
 ## Pré-requisitos
 
-- Node.js 22 (o arquivo `.nvmrc` já indica a versão; com `nvm`, rode `nvm use`)
+- Node.js 24 (mínimo 24.12.0) (o arquivo `.nvmrc` já indica a versão; com `nvm`, rode `nvm use`)
 - npm 10.6.0 (a versão exata declarada em `packageManager`)
 - git
 - Um agente de código (ex.: Claude Code)
@@ -133,7 +134,7 @@ Além da validação local, o repositório traz portões automáticos:
 | `pre-commit`        | `lint-staged` (ESLint e Prettier nos arquivos alterados) |
 | `commit-msg`        | Convenção da mensagem de commit                          |
 | `pre-push`          | `typecheck` e `test:unit` (Vitest sem cobertura)         |
-| CI (GitHub Actions) | `validate` em Node 22/24, auditoria e E2E no Chromium    |
+| CI (GitHub Actions) | `validate` em Node 24, auditoria e E2E no Chromium       |
 
 O CI está em `.github/workflows/ci.yml`. Configure a branch principal para
 exigir os checks **Validate** e **E2E (Chromium)** antes do merge. As
@@ -237,3 +238,27 @@ A leitura fica concentrada em [src/shared/config/env.ts](src/shared/config/env.t
 - Sem autenticação real nem armazenamento seguro de segredos — tudo no front-end é público.
 - Sem gerenciador global de estado por padrão.
 - Voltado a aplicações simples; não substitui projetos de alta criticidade.
+
+## Acesso Firebase em validação
+
+A rota `/firebase` prepara login Google e consulta de aprovação/jogos. O cliente
+usa o app nomeado `ai-chess` e chama exclusivamente `getFirestore(app, 'ai-chess')`
+no projeto compartilhado `timekeeper-d9a0a`. Nunca usa a database `(default)`.
+O site de destino informado é `roda-chess`; não houve publicação ou mudança de
+recursos remotos. Não foi adicionado Analytics, Realtime Database ou Storage.
+
+A configuração pública fornecida está em `.env.local`, ignorado pelo Git. Os
+quatro campos esperados constam de `.env.example`. Não coloque credenciais de
+servidor nesses campos. O modo local continua sem exigir configuração Firebase.
+
+A integração lê aprovação em `members/<e-mail em minúsculas>` com `approved: true`
+e consulta `games` por `ownerUid`, ordenando por `lastMoveAt` decrescente. A escrita
+da lista de membros deve ser exclusiva do proprietário pelo console. Regras de
+backend, índice composto e autorização da IA precisam de validação antes da
+liberação; uma verificação no frontend não substitui essas regras. Esta etapa
+não grava jogos nem aprova membros no projeto compartilhado.
+
+O ambiente retornou HTTP 403 para `firestore.googleapis.com`,
+`identitytoolkit.googleapis.com` e `firebasevertexai.googleapis.com`. Por isso os
+testes de sessão, aprovação e consulta usam serviços simulados, sem comprovar
+acesso ao projeto real. Os modelos solicitados continuam sem suporte confirmado.

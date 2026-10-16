@@ -15,10 +15,11 @@ export function HomePage() {
         </p>
         <Link to="/local">Jogar localmente</Link>
       </Card>
-      <Alert title="Integração Firebase ainda não conectada">
-        Login Google e jogos contra modelos dependem da configuração e validação do projeto
-        Firebase. O modo local não acessa esses serviços.
+      <Alert title="Acesso conectado em validação">
+        O acesso Google está preparado. Jogos contra modelos dependem da validação da integração.
+        Você já pode jogar no modo local.
       </Alert>
+      <Link to="/firebase">Acessar jogos Firebase</Link>
     </>
   );
 }
