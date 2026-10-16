@@ -228,15 +228,7 @@ seed-models testa confirmação explícita, 13 pares, leitura após gravação e
 O emulador cobre catálogo global para outro membro aprovado e negação após revogar,
 sem consultar Gemini ou o projeto real.
 
-## Sessão, biblioteca e catálogo compartilhado
-
-AccessProvider.test.tsx comprova carga sob demanda, assinatura única e limpeza;
-FirebasePage.test.tsx cobre login, perfil/foto/iniciais, menu, saída, revogação,
-biblioteca, retry e criação em modal bloqueado durante salvamento. Os testes de
-serviço incluem os dados da identidade, sem confundir perfil com aprovação.
-
-O E2E verifica o header e o popup personalizado em camada superior, incluindo
-teclado e interação dentro de Dialog. Referências visuais atualizadas são
-inspecionadas antes de aceitação. O gate do emulador inclui catálogo global para
-membro aprovado e recusa após revogação. seed-models.test.mjs cobre confirmação
-explícita e sucesso somente após leitura persistida, sem inferência real.
+Os testes de serviço incluem dados da identidade sem confundir perfil com
+aprovação. O catálogo global é testado também com versão/estrutura inválida,
+sem liberar pares adicionais. Referências visuais atualizadas são inspecionadas
+antes de aceitação; nenhuma chamada real de modelo é feita nesses testes.

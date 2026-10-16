@@ -73,7 +73,7 @@ function GameLibrary({
         <section className={styles.library} aria-label="Suas partidas">
           <div className={styles.listHeader} aria-hidden="true">
             <span>Partida</span>
-            <span>Última atividade</span>
+            <span>Último lance</span>
             <span>Estado</span>
             <span />
           </div>

@@ -77,6 +77,14 @@ test('catálogo do projeto libera pares confirmados para membros aprovados e pre
   try {
     await ref.set(validatedModelsRecord());
     assert.equal((await models.list(actor)).filter((item) => item.available).length, 13);
+    for (const invalid of [
+      { version: 1, validations: null },
+      { version: 2, validations: validatedModelsRecord().validations },
+    ]) {
+      await ref.set(invalid);
+      assert.equal((await models.list(actor)).filter((item) => item.available).length, 1);
+    }
+    await ref.set(validatedModelsRecord());
     await models.require(actor, { model: 'gemini-4-argon', thinking: 'high' });
     await db.collection('members').doc(actor.email).update({ approved: false });
     await assert.rejects(models.list(actor), { code: 'permission-denied' });

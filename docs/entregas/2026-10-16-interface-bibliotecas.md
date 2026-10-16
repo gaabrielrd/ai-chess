@@ -122,3 +122,37 @@ CI/PR não foram executados nesta entrega local; não foi solicitado abrir PR.
 3. Abra Jogar com Gemini, entre com Google; confira foto/nome e menu com e-mail/saída.
 4. Abra Nova partida, escolha modelo/raciocínio e cor; confira os dropdowns no tema.
 5. Navegue até /styleguide diretamente e confira um Select dentro do diálogo.
+
+## Revisão e publicação — 2026-10-16
+
+O catálogo compartilhado foi gravado e relido na database ai-chess, usando a
+confirmação explícita do proprietário como evidência dos 13 pares. As funções
+aiChessProbe e aiChessGame foram publicadas seletivamente no codebase ai-chess,
+projeto timekeeper-d9a0a, região us-central1. Nenhum Hosting ou regra foi publicado.
+
+```text
+Catálogo confirmado: 13 combinações · timekeeper-d9a0a / ai-chess · settings/ai-models
+✔  functions[ai-chess:aiChessGame(us-central1)] Successful update operation.
+✔  functions[ai-chess:aiChessProbe(us-central1)] Successful update operation.
+✔  Deploy complete!
+```
+
+A revisão final posicionou o menu de perfil acima dos painéis, corrigiu o título
+da coluna para Último lance e eliminou trechos duplicados da documentação. O
+emulador também confirma que registros compartilhados com versão ou estrutura
+inválida não liberam configurações adicionais. Após esses ajustes, validate
+passou com 26 arquivos/180 testes React, 60 testes de ferramentas e 25 de backend;
+o emulador passou com 17 testes e o Chromium com `17 passed (21.1s)`.
+
+A tela de login e o picker foram inspecionados visualmente. Perfil autenticado e
+biblioteca Gemini foram cobertos por serviços injetados; a sessão de inspeção no
+navegador não tinha login. Não foram feitas novas inferências de IA nesta revisão.
+
+A verificação HTTP pós-publicação recusou chamadas sem tokens em ambos os endpoints:
+
+```text
+aiChessProbe: HTTP 401
+aiChessGame: HTTP 401
+```
+
+Esse teste não executou geração nem substitui os testes reais confirmados pelo proprietário.

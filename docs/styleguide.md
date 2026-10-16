@@ -96,14 +96,6 @@ suporte usam seletor nativo funcional. Não há biblioteca adicional. Referênci
 [Chrome](https://developer.chrome.com/blog/a-customizable-select) e
 [MDN](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Customizable_select).
 
-## Biblioteca e dropdowns
-
-Jogar com Gemini mostra login ou Meus jogos. A biblioteca usa linhas com modelo,
-cor, lances, estado e data; Nova partida é a única ação principal e abre Dialog.
-O modal bloqueia fechamento durante salvamento. O painel de testes foi removido.
-
-Select usa appearance: base-select no Chromium alvo, com lista em camada superior,
-superfícies dos tokens, raio médio, opção selecionada em accent-dim, hover e seta
-animada. Mantém semântica, teclado, foco e fallback nativo. O styleguide inclui
-um Select dentro do diálogo para testar essa sobreposição. O menu de perfil tem
-revelação curta, Escape, clique externo e retorno de foco.
+Jogar com Gemini mostra login ou Meus jogos. A biblioteca usa modelo, cor e lances;
+o painel de testes foi removido. A criação consulta o catálogo validado do backend.
+O styleguide inclui um Select dentro do diálogo para testar sobreposição e teclado.
