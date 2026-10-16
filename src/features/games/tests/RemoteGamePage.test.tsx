@@ -14,6 +14,13 @@ let emit: (game: RemoteGame | null, synced: boolean) => void;
 let fail: (error: unknown) => void;
 let service: RemoteGamesService;
 beforeEach(() => {
+  // jsdom has no top layer; actual popover positioning and Escape are covered in Chromium.
+  HTMLElement.prototype.showPopover = function () {
+    this.style.display = 'block';
+  };
+  HTMLElement.prototype.hidePopover = function () {
+    this.style.display = 'none';
+  };
   service = {
     read: vi.fn<RemoteGamesService['read']>(() => new Promise(() => {})),
     command: vi.fn<RemoteGamesService['command']>((value) => Promise.resolve({ id: value.id })),
@@ -57,7 +64,7 @@ it('mostra o lance imediatamente e aguarda confirmação antes de iniciar a IA',
     expect.objectContaining({ action: 'move', revision: 0, move: { from: 'e2', to: 'e4' } }),
   );
   expect(screen.getByRole('button', { name: 'e4 peão branco' })).toBeInTheDocument();
-  expect(screen.getByText('Salvando operação')).toBeInTheDocument();
+  expect(screen.getByText('Salvando…')).toBeInTheDocument();
   const game = remoteFixture({
     revision: 1,
     moves: [{ from: 'e2', to: 'e4', san: 'e4', source: 'human', at: '2026-10-16T00:00:00Z' }],
@@ -94,6 +101,7 @@ it('recarrega erro de gravação e não mantém conteúdo quando leitura é nega
   open();
   vi.mocked(service.command).mockRejectedValue({ code: 'functions/aborted' });
   await userEvent.click(screen.getByRole('button', { name: 'Oferecer empate' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Enviar oferta' }));
   expect(await screen.findByText(/A partida mudou ou/)).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Recarregar partida' }));
   expect(service.watch).toHaveBeenCalledTimes(2);
@@ -154,7 +162,8 @@ it('mostra histórico e explicação, responde empate e bloqueia edição sem se
       false,
     ),
   );
-  expect(screen.getByText('Controla o centro.')).toBeInTheDocument();
+  await userEvent.hover(screen.getByRole('button', { name: /1: e4, IA — justificativa/ }));
+  expect(screen.getByRole('tooltip')).toHaveTextContent('Controla o centro.');
   expect(screen.getByRole('button', { name: 'e7 peão preto' })).toHaveAttribute(
     'aria-disabled',
     'true',
@@ -243,7 +252,7 @@ it('confirma jogada pelo servidor mesmo quando o listener não entrega a atualiz
     }),
   );
   expect(screen.getByRole('button', { name: 'e4 peão branco' })).toBeInTheDocument();
-  expect(screen.queryByText('Salvando operação')).not.toBeInTheDocument();
+  expect(screen.queryByText('Salvando…')).not.toBeInTheDocument();
   act(() => emit(remoteFixture(), false));
   expect(screen.getByRole('button', { name: 'e4 peão branco' })).toBeInTheDocument();
 });
@@ -279,7 +288,7 @@ it('mantém lance visível e impede duplicação enquanto a gravação está pen
   expect(service.command).toHaveBeenCalledTimes(1);
   act(() => emit(afterHumanMove(), true));
   await waitFor(() => expect(service.command).toHaveBeenCalledTimes(2));
-  expect(screen.queryByText('Salvando operação')).not.toBeInTheDocument();
+  expect(screen.queryByText('Salvando…')).not.toBeInTheDocument();
 });
 it('recupera resposta da IA por consulta periódica antes da chamada HTTP terminar', async () => {
   vi.useFakeTimers();
@@ -408,9 +417,9 @@ it('configura a próxima IA durante geração e mantém o histórico do modelo a
     levels.map((thinking) => ({ model, thinking, available: true, validatedAt: game.createdAt })),
   );
   open(game, capabilities);
-  await waitFor(() => expect(screen.getByLabelText('Modelo da IA')).toBeEnabled());
   const user = userEvent.setup();
-  await user.click(screen.getByText('Configurar IA'));
+  await user.click(screen.getByRole('button', { name: /^Configurar IA:/ }));
+  await waitFor(() => expect(screen.getByLabelText('Modelo da IA')).toBeEnabled());
   await user.selectOptions(screen.getByLabelText('Modelo da IA'), 'gemini-4-argon');
   await user.selectOptions(screen.getByLabelText('Raciocínio da IA'), 'high');
   const next = { ...game, model: 'gemini-4-argon', thinking: 'high' as const, settingsRevision: 1 };
@@ -426,11 +435,14 @@ it('configura a próxima IA durante geração e mantém o histórico do modelo a
     }),
   );
   await waitFor(() =>
-    expect(screen.getByText(/Próxima chamada: Gemini 4 Argon/)).toBeInTheDocument(),
+    expect(screen.queryByRole('dialog', { name: 'Configurar IA' })).not.toBeInTheDocument(),
   );
+  await user.click(screen.getByRole('button', { name: /^Configurar IA:/ }));
+  expect(screen.getByText(/Próxima chamada: Gemini 4 Argon/)).toBeInTheDocument();
   expect(screen.getByText(/Em andamento: Gemini 3.5 Flash-Lite/)).toBeInTheDocument();
   act(() => emit(game, false));
   expect(screen.getByText(/Próxima chamada: Gemini 4 Argon/)).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Cancelar' }));
   act(() =>
     emit(
       {
@@ -453,7 +465,8 @@ it('configura a próxima IA durante geração e mantém o histórico do modelo a
       true,
     ),
   );
-  expect(screen.getByText('Gemini 3.5 Flash-Lite · Padrão do modelo')).toBeInTheDocument();
+  await user.hover(screen.getByRole('button', { name: /1: e4, IA — justificativa/ }));
+  expect(screen.getByRole('tooltip')).toHaveTextContent('Gemini 3.5 Flash-Lite · Padrão do modelo');
 });
 
 it.each(['w', 'b'] as const)(
@@ -513,3 +526,141 @@ it.each(['w', 'b'] as const)(
     expect(screen.getByRole('meter')).toHaveAttribute('aria-valuetext', 'Empate: Empate acordado');
   },
 );
+
+it('cancelar oferta não envia comando; fechar oferta recebida preserva e permite reabrir', async () => {
+  open();
+  const user = userEvent.setup();
+  await user.click(screen.getByRole('button', { name: 'Oferecer empate' }));
+  await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+  expect(service.command).not.toHaveBeenCalled();
+  act(() => emit(remoteFixture({ drawOffer: 'computer', computerOfferedAt: 0 }), true));
+  expect(screen.getByRole('dialog', { name: 'A IA propôs empate' })).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Fechar diálogo' }));
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(service.command).not.toHaveBeenCalled();
+  await user.click(screen.getByRole('button', { name: 'Ver oferta de empate' }));
+  await user.click(screen.getByRole('button', { name: 'Recusar empate' }));
+  expect(service.command).toHaveBeenCalledWith(
+    expect.objectContaining({ action: 'answerDraw', accept: false }),
+  );
+});
+
+it('bloqueia envio e fechamento duplicados durante a oferta; falha permanece recuperável', async () => {
+  open();
+  const user = userEvent.setup();
+  let reject!: (error: unknown) => void;
+  vi.mocked(service.command).mockImplementation(
+    () =>
+      new Promise((_resolve, failure) => {
+        reject = failure;
+      }),
+  );
+  await user.click(screen.getByRole('button', { name: 'Oferecer empate' }));
+  await user.click(screen.getByRole('button', { name: 'Enviar oferta' }));
+  expect(screen.getByRole('button', { name: 'Enviando…' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Fechar diálogo' })).toBeDisabled();
+  await act(async () => {
+    reject(new Error('Sem conexão'));
+    await Promise.resolve();
+  });
+  expect(await screen.findByText(/Não foi possível concluir a oferta/)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Cancelar' })).toBeEnabled();
+  expect(screen.getByRole('status', { name: 'Salvamento' })).not.toHaveTextContent('Salvo');
+  expect(screen.getByRole('button', { name: 'Enviar oferta' })).toBeEnabled();
+  vi.mocked(service.command).mockResolvedValue({ id: remoteFixture().id });
+  vi.mocked(service.read).mockResolvedValue(remoteFixture({ revision: 1, drawOffer: 'human' }));
+  await user.click(screen.getByRole('button', { name: 'Enviar oferta' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  expect(screen.getByRole('status', { name: 'Estado da partida' })).toHaveTextContent(
+    'Aguardando resposta à oferta',
+  );
+});
+
+it('cancelar configuração descarta o rascunho e falha de salvamento aparece no modal', async () => {
+  const game = remoteFixture();
+  const capabilities = AI_MODELS.flatMap(({ model, levels }) =>
+    levels.map((thinking) => ({ model, thinking, available: true, validatedAt: game.createdAt })),
+  );
+  open(game, capabilities);
+  const user = userEvent.setup();
+  const trigger = screen.getByRole('button', { name: /^Configurar IA:/ });
+  await user.click(trigger);
+  await user.selectOptions(screen.getByLabelText('Modelo da IA'), 'gemini-4-argon');
+  await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+  expect(service.command).not.toHaveBeenCalled();
+  await user.click(trigger);
+  expect(screen.getByLabelText('Modelo da IA')).toHaveValue(game.model);
+  await user.selectOptions(screen.getByLabelText('Modelo da IA'), 'gemini-4-argon');
+  let reject!: (error: unknown) => void;
+  vi.mocked(service.command).mockImplementation(
+    () =>
+      new Promise((_resolve, failure) => {
+        reject = failure;
+      }),
+  );
+  await user.click(screen.getByRole('button', { name: 'Aplicar na próxima chamada' }));
+  expect(screen.getByRole('button', { name: 'Fechar diálogo' })).toBeDisabled();
+  await act(async () => {
+    reject(new Error('Sem conexão'));
+    await Promise.resolve();
+  });
+  expect(screen.getByRole('dialog', { name: 'Configurar IA' })).toHaveTextContent(
+    'Não foi possível confirmar a operação',
+  );
+  expect(screen.getByRole('button', { name: 'Aplicar na próxima chamada' })).toBeEnabled();
+  vi.mocked(service.command).mockResolvedValue({ id: game.id });
+  vi.mocked(service.read).mockResolvedValue({
+    ...game,
+    model: 'gemini-4-argon',
+    settingsRevision: 1,
+  });
+  await user.click(screen.getByRole('button', { name: 'Aplicar na próxima chamada' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+});
+
+it('tooltip responde a foco, Escape, clique e saída; lance sem justificativa não cria botão', async () => {
+  const initial = remoteFixture({ human: 'b' });
+  const game = {
+    ...initial,
+    revision: 1,
+    moves: [
+      {
+        from: 'e2',
+        to: 'e4',
+        san: 'e4',
+        source: 'ai',
+        at: initial.createdAt,
+        explanation: 'Centro.',
+      } as RemotePly,
+    ],
+  };
+  open(game);
+  const user = userEvent.setup();
+  const move = screen.getByRole('button', { name: /1: e4, IA — justificativa/ });
+  expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+  act(() => move.focus());
+  expect(screen.getByRole('tooltip')).toHaveTextContent('Centro.');
+  await user.keyboard('{Escape}');
+  expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+  await user.click(move);
+  expect(screen.getByRole('tooltip')).toHaveTextContent('Centro.');
+  await user.unhover(move);
+  expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+  act(() =>
+    emit({ ...game, revision: 2, moves: [{ ...game.moves[0]!, explanation: undefined }] }, true),
+  );
+  expect(screen.queryByRole('button', { name: /justificativa/ })).not.toBeInTheDocument();
+  expect(screen.getByLabelText('1: e4, IA')).toBeInTheDocument();
+});
+
+it('oferta recebida aguarda fechamento da configuração, sem empilhar modais', async () => {
+  const game = remoteFixture();
+  open(game);
+  const user = userEvent.setup();
+  await user.click(screen.getByRole('button', { name: /^Configurar IA:/ }));
+  act(() => emit({ ...game, drawOffer: 'computer', computerOfferedAt: 0 }, true));
+  expect(screen.getAllByRole('dialog')).toHaveLength(1);
+  expect(screen.getByRole('dialog', { name: 'Configurar IA' })).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+  expect(screen.getByRole('dialog', { name: 'A IA propôs empate' })).toBeInTheDocument();
+});

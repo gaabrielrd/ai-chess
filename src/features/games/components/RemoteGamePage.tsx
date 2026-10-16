@@ -1,8 +1,18 @@
-import { EvaluationBar, aiLabel, AI_MODELS, THINKING_LABELS } from '@/features/ai-player';
+import { EvaluationBar } from '@/features/ai-player';
 import { GameAiSettings } from './GameAiSettings';
+import { GameActivity, GameSaveState } from './GameActivity';
+import { MoveExplanation } from './MoveExplanation';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { ArrowLeft, Bot, Flag, Handshake, Trash2, UserRound } from 'lucide-react';
+import {
+  ArrowLeft,
+  Flag,
+  Handshake,
+  LoaderCircle,
+  RotateCw,
+  Trash2,
+  UserRound,
+} from 'lucide-react';
 import { Button, Dialog, ErrorState, LoadingState, Select } from '@/shared/ui';
 import { ChessBoard, canClaimDraw, claimableMoves, replay, type Ply } from '@/features/chess';
 import { createRemoteGamesService, type RemoteGamesService } from '../services/remoteGames';
@@ -21,7 +31,13 @@ export function RemoteGamePage({
   const [service] = useState(() => provided ?? createRemoteGamesService());
   const state = useRemoteGame(service, id, ownerUid),
     game = state.game;
-  const [confirm, setConfirm] = useState<'resign' | 'delete' | null>(null);
+  const [confirm, setConfirm] = useState<'resign' | 'delete' | 'offerDraw' | 'answerDraw' | null>(
+    null,
+  );
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [dismissedOffer, setDismissedOffer] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const [dialogError, setDialogError] = useState('');
   const [intended, setIntended] = useState<Ply | null>(null);
   const history = useRef<HTMLDivElement>(null),
     navigate = useNavigate();
@@ -42,22 +58,40 @@ export function RemoteGamePage({
     humanTurn = chess.turn() === game.human;
   const blocked = state.busy || !state.synced || !!state.error;
   const choices = !game.outcome && !game.drawOffer && humanTurn ? claimableMoves(game) : [];
-  const result = game.outcome
-    ? `${game.outcome.winner === null ? 'Empate' : game.outcome.winner === game.human ? 'Você venceu' : 'A IA venceu'} — ${game.outcome.reason}`
-    : 'Em andamento';
-  const status = game.outcome
-    ? 'Partida encerrada'
-    : !state.synced
-      ? 'Aguardando conexão'
-      : state.busy
-        ? 'Salvando operação'
-        : game.drawOffer === 'computer'
-          ? 'A IA propôs empate'
-          : game.ai.phase === 'error'
-            ? 'A IA precisa de uma nova tentativa'
-            : humanTurn && !game.drawOffer
-              ? 'Sua vez'
-              : `Aguardando modelo · tentativa ${game.ai.attempts || 1}/3`;
+  const processing =
+    !game.outcome &&
+    !humanTurn &&
+    !game.drawOffer &&
+    state.synced &&
+    !state.busy &&
+    !state.error &&
+    game.ai.phase !== 'error';
+  const offerKey = `${game.id}:${game.computerOfferedAt ?? game.revision}`;
+  const incoming = !game.outcome && game.drawOffer === 'computer';
+  const drawDialog =
+    confirm === 'offerDraw' ||
+    confirm === 'answerDraw' ||
+    (incoming && dismissedOffer !== offerKey && confirm === null && !settingsOpen);
+  const closeDialog = () => {
+    if (sending) return;
+    setConfirm(null);
+    setDialogError('');
+    if (incoming) setDismissedOffer(offerKey);
+  };
+  const submitDraw = async (accept?: boolean) => {
+    setSending(true);
+    setDialogError('');
+    const success = await state.action(
+      accept === undefined ? 'offerDraw' : 'answerDraw',
+      accept === undefined ? {} : { accept },
+    );
+    setSending(false);
+    if (success) {
+      setConfirm(null);
+      if (incoming) setDismissedOffer(offerKey);
+    } else
+      setDialogError('Não foi possível concluir a oferta. Verifique a conexão e tente novamente.');
+  };
   return (
     <>
       {state.error && (
@@ -74,14 +108,28 @@ export function RemoteGamePage({
         <section aria-label="Partida" className={styles.boardArea}>
           <h1 className={styles.pageTitle}>Partida contra IA</h1>
           <div className={styles.player}>
-            <span className={styles.avatar}>
-              <Bot className="icon" aria-hidden="true" />
-            </span>
-            <strong>Gemini</strong>
-            <span>
-              {AI_MODELS.find((item) => item.model === game.model)?.label.replace('Gemini ', '') ??
-                game.model}
-            </span>
+            <GameAiSettings
+              game={game}
+              disabled={state.busy || !state.synced}
+              processing={processing}
+              error={state.error}
+              onOpenChange={setSettingsOpen}
+              onSave={(config) =>
+                state.action('configure', {
+                  ...config,
+                  settingsRevision: game.settingsRevision ?? 0,
+                })
+              }
+            />
+            <GameActivity
+              game={game}
+              humanTurn={humanTurn}
+              check={chess.isCheck()}
+              synced={state.synced}
+              busy={state.busy}
+              waiting={state.waiting || state.leaseActive}
+              failed={!!state.error}
+            />
             <span className={styles.colorTag}>{game.human === 'w' ? 'Pretas' : 'Brancas'}</span>
           </div>
           <div className={styles.boardWithEvaluation}>
@@ -106,9 +154,7 @@ export function RemoteGamePage({
               <UserRound className="icon" aria-hidden="true" />
             </span>
             <strong>Você</strong>
-            <span>
-              {humanTurn && !game.outcome ? 'Sua vez de jogar' : 'Partida salva no Firebase'}
-            </span>
+            <GameSaveState synced={state.synced} busy={state.busy} failed={!!state.error} />
             <span className={styles.colorTag}>{game.human === 'w' ? 'Brancas' : 'Pretas'}</span>
           </div>
         </section>
@@ -120,41 +166,23 @@ export function RemoteGamePage({
             </Link>
             <span className={styles.modeBadge}>Firebase · IA</span>
           </div>
-          <section className={styles.status} aria-label="Status">
-            <div aria-live="polite" role="status" aria-label="Estado da partida">
-              <span className={styles.eyebrow}>
-                {result} · {THINKING_LABELS[game.thinking]}
-              </span>
-              <h2>{status}</h2>
-              {chess.isCheck() && !game.outcome && <p>Xeque!</p>}
-              <p className={styles.message}>{game.ai.error ?? game.message}</p>
-            </div>
-            {state.needsAi &&
-              !state.waiting &&
-              !state.leaseActive &&
-              (game.ai.phase === 'error' || !!state.error) && (
+          {state.needsAi &&
+            !state.waiting &&
+            !state.leaseActive &&
+            (game.ai.phase === 'error' || !!state.error) && (
+              <section className={styles.recovery}>
+                <p>{game.ai.error || state.error || 'A IA precisa de uma nova tentativa.'}</p>
                 <Button
                   onClick={() => {
                     void state.retry();
                   }}
                   disabled={state.busy || !state.synced}
                 >
+                  <RotateCw className="icon icon-sm" aria-hidden="true" />
                   Tentar novamente
                 </Button>
-              )}
-            {state.leaseActive && !state.waiting && (
-              <p className={styles.message}>
-                Uma chamada está em andamento. A partida será atualizada ao concluir.
-              </p>
+              </section>
             )}
-          </section>
-          <GameAiSettings
-            game={game}
-            disabled={blocked}
-            onSave={(config) =>
-              state.action('configure', { ...config, settingsRevision: game.settingsRevision ?? 0 })
-            }
-          />
           <section className={styles.historySection} aria-label="Histórico de movimentos">
             <div className={styles.historyTitle}>
               <h3>Movimentos</h3>
@@ -180,12 +208,20 @@ export function RemoteGamePage({
                     {[0, 1].map((offset) => {
                       const index = row * 2 + offset,
                         move = game.moves[index];
+                      if (move?.source === 'ai' && move.explanation)
+                        return (
+                          <MoveExplanation
+                            key={offset}
+                            move={move}
+                            index={index}
+                            latest={index === game.moves.length - 1}
+                          />
+                        );
                       return (
                         <span
                           key={offset}
                           data-ply={move ? index : undefined}
                           className={index === game.moves.length - 1 ? styles.latest : ''}
-                          title={move?.explanation}
                           aria-label={
                             move
                               ? `${index + 1}: ${move.san}, ${move.source === 'human' ? 'Você' : 'IA'}`
@@ -200,55 +236,36 @@ export function RemoteGamePage({
                 ))}
               </ol>
               {!game.moves.length && <p className={styles.noMoves}>Nenhum movimento ainda.</p>}
-              {game.moves
-                .filter((move) => move.source === 'ai')
-                .map((move, index) => (
-                  <details className={styles.help} key={index}>
-                    <summary>IA · {move.san}</summary>
-                    <p>{move.explanation}</p>
-                    <p>
-                      {move.model && move.thinking
-                        ? aiLabel({ model: move.model, thinking: move.thinking })
-                        : ''}
-                    </p>
-                  </details>
-                ))}
             </div>
             {/* eslint-enable jsx-a11y/no-noninteractive-tabindex */}
           </section>
           <section className={styles.controlSection} aria-label="Controles">
             <div className={styles.controls}>
-              {game.drawOffer === 'computer' && (
-                <>
-                  <Button
-                    disabled={blocked}
-                    onClick={() => {
-                      void state.action('answerDraw', { accept: true });
-                    }}
-                  >
-                    Aceitar empate
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    disabled={blocked}
-                    onClick={() => {
-                      void state.action('answerDraw', { accept: false });
-                    }}
-                  >
-                    Recusar empate
-                  </Button>
-                </>
+              {incoming ? (
+                <Button
+                  variant="secondary"
+                  disabled={blocked}
+                  onClick={() => {
+                    setConfirm('answerDraw');
+                    setDialogError('');
+                  }}
+                >
+                  <Handshake className="icon icon-sm" aria-hidden="true" />
+                  Ver oferta de empate
+                </Button>
+              ) : (
+                <Button
+                  variant="secondary"
+                  disabled={blocked || !!game.outcome || !humanTurn || !!game.drawOffer}
+                  onClick={() => {
+                    setConfirm('offerDraw');
+                    setDialogError('');
+                  }}
+                >
+                  <Handshake className="icon icon-sm" aria-hidden="true" />
+                  Oferecer empate
+                </Button>
               )}
-              <Button
-                variant="secondary"
-                disabled={blocked || !!game.outcome || !humanTurn || !!game.drawOffer}
-                onClick={() => {
-                  void state.action('offerDraw');
-                }}
-              >
-                <Handshake className="icon icon-sm" aria-hidden="true" />
-                Oferecer empate
-              </Button>
               {!game.outcome &&
                 humanTurn &&
                 !game.drawOffer &&
@@ -318,17 +335,75 @@ export function RemoteGamePage({
               </Button>
             </div>
           </section>
-          <details className={styles.help}>
-            <summary>Teclado e conexão</summary>
-            <p>
-              Setas, Enter e Esc controlam o tabuleiro. Seu lance aparece imediatamente enquanto é
-              salvo no Firebase. Ao voltar, a vez da IA continua sem duplicar jogadas.
-            </p>
-          </details>
         </aside>
       </div>
       <Dialog
-        open={confirm !== null}
+        open={drawDialog && !game.outcome && (confirm !== 'answerDraw' || incoming)}
+        title={incoming ? 'A IA propôs empate' : 'Oferecer empate?'}
+        onClose={closeDialog}
+        dismissible={!sending}
+        footer={
+          <>
+            {incoming ? (
+              <>
+                <Button
+                  variant="secondary"
+                  disabled={state.busy || !state.synced || sending || !incoming}
+                  onClick={() => {
+                    void submitDraw(false);
+                  }}
+                >
+                  Recusar empate
+                </Button>
+                <Button
+                  disabled={state.busy || !state.synced || sending || !incoming}
+                  onClick={() => {
+                    void submitDraw(true);
+                  }}
+                >
+                  Aceitar empate
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button variant="secondary" disabled={sending} onClick={closeDialog}>
+                  Cancelar
+                </Button>
+                <Button
+                  disabled={
+                    state.busy ||
+                    !state.synced ||
+                    sending ||
+                    !!game.outcome ||
+                    !humanTurn ||
+                    !!game.drawOffer
+                  }
+                  onClick={() => {
+                    void submitDraw();
+                  }}
+                >
+                  {sending ? (
+                    <LoaderCircle className={`icon icon-sm ${styles.spin}`} aria-hidden="true" />
+                  ) : (
+                    <Handshake className="icon icon-sm" aria-hidden="true" />
+                  )}
+                  {sending ? 'Enviando…' : 'Enviar oferta'}
+                </Button>
+              </>
+            )}
+          </>
+        }
+      >
+        <p>
+          {incoming
+            ? 'Aceitar encerra a partida em empate. Você pode fechar este diálogo e responder depois.'
+            : 'A IA poderá aceitar ou recusar. A partida termina em empate apenas se ela aceitar.'}
+        </p>
+        {sending && <p role="status">Enviando resposta…</p>}
+        {dialogError && <p role="alert">{dialogError}</p>}
+      </Dialog>
+      <Dialog
+        open={confirm === 'resign' || confirm === 'delete'}
         title={confirm === 'delete' ? 'Excluir partida?' : 'Desistir da partida?'}
         onClose={() => setConfirm(null)}
         footer={
@@ -341,7 +416,7 @@ export function RemoteGamePage({
               disabled={state.busy}
               onClick={() => {
                 void (async () => {
-                  if (!confirm) return;
+                  if (confirm !== 'resign' && confirm !== 'delete') return;
                   const action = confirm;
                   if (await state.action(action)) {
                     setConfirm(null);

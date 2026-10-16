@@ -25,12 +25,6 @@
 .modeBadge {
   composes: modeBadge from './LocalGamesPage.module.css';
 }
-.status {
-  composes: status from './LocalGamesPage.module.css';
-}
-.eyebrow {
-  composes: eyebrow from './LocalGamesPage.module.css';
-}
 .historySection {
   composes: historySection from './LocalGamesPage.module.css';
 }
@@ -61,18 +55,35 @@
 .controls {
   composes: controls from './LocalGamesPage.module.css';
 }
-.help {
-  composes: help from './LocalGamesPage.module.css';
-}
-.message {
-  composes: message from './LocalGamesPage.module.css';
-  max-height: 6lh;
-  overflow: auto;
-}
-
 .withEvaluation {
   composes: withEvaluation from './LocalGamesPage.module.css';
 }
 .boardWithEvaluation {
   composes: boardWithEvaluation from './LocalGamesPage.module.css';
+}
+
+.history li > span:has(button) {
+  padding: 0;
+}
+.recovery {
+  padding: var(--space-3);
+  border-bottom: var(--border-width) solid var(--line);
+  color: var(--danger);
+  font-size: var(--text-sm);
+}
+.recovery p {
+  margin-bottom: var(--space-2);
+}
+.spin {
+  animation: spin 1.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
 }

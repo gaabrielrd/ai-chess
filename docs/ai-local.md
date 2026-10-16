@@ -301,7 +301,8 @@ preservadas; o par padrão continua compatível com jogos anteriores.
 | Gemini 3.8 Flash      | Padrão do modelo, Baixo, Médio, Alto         |
 | Gemini 4 Argon        | Padrão do modelo, Baixo, Médio, Alto         |
 
-Na criação, escolha modelo/raciocínio e sua cor. Na partida, **Configurar IA** e
+Na criação, escolha modelo/raciocínio e sua cor. Na partida, clique no nome do
+modelo acima do tabuleiro para abrir **Configurar IA** em modal. As opções e
 **Aplicar na próxima chamada** preservam a chamada em andamento e o histórico.
 Falhas do provedor permanecem explícitas e nunca substituem o modelo. A evidência
 de sucesso não garante disponibilidade futura. Permanecem os limites de 60 s e

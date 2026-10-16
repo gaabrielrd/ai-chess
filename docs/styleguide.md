@@ -49,10 +49,18 @@ acessível, além de tooltip com jogador/cor em vantagem; carregamento, falha e
 resultados encerrados têm estados próprios. A barra não reduz as dimensões
 contratadas do tabuleiro nas três resoluções de referência.
 
-Nas partidas conectadas, Configurar IA é uma seção recolhível do painel. Ao
-abrir, tem rolagem própria e altura máxima de 40vh, preservando o espaço do
-tabuleiro. Os seletores usam o kit local e distinguem configuração da próxima
-chamada e da chamada em andamento.
+Nas partidas Gemini, nome e ícone do modelo acima do tabuleiro abrem Configurar IA
+em Dialog. Uma animação SVG funcional no ícone indica processamento e para assim
+que a posição confirmada muda o turno; movimento reduzido usa o desenho estático.
+Turno/resultado ficam na faixa superior, e salvamento na faixa inferior, sempre
+com texto e ícone. A lateral contém navegação, histórico e ações, sem a seção
+Teclado e conexão. Falhas têm recuperação explícita.
+
+Justificativas aparecem em tooltip nos lances da IA com explicação disponível.
+Hover, foco ou clique abrem; Esc e saída fecham. O popover usa top layer, limites
+da janela e metadados do lance, preservando a leitura com histórico rolável.
+Ofertas usam Dialog; fechar uma oferta recebida mantém a ação para reabri-la.
+Configuração e oferta recebida não empilham modais.
 
 Seleção, destinos legais, último lance e xeque possuem tratamentos diferentes.
 Brancas e pretas usam SVGs locais com preenchimento e contorno contrastantes;

@@ -1,0 +1,100 @@
+import { createRoot } from 'react-dom/client';
+import { MemoryRouter } from 'react-router';
+import { RemoteGamePage } from '@/features/games';
+import { AiCatalogProvider, AI_MODELS } from '@/features/ai-player';
+import type { RemoteGamesService } from '@/features/games/services/remoteGames';
+import { remoteFixture } from '@/features/games/tests/remoteFixture';
+import '@/styles/global.css';
+
+const scenario = new URLSearchParams(location.search).get('scenario');
+const at = '2026-10-16T00:00:00Z';
+const opening = [
+  { from: 'e2', to: 'e4', san: 'e4', source: 'human', at },
+  {
+    from: 'e7',
+    to: 'e5',
+    san: 'e5',
+    source: 'ai',
+    at,
+    explanation:
+      'Contesta o centro e abre linhas para o bispo. Esta justificativa pertence ao modelo que realizou o lance.',
+    model: 'gemini-3.5-flash-lite',
+    thinking: 'default',
+  },
+] as const;
+let game = remoteFixture(
+  scenario === 'thinking'
+    ? { human: 'b', ai: { phase: 'thinking', attempts: 1, leaseUntil: Date.now() + 270000 } }
+    : {
+        revision: 2,
+        moves: [...opening],
+        ...(scenario === 'draw' ? { drawOffer: 'computer', computerOfferedAt: 2 } : {}),
+      },
+);
+let emit: (() => void) | undefined;
+const service: RemoteGamesService = {
+  read: () => Promise.resolve(game),
+  watch: (_id, _uid, next) => {
+    emit = () => next(game, true);
+    queueMicrotask(emit);
+    return () => {
+      emit = undefined;
+    };
+  },
+  command: async (command) => {
+    if (command.action === 'advance') return new Promise(() => {});
+    if (command.action === 'configure')
+      game = {
+        ...game,
+        model: command.model!,
+        thinking: command.thinking!,
+        settingsRevision: (game.settingsRevision ?? 0) + 1,
+      };
+    if (command.action === 'offerDraw')
+      game = { ...game, revision: game.revision + 1, drawOffer: 'human' };
+    if (command.action === 'answerDraw')
+      game = {
+        ...game,
+        revision: game.revision + 1,
+        drawOffer: null,
+        ...(command.accept
+          ? { outcome: { winner: null, reason: 'Empate acordado' }, status: 'finished' as const }
+          : {}),
+      };
+    emit?.();
+    return { id: game.id };
+  },
+};
+window.addEventListener('game:respond', () => {
+  game = {
+    ...game,
+    revision: game.revision + 1,
+    ai: { phase: 'idle', attempts: 0 },
+    moves: [
+      {
+        ...opening[0],
+        source: 'ai',
+        explanation: 'Controla o centro.',
+        model: game.model,
+        thinking: game.thinking,
+      },
+    ],
+  };
+  emit?.();
+});
+const capabilities = AI_MODELS.flatMap(({ model, levels }) =>
+  levels.map((thinking) => ({ model, thinking, available: true, validatedAt: at })),
+);
+const load = () => Promise.resolve(capabilities);
+createRoot(document.getElementById('root')!).render(
+  <MemoryRouter>
+    <header style={{ height: 48, padding: '12px 24px' }}>
+      AI Chess · teste com serviço simulado
+    </header>
+    <main style={{ padding: '12px 24px' }}>
+      <AiCatalogProvider load={load}>
+        <RemoteGamePage id={game.id} ownerUid={game.ownerUid} service={service} />
+      </AiCatalogProvider>
+    </main>
+  </MemoryRouter>,
+);

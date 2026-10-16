@@ -1,0 +1,75 @@
+.cell {
+  display: block;
+  min-width: 0;
+}
+.move {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 30px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  padding: var(--space-1) var(--space-2);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: help;
+  transition:
+    background var(--transition-base),
+    color var(--transition-base);
+}
+.move svg {
+  color: var(--ink-soft);
+  width: 12px;
+  height: 12px;
+}
+.move:hover,
+.move:focus-visible {
+  background: var(--surface-raised);
+  color: var(--accent);
+}
+.latest {
+  background: var(--accent-dim);
+  color: var(--accent);
+}
+.tooltip {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: min(320px, calc(100vw - 16px));
+  max-height: min(320px, calc(100dvh - 16px));
+  overflow: auto;
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  background: var(--paper-2);
+  color: var(--ink);
+  box-shadow: var(--elevation);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  opacity: 0;
+  transition: opacity var(--transition-base);
+}
+.tooltip:popover-open {
+  opacity: 1;
+}
+.tooltip p {
+  margin-block: var(--space-2);
+  overflow-wrap: anywhere;
+}
+.tooltip small {
+  color: var(--ink-soft);
+}
+@starting-style {
+  .tooltip:popover-open {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .move,
+  .tooltip {
+    transition: none;
+  }
+}

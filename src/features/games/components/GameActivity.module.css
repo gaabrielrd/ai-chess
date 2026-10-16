@@ -1,0 +1,81 @@
+.activity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  flex: 1;
+}
+.state,
+.save {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+}
+.state {
+  color: var(--ink);
+  min-width: 0;
+}
+.save {
+  color: var(--ink-soft);
+  margin-left: auto;
+  white-space: nowrap;
+}
+.reason {
+  color: var(--ink-soft);
+}
+.failure {
+  color: var(--danger);
+}
+.processing {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  color: var(--accent);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+.track {
+  opacity: 0.18;
+}
+.orbit {
+  transform-origin: 16px 16px;
+}
+.core {
+  fill: currentColor;
+  stroke: none;
+}
+.active .orbit {
+  animation: orbit 1.8s linear infinite;
+}
+.active .core,
+.pulse {
+  animation: pulse 1.4s ease-in-out infinite;
+}
+.spin {
+  animation: orbit 1.8s linear infinite;
+}
+@keyframes orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .active .orbit,
+  .active .core,
+  .pulse,
+  .spin {
+    animation: none;
+  }
+}
+.state > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

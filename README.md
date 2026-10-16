@@ -199,8 +199,11 @@ npm run seed:models -- --confirmed-by-owner
 ```
 
 O comando registra e relê as 13 combinações; não executa inferência. Durante uma
-partida, **Configurar IA** aplica a escolha na próxima chamada e preserva o modelo
-usado em cada lance. A geração ocorre no backend, conforme a
+partida, clique no nome ou ícone do modelo acima do tabuleiro para abrir
+**Configurar IA** em modal. A escolha vale para a próxima chamada e preserva o
+modelo usado em cada lance. Justificativas aparecem ao passar o ponteiro ou focar
+um lance da IA no histórico; ofertas de empate usam modal. Turno e processamento
+ficam acima do tabuleiro, com salvamento separado na faixa inferior. A geração ocorre no backend, conforme a
 [ADR 0018](docs/decisions/0018-geracao-gemini-no-backend.md); a sessão e o catálogo
 compartilhado estão na [ADR 0021](docs/decisions/0021-sessao-e-catalogo-compartilhado.md).
 As funções aiChessProbe e aiChessGame devem estar publicadas conforme o guia local.

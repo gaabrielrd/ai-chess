@@ -232,3 +232,15 @@ Os testes de serviço incluem dados da identidade sem confundir perfil com
 aprovação. O catálogo global é testado também com versão/estrutura inválida,
 sem liberar pares adicionais. Referências visuais atualizadas são inspecionadas
 antes de aceitação; nenhuma chamada real de modelo é feita nesses testes.
+
+## Experiência da partida Gemini
+
+RemoteGamePage.test.tsx preserva os cenários de reconciliação e cobre criação e
+cancelamento dos modais, bloqueio durante envio, falhas recuperáveis, rascunho de
+configuração, justificativa por foco/hover/clique/Esc e oferta pendente reabrível.
+Apenas showPopover/hidePopover são simulados no jsdom.
+
+O build E2E usa vite.e2e.config.ts, incluindo e2e/fixtures/game.html com serviço
+injetado. O build normal não inclui essa entrada. game-experience.spec.ts verifica
+foco real, teclado, top layer da tooltip, metadados, encerramento do SVG após
+resposta e movimento reduzido, sem autenticação ou inferência reais.
