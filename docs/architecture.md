@@ -177,7 +177,7 @@ Esse mapa não cria pastas nem dependências agora. `app/routes` compõe as inte
 1. Firebase Authentication fornece identidade Google. Uma fronteira confiável verifica aprovação pelo e-mail autenticado e propriedade pelo UID antes de operações protegidas.
 2. O membro consulta registros próprios de partidas, ordenados pelo horário do último movimento. O registro inclui posição, cor, turno, revisão, resultado, configuração atual e eventual proposta de empate.
 3. A interface envia intenção de movimento como origem, destino e promoção opcional. O domínio valida regras clássicas e produz posição resultante e registro de movimento. A persistência confirma a revisão antes de a operação ser anunciada como concluída.
-4. Na vez da IA, a orquestração captura posição/revisão e configuração da chamada. O adaptador solicita jogada estruturada e explicação curta em português via Firebase AI Logic, usando `firebase/ai` e Gemini Developer API conforme escopo aprovado.
+4. Na vez da IA, a orquestração captura posição/revisão e configuração da chamada. A callable aiChessGame reserva o turno e solicita jogada estruturada e explicação curta em português via Gemini Developer API no backend, conforme ADR 0018.
 5. A resposta é tratada como dado não confiável: validar formato, movimento e posição de origem antes de persistir. Modelo e raciocínio efetivamente usados ficam associados à jogada; não guardar cadeia interna de raciocínio.
 6. Cada ciclo de jogada tem até três tentativas no total. Respostas ilegais ou falhas transitórias não alteram o tabuleiro. Esgotado o ciclo, exigir ação “Tentar novamente”. Modelo indisponível gera erro explícito e seleção manual de outro.
 7. Mudança de configuração é persistida para chamadas futuras; uma chamada já iniciada mantém a configuração capturada. Revisões e gravação condicional devem impedir aplicação de resposta antiga e duplicação de movimento na retomada ou entre abas. Não há promessa de execução contínua enquanto o site está fechado.
@@ -330,3 +330,19 @@ identidade Google ativa/verificada e aprovação atual em ai-chess são exigidos
 antes da geração e revalidados antes da resposta. JSON e xadrez são validados no
 servidor e a abertura é conferida novamente no cliente. Sem gravação de jogos,
 retry automático ou opções de raciocínio ainda não testadas.
+
+### Partidas conectadas
+
+A [ADR 0019](decisions/0019-partidas-transacionais.md) define a callable aiChessGame,
+gravações transacionais e reserva do turno. A feature games observa o documento
+privado na rota /firebase/:gameId; access mantém sessão/aprovação e compõe lista,
+criação e partida sem dependências internas entre features.
+
+Backend separa identidade, acesso transacional ao Firestore, regras de jogo e
+geração. O cliente envia somente intenção e revisão. O histórico é reconstruído
+e validado no servidor; comandos antigos e respostas de outra reserva não salvam.
+JSON e histórico também são conferidos no cliente antes de renderizar.
+
+O modo local permanece sem alterações de persistência ou adversário. A partida
+remota compõe o CSS do layout existente e reutiliza ChessBoard, promoção e kit
+local. O frontend carrega SDKs Firebase sob demanda, sem inicializar no modo local.

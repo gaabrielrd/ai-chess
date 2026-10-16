@@ -7,8 +7,9 @@ compactos. O modo local funciona sem login ou conexão com modelos.
 ## Objetivo
 
 Jogar xadrez clássico, salvar partidas e retomá-las. O modo local usa um oponente
-que sorteia movimentos legais. O acesso Google e a leitura de jogos Firebase
-estão preparados; a autorização real e o agente de IA seguem em validação.
+que sorteia movimentos legais. O modo Firebase integra login Google, membros
+aprovados e partidas privadas contra Gemini 3.5 Flash-Lite, após publicar as
+funções de backend e configurar o secret conforme o guia local.
 O [PRD](docs/prd.md) descreve o produto e os limites aprovados.
 
 ## Quando usar
@@ -21,7 +22,7 @@ O [PRD](docs/prd.md) descreve o produto e os limites aprovados.
 
 - Multiplayer, relógio, desfazer movimentos ou análise pós-jogo.
 - Aplicativo móvel ou operação em serviços de alta criticidade.
-- Jogos contra IA real enquanto a integração permanecer em validação.
+- Comparação com outros modelos e níveis de raciocínio ainda não validados.
 
 ## Pré-requisitos
 
@@ -175,7 +176,8 @@ O diagnóstico não faz chamadas de IA. Após configurar o secret e publicar a f
 aiChessProbe, o botão **Testar modelo** em /firebase valida uma abertura com
 Gemini 3.5 Flash-Lite. A geração ocorre no backend, conforme a
 [ADR 0018](docs/decisions/0018-geracao-gemini-no-backend.md). Partidas conectadas
-completas continuam no próximo incremento.
+completas usam aiChessGame: criação, retomada, jogadas, empate, desistência e
+exclusão. Publique essa função conforme o guia antes de usar a nova interface.
 
 ## Limitações conhecidas
 
@@ -183,7 +185,8 @@ completas continuam no próximo incremento.
 - O modo local depende de Web Locks para evitar gravações concorrentes e não
   sincroniza seus dados com outros dispositivos.
 - A rota `/firebase` lê aprovação em `members/<e-mail em minúsculas>` e jogos por
-  `ownerUid`, ordenados por `lastMoveAt`. Não grava jogos nem aprova membros.
+  `ownerUid`, ordenados por `lastMoveAt`. Escritas de jogos passam pelo backend;
+  o navegador não escreve diretamente nem aprova membros.
 - Regras de leitura e índice composto estão versionados; `npm run test:rules`
   verifica as permissões no emulador. Publicação remota, índice pronto e
   autorização das chamadas de IA ainda precisam de validação no projeto real.

@@ -1,0 +1,71 @@
+.layout {
+  composes: layout from './LocalGamesPage.module.css';
+}
+.boardArea {
+  composes: boardArea from './LocalGamesPage.module.css';
+}
+.pageTitle {
+  composes: pageTitle from './LocalGamesPage.module.css';
+}
+.player {
+  composes: player from './LocalGamesPage.module.css';
+}
+.avatar {
+  composes: avatar from './LocalGamesPage.module.css';
+}
+.colorTag {
+  composes: colorTag from './LocalGamesPage.module.css';
+}
+.panel {
+  composes: panel from './LocalGamesPage.module.css';
+}
+.panelHeader {
+  composes: panelHeader from './LocalGamesPage.module.css';
+}
+.modeBadge {
+  composes: modeBadge from './LocalGamesPage.module.css';
+}
+.status {
+  composes: status from './LocalGamesPage.module.css';
+}
+.eyebrow {
+  composes: eyebrow from './LocalGamesPage.module.css';
+}
+.historySection {
+  composes: historySection from './LocalGamesPage.module.css';
+}
+.historyTitle {
+  composes: historyTitle from './LocalGamesPage.module.css';
+}
+.historyColumns {
+  composes: historyColumns from './LocalGamesPage.module.css';
+}
+.historyScroll {
+  composes: historyScroll from './LocalGamesPage.module.css';
+}
+.history {
+  composes: history from './LocalGamesPage.module.css';
+}
+.moveNumber {
+  composes: moveNumber from './LocalGamesPage.module.css';
+}
+.latest {
+  composes: latest from './LocalGamesPage.module.css';
+}
+.noMoves {
+  composes: noMoves from './LocalGamesPage.module.css';
+}
+.controlSection {
+  composes: controlSection from './LocalGamesPage.module.css';
+}
+.controls {
+  composes: controls from './LocalGamesPage.module.css';
+}
+.help {
+  composes: help from './LocalGamesPage.module.css';
+}
+.message {
+  composes: message from './LocalGamesPage.module.css';
+  max-height: 6lh;
+  overflow: auto;
+}

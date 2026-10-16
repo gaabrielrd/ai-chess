@@ -77,7 +77,8 @@
 - Mantenha tokens de debug no navegador e fora de código, variáveis VITE_ e logs versionados.
 - Use firebase-admin somente no backend Node e nas ferramentas administrativas com ADC; nunca importe no frontend nem carregue credenciais via VITE_.
 - Execute geração Gemini no backend, com App Check, identidade e aprovação verificadas; mantenha AI_CHESS_GEMINI_API_KEY somente no Secret Manager (ADR 0018).
-- Restrinja o deploy de IA a functions:ai-chess:aiChessProbe no projeto timekeeper-d9a0a; não publique funções alheias ao codebase.
+- Restrinja o deploy de IA às funções aiChessProbe e aiChessGame do codebase ai-chess no projeto timekeeper-d9a0a; não publique funções alheias ao codebase.
+- Grave jogos remotos somente por comandos do backend com aprovação/propriedade/revisão verificadas na transação; execute geração fora do callback transacional e valide token/revisão antes de salvar (ADR 0019).
 
 ## Armazenamento e APIs
 

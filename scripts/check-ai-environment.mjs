@@ -47,7 +47,7 @@ async function main() {
   }
   console.log('Configuração local preenchida; inicie npm run dev:ai e abra /firebase.');
   console.log(
-    'Ainda validar: publicação de aiChessProbe, secret, App Check, login e aprovação de membros.',
+    'Ainda validar: publicação de aiChessProbe/aiChessGame, secret, App Check, login e aprovação de membros.',
   );
   console.log('Este diagnóstico não comprova acesso remoto nem geração de respostas.');
 }

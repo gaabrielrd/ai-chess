@@ -162,3 +162,17 @@ Os testes de ai-player cobrem o botão sem chamada no boot, carregamento, sucess
 erro recuperável e validação da resposta. Os de access verificam que o teste
 desaparece na revogação. O teste real depende de secret e publicação da função;
 o fluxo está em [ambiente local](ai-local.md).
+
+## Partidas conectadas
+
+functions/tests/games.test.mjs cobre criação idempotente, turnos, revisões,
+três tentativas, respostas inválidas, reserva concorrente, expiração, resposta
+atrasada após desistência, empates e regras clássicas. O gate test:rules inclui
+scripts/firebase/games.test.mjs, que usa transações reais no emulador para
+verificar isolamento, revogação e concorrência sem chamar Gemini.
+
+Os testes de games cobrem criação sem confirmação otimista, retry com o mesmo
+identificador, observação/cache/erro, histórico inválido, jogada humana, retomada
+após expiração, recuperação explícita e ações de encerramento/empate. SDKs e
+serviços são simulados nos testes React. Uma partida real com a função publicada
+continua sendo validação separada, sem confundir esses testes com acesso real.

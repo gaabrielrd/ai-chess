@@ -28,6 +28,13 @@ export const routes: RouteObject[] = [
         },
       },
       { path: 'local', element: <LocalGamesPage /> },
+      {
+        path: 'firebase/:gameId',
+        lazy: async () => {
+          const { FirebasePage } = await import('@/features/access');
+          return { Component: FirebasePage };
+        },
+      },
       { path: 'local/:gameId', element: <LocalGamesPage /> },
       {
         // Referência viva do sistema visual local.

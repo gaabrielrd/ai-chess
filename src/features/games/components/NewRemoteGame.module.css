@@ -1,0 +1,11 @@
+.content {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3);
+}
+.content p {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--ink-soft);
+}

@@ -3,10 +3,40 @@ import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { onCall } from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
-import { GoogleGenAI } from '@google/genai';
-import { createProbe, PROBE_MODEL } from './probe.mjs';
+import { createProbe } from './probe.mjs';
+import { authorizeMember } from './access.mjs';
+import { createGameService } from './games.mjs';
+import { firestoreGameStore } from './gameStore.mjs';
+import { geminiGenerate } from './gemini.mjs';
 
 const geminiKey = defineSecret('AI_CHESS_GEMINI_API_KEY');
+
+export const aiChessGame = onCall(
+  {
+    region: 'us-central1',
+    enforceAppCheck: true,
+    secrets: [geminiKey],
+    timeoutSeconds: 240,
+    maxInstances: 3,
+    concurrency: 8,
+  },
+  async (request) => {
+    const app =
+      getApps().find((candidate) => candidate.name === 'ai-chess-backend') ??
+      initializeApp({ projectId: 'timekeeper-d9a0a' }, 'ai-chess-backend');
+    const db = getFirestore(app, 'ai-chess');
+    const access = {
+      getUser: (uid) => getAuth(app).getUser(uid),
+      isApproved: async (email) =>
+        (await db.collection('members').doc(email).get()).data()?.approved === true,
+    };
+    return createGameService({
+      store: firestoreGameStore(db),
+      authorize: (value) => authorizeMember(value, access),
+      generate: (value) => geminiGenerate(geminiKey.value(), value),
+    })(request);
+  },
+);
 
 export const aiChessProbe = onCall(
   {
@@ -27,28 +57,19 @@ export const aiChessProbe = onCall(
       getUser: (uid) => auth.getUser(uid),
       isApproved: async (email) =>
         (await db.collection('members').doc(email).get()).data()?.approved === true,
-      generate: async ({ prompt, legal }) => {
-        const client = new GoogleGenAI({ apiKey: geminiKey.value() });
-        const response = await client.models.generateContent({
-          model: PROBE_MODEL,
-          contents: prompt,
-          config: {
-            httpOptions: { timeout: 60000, retryOptions: { attempts: 1 } },
-            maxOutputTokens: 4096,
-            responseMimeType: 'application/json',
-            responseJsonSchema: {
-              type: 'object',
-              properties: {
-                move: { type: 'string', enum: legal },
-                explanation: { type: 'string' },
-              },
-              required: ['move', 'explanation'],
-              additionalProperties: false,
+      generate: ({ prompt, legal }) =>
+        geminiGenerate(geminiKey.value(), {
+          prompt,
+          schema: {
+            type: 'object',
+            properties: {
+              move: { type: 'string', enum: legal },
+              explanation: { type: 'string' },
             },
+            required: ['move', 'explanation'],
+            additionalProperties: false,
           },
-        });
-        return response.text;
-      },
+        }),
     })(request);
   },
 );

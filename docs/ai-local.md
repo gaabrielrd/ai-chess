@@ -209,11 +209,40 @@ Firestore não publica código de Functions. Consulte [secrets de Functions](htt
    automática de modelo. O secret ausente, modelo indisponível, quota ou IAM
    precisam ser resolvidos antes de continuar. Não registre chaves ou prompts nos logs.
 
-Depois de confirmar esse teste real, o próximo incremento integra criação e
-persistência transacional das partidas, retomada e três tentativas por turno.
-As escritas de jogos no cliente continuam negadas nesta etapa.
+O teste real de abertura foi confirmado pelo usuário. A integração de partidas
+está descrita em **Partidas completas**, abaixo. As escritas de jogos no cliente
+continuam negadas; todas as alterações passam pelo backend.
 
 ## Diagnóstico de falhas
+
+### Partidas completas
+
+O teste de abertura foi confirmado pelo usuário em 2026-10-16. A nova função
+aiChessGame reutiliza o mesmo secret; não precisa criar outra chave nem abrir
+escrita no navegador. Publique somente essa função:
+
+```bash
+firebase deploy --only functions:ai-chess:aiChessGame --project timekeeper-d9a0a
+```
+
+A conta de execução precisa ler membros, consultar usuários de Authentication e
+ler/escrever jogos na database ai-chess. Preserve o isolamento da database ao
+configurar IAM no projeto compartilhado. Regras Firestore de leitura existentes
+continuam válidas: nenhuma escrita de cliente precisa ser liberada.
+
+Em /firebase, escolha brancas, pretas ou aleatório e clique em **Começar partida
+contra IA**. A criação confirmada abre /firebase/identificador. Jogadas aparecem
+após confirmação do servidor; histórico guarda explicação, modelo e raciocínio.
+Na lista, use Retomar partida ou Consultar partida. A tela permite desistir,
+negociar/reivindicar empate e excluir com confirmação.
+
+Se fechar na vez da IA, a chamada já iniciada pode concluir no backend. Ao retomar,
+a tela observa a resposta; uma reserva abandonada permite nova chamada depois de
+270 segundos. Após até três falhas, use **Tentar novamente**. Erros de rede exigem
+recarregar para obter o último estado confirmado. Não há fallback local.
+
+Publicação e partida real ainda devem ser verificadas pelo proprietário após
+este incremento. Detalhes da concorrência na [ADR 0019](decisions/0019-partidas-transacionais.md).
 
 | Sinal                       | Verificação                                                                                  |
 | --------------------------- | -------------------------------------------------------------------------------------------- |

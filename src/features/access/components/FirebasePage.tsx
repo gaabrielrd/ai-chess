@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useParams } from 'react-router';
 import styles from './FirebasePage.module.css';
 import { AiConnectionTest } from '@/features/ai-player';
+import { NewRemoteGame, RemoteGamePage } from '@/features/games';
 import { Alert, Button, Card, EmptyState, ErrorState, LoadingState, PageHeader } from '@/shared/ui';
 import {
   createFirebaseAccess,
@@ -12,6 +13,7 @@ import {
 } from '../services/firebaseAccess';
 
 function ConnectedPage({ service }: { service: FirebaseAccess }) {
+  const { gameId } = useParams();
   const [access, setAccess] = useState<AccessState>({ phase: 'checking' });
   const [games, setGames] = useState<RemoteGameSummary[] | null>(null);
   const [error, setError] = useState('');
@@ -26,12 +28,12 @@ function ConnectedPage({ service }: { service: FirebaseAccess }) {
     [service],
   );
   useEffect(() => {
-    if (access.phase !== 'approved') return;
+    if (access.phase !== 'approved' || gameId) return;
     return service.watchGames(access.member, setGames, (message) => {
       setGames(null);
       setError(message);
     });
-  }, [access, service]);
+  }, [access, service, gameId]);
   async function action(kind: 'login' | 'logout') {
     setBusy(true);
     setError('');
@@ -43,6 +45,14 @@ function ConnectedPage({ service }: { service: FirebaseAccess }) {
       setBusy(false);
     }
   }
+  if (gameId && access.phase === 'approved')
+    return (
+      <RemoteGamePage
+        key={`${access.member.uid}:${gameId}`}
+        id={gameId}
+        ownerUid={access.member.uid}
+      />
+    );
   return (
     <div className={styles.page}>
       <PageHeader
@@ -84,6 +94,7 @@ function ConnectedPage({ service }: { service: FirebaseAccess }) {
       {access.phase === 'approved' && (
         <>
           <p>Conectado como {access.member.email}</p>
+          <NewRemoteGame key={`new:${access.member.uid}`} />
           <AiConnectionTest key={access.member.uid} />
           <Card title="Seus jogos">
             {games === null && !error ? (
@@ -92,8 +103,10 @@ function ConnectedPage({ service }: { service: FirebaseAccess }) {
               <ul>
                 {games.map((game) => (
                   <li key={game.id}>
-                    {game.status === 'active' ? 'Em andamento' : 'Encerrada'} — último movimento em{' '}
-                    {new Date(game.lastMoveAt).toLocaleString('pt-BR')}
+                    <Link to={`/firebase/${game.id}`}>
+                      {game.status === 'active' ? 'Retomar partida' : 'Consultar partida'} — último
+                      movimento em {new Date(game.lastMoveAt).toLocaleString('pt-BR')}
+                    </Link>
                   </li>
                 ))}
               </ul>
@@ -108,9 +121,9 @@ function ConnectedPage({ service }: { service: FirebaseAccess }) {
           </Card>
         </>
       )}
-      <Alert title="Integração em validação">
-        O teste de conexão fica disponível após aprovação. Criação e retomada de partidas contra IA
-        serão habilitadas no próximo incremento.
+      <Alert title="Partidas privadas com IA">
+        Crie ou retome uma partida com Gemini 3.5 Flash-Lite. As funções do jogo precisam estar
+        publicadas no backend.
       </Alert>
     </div>
   );

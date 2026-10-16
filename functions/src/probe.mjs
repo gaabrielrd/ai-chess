@@ -2,11 +2,8 @@ import { Chess } from 'chess.js';
 import { HttpsError } from 'firebase-functions/v2/https';
 
 export const PROBE_MODEL = 'gemini-3.5-flash-lite';
-export const WEB_APP_ID = '1:190447151292:web:8d4148f58b12619af688b9';
-
-function denied() {
-  return new HttpsError('permission-denied', 'Acesso não autorizado.');
-}
+export { WEB_APP_ID } from './access.mjs';
+import { authorizeMember, accessDenied as denied } from './access.mjs';
 
 export function parseOpening(text) {
   if (typeof text !== 'string' || text.length > 8192) throw new Error('Resposta inválida.');
@@ -44,23 +41,11 @@ export function openingPrompt() {
 // Dependencies are injected so denial paths can prove that no model call occurs.
 export function createProbe({ getUser, isApproved, generate }) {
   return async (request) => {
-    if (!request.auth?.uid) throw new HttpsError('unauthenticated', 'Entre com Google.');
-    if (request.auth.token?.firebase?.sign_in_provider !== 'google.com') throw denied();
-    if (request.app?.appId !== WEB_APP_ID) throw denied();
+    const actor = await authorizeMember(request, { getUser, isApproved });
     const data = request.data;
     if (!data || typeof data !== 'object' || Array.isArray(data) || Object.keys(data).length) {
       throw new HttpsError('invalid-argument', 'O teste não recebe posição, prompt ou modelo.');
     }
-    const user = await getUser(request.auth.uid);
-    if (
-      user.disabled ||
-      !user.emailVerified ||
-      !user.email ||
-      !user.providerData?.some((provider) => provider.providerId === 'google.com')
-    )
-      throw denied();
-    const email = user.email.toLowerCase();
-    if (!(await isApproved(email))) throw denied();
     let result;
     try {
       const text = await generate(openingPrompt());
@@ -83,14 +68,8 @@ export function createProbe({ getUser, isApproved, generate }) {
       );
     }
     // Revocation while the model is running must not release its response.
-    const current = await getUser(request.auth.uid);
-    if (
-      current.disabled ||
-      !current.emailVerified ||
-      current.email?.toLowerCase() !== email ||
-      !(await isApproved(email))
-    )
-      throw denied();
+    const current = await authorizeMember(request, { getUser, isApproved });
+    if (current.email !== actor.email) throw denied();
     return result;
   };
 }

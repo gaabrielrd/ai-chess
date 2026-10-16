@@ -17,9 +17,10 @@ Preservar React, TypeScript, Vite e styleguide. Separar regras de xadrez, armaze
 - [x] Testar modo local, concorrência, falhas de armazenamento e jornada no Chromium.
 - [ ] Confirmar modelos, raciocínio e autorização de chamadas no Firebase AI Logic antes da integração real.
 - [x] Integrar login Google, aprovação administrada no console e revogação.
-- [ ] Integrar persistência privada Firebase (proposta: Firestore), regras, índices e operações concorrentes.
-- [ ] Integrar geração no backend com resposta estruturada, explicação curta e validação independente (ADR 0018 substitui firebase/ai no cliente).
-- [ ] Implementar três tentativas por ciclo, troca de configuração para próxima chamada e recuperação sem duplicações.
+- [x] Integrar persistência privada Firestore ai-chess, regras, índice e operações concorrentes; publicação de aiChessGame e partida real pendentes.
+- [x] Integrar geração no backend com resposta estruturada, explicação curta e validação independente (ADR 0018 substitui firebase/ai no cliente); jogo real depende da nova função publicada.
+- [x] Implementar três tentativas por ciclo e recuperação sem duplicações com o modelo padrão validado.
+- [ ] Validar outros modelos e configurações de raciocínio antes de oferecer troca no produto.
 - [ ] Completar testes com emuladores e validação real autorizada, documentação e evidências.
 
 ## Modo local: critérios de aceite
