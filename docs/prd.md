@@ -15,13 +15,13 @@ Reunir tabuleiro, histórico, explicações das jogadas e controle do modelo em 
 
 ### Objetivo da primeira versão
 
-Permitir que um membro aprovado entre com Google, crie uma partida de xadrez clássico contra IA, jogue movimentos legais e retome a partida salva, em português no computador.
+Permitir que um membro aprovado entre com Google, crie uma partida de xadrez clássico contra IA, jogue movimentos legais e retome a partida salva, em português no computador e no navegador móvel.
 
 ## 2. Usuários
 
 ### Usuário principal
 
-O proprietário do projeto, jogando por interesse pessoal no computador.
+O proprietário do projeto, jogando por interesse pessoal no computador ou celular.
 
 ### Usuários secundários
 
@@ -29,7 +29,7 @@ Membros aprovados por administradores pelo painel `/admin`. Usuários com login 
 
 ### Usuários não atendidos nesta versão
 
-Visitantes não aprovados não podem jogar com IA; podem solicitar acesso. Jogadores em celular e pessoas procurando partidas contra outros humanos.
+Visitantes não aprovados não podem jogar com IA; podem solicitar acesso. Pessoas procurando partidas contra outros humanos.
 
 ## 3. Jornada principal
 
@@ -168,7 +168,7 @@ Modelos solicitados: `gemini-3.5-flash-lite`, `gemini-3.8-flash` e `gemini-4-arg
 
 ## 10. Plataformas e distribuição
 
-- **Dispositivos e navegadores:** navegador de computador; Chromium é o alvo inicial de verificação E2E, sem promessa adicional de compatibilidade específica.
+- **Dispositivos e navegadores:** navegador de computador e celular a partir de 360 px; Chromium com emulação de toque é o alvo automatizado. Android/Chrome e iPhone/Safari exigem verificação manual em aparelho real.
 - **Forma de entrega:** site SPA com bundle estático React/Vite e serviços Firebase. Hospedar/publicar não está autorizado nesta entrega de planejamento.
 - **Instalação e atualização:** acesso por navegador, sem instalação de aplicativo ou PWA.
 - **Uso sem conexão:** não é suportado para login, IA e persistência; mostrar falha/conexão necessária e não simular gravação concluída.
@@ -180,7 +180,7 @@ Modelos solicitados: `gemini-3.5-flash-lite`, `gemini-3.8-flash` e `gemini-4-arg
 - **Desempenho:** sem meta numérica específica de Core Web Vitals ou latência da IA nesta versão; informar espera e falhas visivelmente.
 - **Privacidade e acesso:** aprovação e propriedade verificadas em fronteira confiável; ocultar botões no navegador não constitui autorização. Sem segredos no frontend.
 - **Portabilidade:** aplicação web, com persistência remota para retomada; importação/exportação fora do escopo.
-- **Responsividade visual:** ajustar o espaço em janelas de computador mantendo tabuleiro à esquerda e painel à direita; interface mobile fora do escopo.
+- **Responsividade visual:** manter duas colunas no computador e empilhar tabuleiro e painel em larguras até 1000 px, com rolagem vertical e histórico limitado.
 - **Outras restrições:** sem prazo ou teto de gasto definido. Chamadas e repetições podem ser cobradas. Não criar credenciais, reutilizar segredos de outros projetos, ampliar permissões persistentes, comprar serviços ou publicar como parte desta tarefa.
 
 ## 12. Critérios de sucesso
@@ -212,7 +212,7 @@ Modelos solicitados: `gemini-3.5-flash-lite`, `gemini-3.8-flash` e `gemini-4-arg
 
 ## 14. Não escopo
 
-- Interface para celular, aplicativo nativo, PWA e partidas offline.
+- Aplicativo nativo, PWA e partidas Gemini offline; modo local segue a ampliação específica.
 - Multiplayer humano, desfazer movimentos e análise pós-jogo adicional.
 - Gestão de roles, revogação pelo painel, notificações por e-mail, reenvio após rejeição e compartilhamento de jogos.
 - Importação/exportação de partidas e upload de arquivos.
@@ -221,14 +221,14 @@ Modelos solicitados: `gemini-3.5-flash-lite`, `gemini-3.8-flash` e `gemini-4-arg
 
 ## 15. Decisões e motivos
 
-| Decisão      | Escolha                                      | Motivo                                           | Alternativa descartada                                  |
-| ------------ | -------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------- |
-| Acesso       | Google, solicitações e painel administrativo | Uso pessoal com controle do proprietário         | Concessão automática de acesso sem revisão              |
-| Plataforma   | Português no computador                      | Preferência aprovada                             | Mobile e outros idiomas fora da primeira versão         |
-| IA           | Firebase AI Logic e Gemini Developer API     | Integração solicitada                            | Outro provedor não foi solicitado                       |
-| Configuração | Modelo e raciocínio por chamada              | Permitir troca durante o jogo com histórico fiel | Alterar chamada em andamento compromete rastreabilidade |
-| Regras       | Validação independente do modelo             | IA pode propor jogadas ilegais                   | Confiar somente no texto gerado compromete a partida    |
-| Template     | Ampliar para autenticação e backend Firebase | Necessário para autorização e persistência reais | Limite original sem backend não atende ao produto       |
+| Decisão      | Escolha                                      | Motivo                                           | Alternativa descartada                                   |
+| ------------ | -------------------------------------------- | ------------------------------------------------ | -------------------------------------------------------- |
+| Acesso       | Google, solicitações e painel administrativo | Uso pessoal com controle do proprietário         | Concessão automática de acesso sem revisão               |
+| Plataforma   | Português no computador e celular            | Preferência aprovada                             | Aplicativos nativos, PWA e outros idiomas fora do escopo |
+| IA           | Firebase AI Logic e Gemini Developer API     | Integração solicitada                            | Outro provedor não foi solicitado                        |
+| Configuração | Modelo e raciocínio por chamada              | Permitir troca durante o jogo com histórico fiel | Alterar chamada em andamento compromete rastreabilidade  |
+| Regras       | Validação independente do modelo             | IA pode propor jogadas ilegais                   | Confiar somente no texto gerado compromete a partida     |
+| Template     | Ampliar para autenticação e backend Firebase | Necessário para autorização e persistência reais | Limite original sem backend não atende ao produto        |
 
 ## 16. Decisões em aberto
 
@@ -374,7 +374,7 @@ do tabuleiro não joga. Esc, perda de foco, aba oculta, cancelamento do ponteiro
 mudança da posição, orientação ou bloqueio interrompem o arraste.
 Promoção exige escolha no diálogo existente. Cliques e teclado continuam
 funcionais; os relógios não pausam. Cada soltura válida solicita um único lance
-pelo fluxo de persistência existente. Suporte mobile permanece fora do escopo.
+pelo fluxo de persistência existente. Suporte mobile segue a ampliação da ADR 0028.
 A integração abaixo acrescenta o uso do arraste para pré-movimentos.
 
 ## Pré-movimentos (ampliação de 2026-10-16)
@@ -391,3 +391,24 @@ fechamento. Não desfaz comandos já enviados. Promoção exige escolha antecipa
 A fila é temporária e não altera histórico, avaliação ou peças capturadas.
 Relógios seguem correndo. Sem variantes condicionais, edição individual,
 persistência da fila ou gestos diferentes do arraste existente.
+
+## Ampliação: suporte mobile
+
+Plano aprovado na conversa em 2026-10-16, substituindo a exclusão anterior de
+mobile. Inclui home, conta, bibliotecas, partida local/Gemini, personalização e
+administração no navegador; não inclui aplicativo nativo, PWA ou novos modos.
+
+- **RF-M01:** jogar e planejar pré-movimentos por toques em origem/destino,
+  com promoção explícita e cancelamento pela ação Limpar fila, sem teclado.
+- **RF-M02:** navegação, relógios, avaliação, confirmações, justificativas e
+  retomada permanecem disponíveis no layout compacto, sem alterar prazos ou segurança.
+- **CA-M01:** não há rolagem horizontal em 360, 390, 430 e 768 px, nem em
+  paisagem 844 × 390; tabuleiro quadrado com todas as casas e painel abaixo.
+- **CA-M02:** controles de toque têm alvo mínimo de 44 px; casas do tabuleiro
+  seguem a divisão da largura disponível em oito colunas. Campos usam texto de 16 px.
+- **CA-M03:** diálogos cabem na altura dinâmica; ações permanecem acessíveis
+  e o corpo rola sem perder modalidade e retorno de foco.
+- **CA-M04:** preservar testes e dimensões desktop de 1280 × 720, 1366 × 768
+  e 1440 × 900; não duplicar lances por gestos, retomada ou mudança de orientação.
+- **CA-M05:** validação em aparelho real de login Google/App Check, teclado
+  virtual e bloqueio/retomada permanece distinta da emulação automatizada.

@@ -54,6 +54,8 @@
   --radius-sm: 0.5rem;
   --radius-md: 0.75rem;
   --radius-lg: 1rem;
+  --touch-target: 44px;
+  --text-input-touch: 1rem;
   --border-width: 1px;
   --focus-ring-width: 2px;
   --transition-base: 160ms ease;

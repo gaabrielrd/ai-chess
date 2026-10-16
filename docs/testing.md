@@ -414,3 +414,24 @@ A integração com arraste cobre fila nas duas orientações, recaptura sobre pe
 própria, promoção antecipada e cancelamento do gesto quando a fila muda.
 O Chromium exercita arrastes sucessivos a partir da peça projetada e consumo por
 turno no Gemini, além de Esc durante arraste local limpando gesto e fila sem gravar.
+
+## Suporte mobile
+
+`e2e/mobile.spec.ts` ativa isMobile/hasTouch no Chromium e verifica 360 × 800,
+390 × 844, 430 × 932, 768 × 1024 e 844 × 390. Cobre ausência de overflow
+horizontal, board quadrado e avaliação alinhada, profundidade sem sobrepor
+relógio, criação/retomada local, confirmação cancelada, promoção, personalização,
+justificativa e fila Gemini com as duas orientações, biblioteca conectada e
+administração por toque. A fixture de acesso tem viewport igual ao produto e
+um cenário de biblioteca com serviço injetado. Nenhuma chamada real de IA.
+
+Um gesto CDP de touchStart/move/end verifica rolagem nativa iniciada no board
+sem arrastar peças. A redução simulada da visualViewport verifica posição e
+altura do Dialog; os testes de UI cobrem listeners, atualização e limpeza.
+Isso não representa teclado virtual real. ChessBoard.drag testa que ponteiros
+touch não iniciam arraste e que a seleção continua produzindo uma única intenção.
+
+A suíte desktop e suas imagens continuam obrigatórias. Emulação não comprova
+login Google/App Check, descarte de abas, bloqueio de tela ou teclado virtual
+em aparelhos. Validar manualmente Android/Chrome e iPhone/Safari antes de
+certificar esses ambientes, registrando navegador, versão e resultado real.

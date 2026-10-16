@@ -154,3 +154,38 @@
     display: none;
   }
 }
+
+@media (max-width: 700px) {
+  .page {
+    margin-block: var(--space-3);
+  }
+  .listHeader {
+    display: none;
+  }
+  .game {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+    padding: var(--space-3);
+  }
+  .identity strong,
+  .metadata {
+    overflow-wrap: anywhere;
+  }
+  .row {
+    align-items: flex-start;
+  }
+  .row > button {
+    margin-top: var(--space-3);
+    flex-shrink: 0;
+  }
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 1000px) {
+  .help summary {
+    min-height: var(--touch-target);
+    padding-block: var(--space-3);
+  }
+}

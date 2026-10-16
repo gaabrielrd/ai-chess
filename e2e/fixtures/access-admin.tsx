@@ -8,6 +8,7 @@ import {
   type AccessRequest,
 } from '../../src/features/access';
 import { AccessRequestPanel } from '../../src/features/access/components/AccessRequestPanel';
+import { FirebasePage } from '../../src/features/access/components/FirebasePage';
 import { AdminPage } from '../../src/features/admin/components/AdminPage';
 import type {
   AccessState,
@@ -20,6 +21,7 @@ import { Button } from '../../src/shared/ui';
 import '../../src/styles/global.css';
 
 // Explicit service injection in a separate test entry; no production switches.
+const library = new URLSearchParams(location.search).get('scenario') === 'library';
 const initial: AccessRequest = {
   uid: 'alice',
   email: 'alice@example.com',
@@ -56,14 +58,31 @@ const admin: AdminRequestsService = {
 const access: FirebaseAccess = {
   subscribe: (next) => {
     session = next;
-    next({ phase: 'denied', profile, isAdmin: true });
+    next(
+      library
+        ? { phase: 'approved', member: profile, profile, isAdmin: true }
+        : { phase: 'denied', profile, isAdmin: true },
+    );
     return () => {
       session = () => {};
     };
   },
   login: () => Promise.reject(new Error('Login não utilizado nesta fixture.')),
   logout: () => Promise.resolve(),
-  watchGames: () => () => {},
+  watchGames: (_member, next) => {
+    next([
+      {
+        id: 'mobile-remote',
+        lastMoveAt: initial.createdAt,
+        status: 'active',
+        model: 'gemini-3.5-flash-lite',
+        thinking: 'default',
+        human: 'b',
+        movesCount: 12,
+      },
+    ]);
+    return () => {};
+  },
 };
 export function Fixture() {
   const [view, setView] = useState('request');
@@ -79,7 +98,9 @@ export function Fixture() {
             <AdminNavigation />
           </nav>
           <main>
-            {view === 'request' ? (
+            {library ? (
+              <FirebasePage />
+            ) : view === 'request' ? (
               <AccessRequestPanel uid="alice" email={initial.email} service={requests} />
             ) : (
               <AdminPage service={admin} />

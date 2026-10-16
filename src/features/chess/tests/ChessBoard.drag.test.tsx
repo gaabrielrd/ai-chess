@@ -40,6 +40,27 @@ function setup(position: Position = { moves: [] }, human: 'w' | 'b' = 'w', disab
 }
 
 describe('arraste de peças', () => {
+  it('toque permite rolagem sem iniciar arraste e mantém seleção por toque', () => {
+    const { onMove } = setup();
+    for (const [type, y] of [
+      ['pointerdown', 650],
+      ['pointermove', 450],
+      ['pointerup', 450],
+    ] as const) {
+      const event = new MouseEvent(type, { bubbles: true, clientX: 450, clientY: y });
+      Object.defineProperties(event, {
+        pointerId: { value: 2 },
+        isPrimary: { value: true },
+        pointerType: { value: 'touch' },
+      });
+      fireEvent(type === 'pointerdown' ? square('e2') : board(), event);
+    }
+    expect(board()).toHaveAttribute('data-dragging', 'false');
+    expect(onMove).not.toHaveBeenCalled();
+    fireEvent.click(square('e2'));
+    fireEvent.click(square('e4'));
+    expect(onMove).toHaveBeenCalledExactlyOnceWith({ from: 'e2', to: 'e4' });
+  });
   it('destaca destinos e solicita um único lance sem clique prévio', () => {
     const { onMove } = setup();
     start();

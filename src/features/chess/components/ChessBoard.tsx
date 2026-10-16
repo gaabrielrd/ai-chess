@@ -146,9 +146,9 @@ export function ChessBoard({ position, human, disabled, onMove, premoves }: Prop
   return (
     <div className={styles.frame}>
       <p id="board-help" className={styles.instructions}>
-        Arraste a peça ou selecione origem e destino. Use as setas para navegar, Enter para
-        selecionar e Esc para cancelar. Durante a vez do adversário, selecione pré-movimentos; Esc
-        limpa toda a fila.
+        Toque ou clique na origem e no destino; com mouse, também é possível arrastar a peça. Use as
+        setas para navegar, Enter para selecionar e Esc para cancelar. Durante a vez do adversário,
+        selecione pré-movimentos; Esc limpa toda a fila.
       </p>
       <div
         className={styles.board}

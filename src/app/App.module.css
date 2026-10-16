@@ -78,3 +78,38 @@
 .skip:focus {
   top: var(--space-2);
 }
+
+@media (max-width: 1000px) {
+  .header {
+    height: auto;
+    min-height: 48px;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+  }
+  .brand {
+    min-height: var(--touch-target);
+  }
+  .separator {
+    display: none;
+  }
+  .nav {
+    order: 1;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+  }
+  .nav a {
+    min-height: var(--touch-target);
+  }
+  .workspace {
+    padding: var(--space-3);
+    min-width: 0;
+  }
+}
+@media (max-width: 480px) {
+  .brand {
+    font-size: var(--text-md);
+    gap: var(--space-1);
+  }
+}

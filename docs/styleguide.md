@@ -40,7 +40,7 @@ As faixas dos jogadores ficam acima e abaixo. Nos dois modos, o painel contém
 navegação, histórico em colunas e ações de empate, desistência e exclusão. O histórico é uma
 região rolável por teclado, com último lance destacado e visível automaticamente.
 Em janelas com altura inferior a 620 px, a página admite rolagem para preservar
-um tabuleiro legível. A interface continua voltada ao computador.
+um tabuleiro legível. Em telas até 1000 px aplica-se a composição mobile descrita abaixo.
 
 Nas partidas locais e conectadas, a barra de avaliação fica à esquerda do tabuleiro, com a
 mesma altura das casas. Usa os tokens das peças para as faixas clara e escura,
@@ -234,3 +234,23 @@ retorno de foco. Promoção antecipada usa o Dialog existente, com escolha expl�
 O arraste de pré-movimentos mantém limiar, captura do ponteiro, origem oculta e
 peça flutuante existentes. Destinos são identificados como pré-movimentos, sem
 promessa de legalidade. Esc durante o arraste cancela o gesto e toda a fila.
+
+## Mobile e tablets
+
+Suporte a partir de 360 px. Até 1000 px, header com altura automática e navegação
+na linha seguinte; workspace com margens de 12 px. Partida em coluna única,
+tabuleiro dimensionado pela largura do contêiner e avaliação da mesma altura.
+Faixas dos jogadores podem quebrar linha para preservar nomes, capturas, status
+e relógios. Painel abaixo do board; histórico com no máximo 240 px e rolagem
+própria. Paisagem admite rolagem vertical sem encolher o board pela altura.
+
+Botões, links de navegação, controles de modelo e lances com justificativa usam
+alvo mínimo de 44 px via `--touch-target`. Inputs e Select usam 16 px via
+`--text-input-touch`. Casas preservam oito colunas e não recebem mínimo de 44 px.
+Não bloquear zoom nem rolagem de toque. O arraste fica reservado a mouse/caneta;
+toque seleciona origem/destino, inclusive para pré-movimentos.
+
+Bibliotecas viram linhas empilhadas até 700 px; administração quebra ações e
+identificação. Personalização empilha opções e prévia, com duas colunas nas
+quatro opções de board. Diálogos usam max-height dinâmica ajustada à visualViewport, corpo rolável e
+ações fora dessa rolagem. O posicionamento acompanha a área visível do teclado. Contratos desktop e tokens de cores são preservados.

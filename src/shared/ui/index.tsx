@@ -184,7 +184,18 @@ export function Dialog({
     if (!open) return;
     const previousFocus = document.activeElement as HTMLElement | null;
     dialog.showModal();
+    const viewport = window.visualViewport;
+    const fitViewport = () => {
+      if (!viewport) return;
+      dialog.style.setProperty('--dialog-viewport-height', `${viewport.height}px`);
+      dialog.style.setProperty('--dialog-viewport-top', `${viewport.offsetTop}px`);
+    };
+    fitViewport();
+    viewport?.addEventListener('resize', fitViewport);
+    viewport?.addEventListener('scroll', fitViewport);
     return () => {
+      viewport?.removeEventListener('resize', fitViewport);
+      viewport?.removeEventListener('scroll', fitViewport);
       dialog.close();
       previousFocus?.focus();
     };

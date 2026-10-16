@@ -153,7 +153,7 @@ Escopo aprovado em 2026-10-16: [PRD do AI Chess](prd.md). Esta seção descreve 
 
 ### Limite e interfaces
 
-SPA React + TypeScript + Vite, em português, para navegador de computador. A composição apresenta entrada com Google, lista privada de partidas, criação e tela de jogo com tabuleiro à esquerda e painel à direita. Chromium é o alvo inicial dos testes E2E. Mobile, PWA, multiplayer humano e uso offline não integram a primeira versão.
+SPA React + TypeScript + Vite, em português, para navegador de computador e celular. A composição apresenta entrada com Google, lista privada de partidas, criação e tela de jogo com tabuleiro à esquerda e painel à direita. Chromium é o alvo inicial dos testes E2E. O suporte mobile amplia a primeira versão conforme ADR 0028; PWA e multiplayer humano continuam fora do escopo.
 
 A ampliação aprovada inclui autenticação real, persistência remota e autorização no Firebase. As fronteiras de features, interfaces públicas, configuração centralizada, kit visual e verificações de qualidade do template continuam válidas. A demonstração `notes` não é removida nesta entrega documental.
 
@@ -207,7 +207,7 @@ Antes de disponibilizar o seletor, verificar os identificadores e níveis de rac
 
 O frontend continua gerando bundle estático Vite para acesso pelo navegador, conectado aos serviços Firebase. Não se escolheu outro framework, SSR, container ou hospedagem específica. A publicação depende de tarefa e autorização próprias; este planejamento não faz deploy nem altera permissões persistentes.
 
-O tabuleiro oferece cliques e teclado, destinos legais, promoção acessível e foco visível. As partidas Gemini e local apresentam turno e processamento na faixa superior do tabuleiro e salvamento na inferior, com GameActivity e GameSaveState compartilhados. Esses componentes apenas apresentam os estados dos hooks; não criam chamadas nem modificam a persistência. A sidebar dos dois modos contém navegação, histórico e ações; o modo local mantém motor, dificuldade fixa e isolamento do navegador. As operações locais retornam sucesso ou falha ao componente para que os modais aguardem a persistência antes de fechar e a exclusão pelo painel retorne à biblioteca apenas após sucesso. GameAiSettings abre modal pelo nome do modelo e preserva a configuração da chamada em curso. Justificativas curtas ficam no popover do lance da IA com seus metadados históricos; não representam acesso ao raciocínio interno do modelo. Ofertas de empate usam modal e continuam pendentes ao fechar uma oferta recebida. Os estados de carregamento, vazio, erro, sucesso e acesso negado estão definidos no PRD. O layout se ajusta a janelas de computador preservando as duas colunas; não há suporte mobile contratado.
+O tabuleiro oferece cliques e teclado, destinos legais, promoção acessível e foco visível. As partidas Gemini e local apresentam turno e processamento na faixa superior do tabuleiro e salvamento na inferior, com GameActivity e GameSaveState compartilhados. Esses componentes apenas apresentam os estados dos hooks; não criam chamadas nem modificam a persistência. A sidebar dos dois modos contém navegação, histórico e ações; o modo local mantém motor, dificuldade fixa e isolamento do navegador. As operações locais retornam sucesso ou falha ao componente para que os modais aguardem a persistência antes de fechar e a exclusão pelo painel retorne à biblioteca apenas após sucesso. GameAiSettings abre modal pelo nome do modelo e preserva a configuração da chamada em curso. Justificativas curtas ficam no popover do lance da IA com seus metadados históricos; não representam acesso ao raciocínio interno do modelo. Ofertas de empate usam modal e continuam pendentes ao fechar uma oferta recebida. Os estados de carregamento, vazio, erro, sucesso e acesso negado estão definidos no PRD. O layout preserva as duas colunas em computador e empilha tabuleiro/painel até 1000 px, conforme ADR 0028.
 
 Sem conexão, não confirmar gravações nem simular respostas da IA. Manter a última posição confirmada e permitir recuperação após reconexão. Não há meta numérica específica de latência, prazo ou teto financeiro. As tentativas automáticas podem gerar cobrança; um limite de gastos implementado pelo aplicativo está fora do escopo.
 
@@ -626,3 +626,18 @@ na vez humana consulta legalMoves; no planejamento consulta a geometria da peça
 projetada e envia para enqueue. A chave do gesto inclui a fila, cancelando arraste
 antigo ao limpar intenções ou mudar a projeção. A peça flutuante usa a mesma
 projeção do tabuleiro, permitindo arrastar novamente da casa futura.
+
+### Navegador móvel
+
+A [ADR 0028](decisions/0028-suporte-mobile.md) amplia o produto para larguras a
+partir de 360 px. CSS Modules adaptam composição até 1000 px sem duplicar páginas,
+hooks ou persistência. O header mantém marca e conta e quebra a navegação para
+a linha seguinte. A área do tabuleiro é um contêiner CSS; sua largura define
+`--board-size` com unidades cqw, compartilhada pelo board e avaliação. O painel
+fica abaixo, com histórico limitado a 240 px e rolagem própria.
+
+usePieceDrag ignora ponteiros touch antes de capturar; cliques sintetizados pelo
+navegador seguem o mesmo caminho de seleção, legalidade, promoção e pré-movimentos.
+Mouse e caneta mantêm arraste. Diálogos locais usam altura dinâmica e corpo rolável
+no layout compacto, acompanhando resize/scroll de visualViewport enquanto abertos. Controles e campos recebem tokens de toque; o tabuleiro conserva
+suas oito colunas. Não há dependência nova, mudança de contrato remoto ou formato salvo.

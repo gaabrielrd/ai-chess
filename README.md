@@ -1,6 +1,6 @@
 # AI Chess
 
-Aplicação pessoal de xadrez em português para navegador de computador, construída
+Aplicação pessoal de xadrez em português para navegador de computador e celular, construída
 com React, TypeScript e Vite. Interface escura, tabuleiro em destaque e controles
 compactos. O modo local funciona sem login ou conexão com modelos.
 
@@ -21,7 +21,7 @@ O [PRD](docs/prd.md) descreve o produto e os limites aprovados.
 ## Quando NÃO usar
 
 - Multiplayer, desfazer movimentos ou análise pós-jogo.
-- Aplicativo móvel ou operação em serviços de alta criticidade.
+- Aplicativo nativo ou operação em serviços de alta criticidade.
 - Uso de combinações de modelo/raciocínio sem evidência de validação no backend.
 
 ## Pré-requisitos
@@ -74,7 +74,7 @@ capturas e avaliação continuam na posição real. Um item é executado por tur
 somente se for legal; previsão inválida cancela a fila. Esc ou **Limpar fila**
 cancelam intenções ainda não enviadas. A fila não sobrevive à saída ou recarga.
 
-Na sua vez, arraste uma peça própria até uma casa legal, selecione origem e destino
+No celular, toque na origem e no destino; arraste por toque fica desativado para preservar a rolagem. Na sua vez, com mouse, arraste uma peça própria até uma casa legal, selecione origem e destino
 com cliques ou use setas, Enter e Esc. Soltar fora do tabuleiro ou em destino
 inválido cancela o arraste; Esc também cancela a fila. Promoção exige
 escolha explícita; desistência e exclusão exigem confirmação. Jogos ficam somente
@@ -103,7 +103,7 @@ npm run test:e2e
 ```
 
 Na primeira execução, instale o navegador compatível com `npx playwright install chromium`.
-O E2E cobre a partida em 1280 × 720, 1366 × 768 e 1440 × 900, além da
+O E2E cobre toque e layout móvel em 360, 390, 430, 768 e 844 px, além da partida em 1280 × 720, 1366 × 768 e 1440 × 900, e a
 avaliação nos modos local/Gemini em servidor Vite de desenvolvimento. Detalhes em
 [testes](docs/testing.md).
 
@@ -250,7 +250,7 @@ O [guia local](docs/ai-local.md) descreve os destinos seletivos para futuras atu
 
 ## Limitações conhecidas
 
-- O produto é voltado ao computador; sem interface mobile ou tema claro.
+- A interface se adapta a celulares a partir de 360 px, tablets e computador; sem aplicativo nativo, PWA ou tema claro.
 - O modo local depende de Web Locks para evitar gravações concorrentes e não
   sincroniza seus dados com outros dispositivos.
 - A rota `/firebase` lê aprovação em `members/<e-mail em minúsculas>` e jogos por
@@ -265,3 +265,7 @@ O [guia local](docs/ai-local.md) descreve os destinos seletivos para futuras atu
   Publicar as duas funções atualizadas é necessário para usar o novo catálogo.
 - Em janelas com altura inferior a 620 px, a partida permite rolagem para manter
   o tabuleiro legível. Em partidas longas, o histórico tem rolagem própria.
+
+O suporte mobile é verificado por emulação Chromium com toque. Login Google,
+App Check e comportamento ao bloquear a tela precisam de validação em aparelhos
+Android/Chrome e iPhone/Safari reais antes de declarar compatibilidade certificada.

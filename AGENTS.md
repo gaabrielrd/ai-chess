@@ -43,6 +43,8 @@
 - Preserve contraste AA, foco visível, teclado e preferência por movimento reduzido.
 - Use `Dialog` local para promoção e confirmações; preserve modalidade, Esc e retorno de foco.
 - Priorize o tabuleiro nas janelas de computador e mantenha rolagem do histórico dentro do painel.
+- Preserve o layout a partir de 360 px e valide toque, rolagem e diálogos em `e2e/mobile.spec.ts`, sem regredir as três resoluções desktop (ADR 0028).
+- Use toques em origem/destino e reserve arraste para mouse/caneta; preserve zoom e rolagem nativos.
 - Mantenha `/styleguide` como referência do sistema local e `check:styleguide` estrito no validate.
 - Não reintroduza o kit Vitru, TheMix ou Archivo; a ADR 0016 substitui a identidade anterior.
 - Preserve temas independentes de site/tabuleiro e preview de toda opção; declare paletas completas em tokens.css e use a mesma renderização de peças no jogo e nas prévias (ADR 0024).

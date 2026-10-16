@@ -56,7 +56,15 @@ export function usePieceDrag(
 
   function start(event: PointerEvent<HTMLElement>, from: Square, allowed: boolean) {
     suppressClick.current = false;
-    if (!allowed || disabled || event.button !== 0 || !event.isPrimary) return;
+    // Touch uses native taps and scrolling; only mouse/pen capture a drag.
+    if (
+      event.pointerType === 'touch' ||
+      !allowed ||
+      disabled ||
+      event.button !== 0 ||
+      !event.isPrimary
+    )
+      return;
     const board = event.currentTarget;
     const capture = board.querySelector<HTMLElement>(`[data-square="${from}"]`)!;
     gesture.current = {

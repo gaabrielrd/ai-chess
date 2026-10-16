@@ -285,3 +285,53 @@
   min-height: 0;
   overflow-y: auto;
 }
+
+@media (max-width: 1000px) {
+  .button,
+  .input {
+    min-height: var(--touch-target);
+  }
+  .button {
+    min-width: var(--touch-target);
+  }
+  .input {
+    font-size: var(--text-input-touch);
+  }
+  .button {
+    white-space: normal;
+  }
+  .pageHeader {
+    flex-wrap: wrap;
+  }
+  .dialog,
+  .dialogWide {
+    width: min(940px, calc(100vw - 24px));
+    max-height: calc(var(--dialog-viewport-height, 100dvh) - 24px);
+    inset-block: var(--dialog-viewport-top, 0px) auto;
+    margin: var(--space-3) auto;
+  }
+  .dialog:not(.dialogWide) {
+    width: min(440px, calc(100vw - 24px));
+  }
+  .dialog[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  .dialogHeader,
+  .dialogFooter {
+    flex-shrink: 0;
+  }
+  .dialogBody {
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .dialogHeader h2 {
+    overflow-wrap: anywhere;
+  }
+  .dialogFooter {
+    flex-wrap: wrap;
+  }
+  .select option {
+    min-height: var(--touch-target);
+  }
+}

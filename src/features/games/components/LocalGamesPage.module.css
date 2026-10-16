@@ -203,3 +203,58 @@
     --board-size: min(440px, calc(100vw - 472px));
   }
 }
+
+@media (max-width: 1000px) {
+  .layout,
+  .withEvaluation {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+    width: 100%;
+  }
+  .boardArea {
+    container-type: inline-size;
+    width: 100%;
+    max-width: 668px;
+    justify-self: center;
+  }
+  .boardWithEvaluation {
+    --board-size: calc(100cqw - 68px);
+    padding-bottom: var(--space-4);
+  }
+  .withEvaluation .player,
+  .player {
+    margin-left: 0;
+    height: auto;
+    min-height: 32px;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-2);
+  }
+  .opponent {
+    white-space: normal;
+    min-width: 0;
+  }
+  .panel {
+    height: auto;
+    min-width: 0;
+    width: 100%;
+    max-width: 668px;
+    justify-self: center;
+  }
+  .historySection {
+    flex: none;
+  }
+  .historyScroll {
+    flex: none;
+    max-height: 240px;
+  }
+  .panelHeader {
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .panelHeader a {
+    min-height: var(--touch-target);
+  }
+  .controls > button {
+    white-space: normal;
+  }
+}

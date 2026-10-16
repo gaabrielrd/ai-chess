@@ -80,3 +80,18 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+@media (max-width: 1000px) {
+  .activity {
+    flex-basis: 100%;
+    order: 1;
+    justify-content: flex-start;
+  }
+  .state > span {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .save {
+    white-space: normal;
+  }
+}
