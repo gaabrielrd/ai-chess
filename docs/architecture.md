@@ -372,7 +372,7 @@ persistência ainda rejeita revisão antiga. A política de empate permanece igu
 A [barra de avaliação](tasks/barra-avaliacao.md) reutiliza searchPosition do motor,
 com até dois meios-lances e o mesmo orçamento cooperativo. analyzePosition retorna
 pontuação em peões na perspectiva das brancas, mate ou empate. EvaluationBar
-cancela buscas por AbortSignal e reinicia o estado por posição/resultado; nenhuma
+cancela buscas por AbortSignal e mantém o último valor durante a atualização; nenhuma
 avaliação é persistida ou usada para mover peças. Resultado encerrado prevalece
 sobre a estimativa. A barra é um meter acessível, orientado conforme a cor humana,
 com carregamento, erro e anúncio textual. Escala visual satura em ±10 peões sem
@@ -426,3 +426,14 @@ access. Ativa o SDK por rota Gemini ou login explícito. A navegação local ini
 continua sem Firebase; depois da ativação, a sessão permanece no header entre rotas.
 As bibliotecas local/Gemini usam linhas compactas e criação em modal. Teste de IA
 não aparece na biblioteca; o endpoint de probe permanece disponível.
+
+### Continuidade visual da avaliação
+
+A barra permanece montada entre jogadas, mantendo a última avaliação e opacidade
+até chegar o resultado novo. A transição de altura existente anima a mudança;
+movimento reduzido continua sem animação. aria-busy e texto acessível distinguem
+valor anterior em atualização. Falhas conservam a última estimativa com indicação
+de indisponibilidade. A chave lógica usa somente FEN inicial e lances, evitando
+reanálise por revisões/mensagens/configuração. AbortSignal segue impedindo respostas
+antigas de sobrescrever o valor ou o resultado encerrado.
+Plano: [barra sem piscada](tasks/barra-avaliacao-sem-piscada.md).

@@ -25,9 +25,6 @@
   bottom: auto;
   top: 0;
 }
-.bar[aria-busy='true'] {
-  opacity: 0.5;
-}
 .score {
   text-align: center;
   line-height: var(--leading-tight);

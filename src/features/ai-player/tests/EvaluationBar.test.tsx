@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EvaluationBar } from '../components/EvaluationBar';
 import { analyzePosition, type PositionEvaluation } from '../services/localEngine';
@@ -32,7 +32,7 @@ describe('barra de avaliação', () => {
       expect(meter).toHaveStyle({ '--white-share': `${50 + pawns * 5}%` });
     },
   );
-  it('mostra carregamento sem apresentar uma avaliação antiga', () => {
+  it('mostra carregamento na primeira análise', () => {
     vi.mocked(analyzePosition).mockReturnValue(new Promise(() => {}));
     render(<EvaluationBar position={initial} human="w" outcome={null} />);
     expect(screen.getByText('Analisando posição')).toBeInTheDocument();
@@ -110,4 +110,99 @@ describe('barra de avaliação', () => {
     expect(screen.queryByText('+9.0')).not.toBeInTheDocument();
     view.unmount();
   });
+});
+
+it('preserva elemento, valor e proporção durante a análise e atualiza sem remontar', async () => {
+  let resolveNext!: (evaluation: PositionEvaluation) => void;
+  vi.mocked(analyzePosition)
+    .mockResolvedValueOnce({ kind: 'score', pawns: 3 })
+    .mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveNext = resolve;
+        }),
+    );
+  const view = render(<EvaluationBar position={initial} human="w" outcome={null} />);
+  expect(await screen.findByText('+3.0')).toBeInTheDocument();
+  const meter = screen.getByRole('meter');
+  const fill = meter.firstElementChild;
+  view.rerender(
+    <EvaluationBar position={{ moves: [{ from: 'e2', to: 'e4' }] }} human="w" outcome={null} />,
+  );
+  expect(screen.getByRole('meter')).toBe(meter);
+  expect(meter.firstElementChild).toBe(fill);
+  expect(meter).toHaveStyle({ '--white-share': '65%' });
+  expect(meter).toHaveAttribute('aria-valuenow', '3');
+  expect(meter).toHaveAttribute('aria-busy', 'true');
+  expect(meter.getAttribute('aria-valuetext')).toContain('valor da posição anterior');
+  expect(screen.getByText('+3.0')).toBeInTheDocument();
+  expect(screen.queryByText('…')).not.toBeInTheDocument();
+  await act(async () => {
+    resolveNext({ kind: 'score', pawns: -2 });
+    await Promise.resolve();
+  });
+  expect(screen.getByRole('meter')).toBe(meter);
+  expect(meter.firstElementChild).toBe(fill);
+  expect(meter).toHaveAttribute('aria-valuenow', '-2');
+  expect(meter).toHaveAttribute('aria-busy', 'false');
+  expect(meter).toHaveStyle({ '--white-share': '40%' });
+});
+
+it('não reinicia análise quando apenas metadados mudam', async () => {
+  vi.mocked(analyzePosition).mockResolvedValue({ kind: 'score', pawns: 1 });
+  const position = {
+    moves: [{ from: 'e2' as const, to: 'e4' as const, source: 'human', at: 'antes' }],
+  };
+  const view = render(<EvaluationBar position={position} human="w" outcome={null} />);
+  expect(await screen.findByText('+1.0')).toBeInTheDocument();
+  const samePosition = { ...position, moves: [{ ...position.moves[0]!, at: 'depois' }] };
+  view.rerender(<EvaluationBar position={samePosition} human="w" outcome={null} />);
+  expect(analyzePosition).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole('meter')).toHaveAttribute('aria-busy', 'false');
+});
+
+it('preserva o último valor se a análise seguinte falhar', async () => {
+  vi.mocked(analyzePosition)
+    .mockResolvedValueOnce({ kind: 'score', pawns: 3 })
+    .mockRejectedValueOnce(new Error('falha'));
+  const view = render(<EvaluationBar position={initial} human="w" outcome={null} />);
+  expect(await screen.findByText('+3.0')).toBeInTheDocument();
+  view.rerender(
+    <EvaluationBar position={{ moves: [{ from: 'e2', to: 'e4' }] }} human="w" outcome={null} />,
+  );
+  await waitFor(() =>
+    expect(screen.getByRole('meter').getAttribute('aria-valuetext')).toContain(
+      'exibindo última avaliação',
+    ),
+  );
+  expect(screen.getByText('+3.0')).toBeInTheDocument();
+  expect(screen.getByRole('meter')).toHaveStyle({ '--white-share': '65%' });
+});
+
+it('prioriza encerramento e descarta resultado pendente no mesmo elemento', async () => {
+  let resolve!: (evaluation: PositionEvaluation) => void;
+  vi.mocked(analyzePosition).mockImplementation(
+    () =>
+      new Promise((done) => {
+        resolve = done;
+      }),
+  );
+  const view = render(<EvaluationBar position={initial} human="w" outcome={null} />);
+  const meter = screen.getByRole('meter');
+  const signal = vi.mocked(analyzePosition).mock.calls[0]![1]!;
+  view.rerender(
+    <EvaluationBar
+      position={initial}
+      human="w"
+      outcome={{ winner: null, reason: 'Empate acordado' }}
+    />,
+  );
+  expect(signal.aborted).toBe(true);
+  expect(screen.getByRole('meter')).toBe(meter);
+  await act(async () => {
+    resolve({ kind: 'score', pawns: 9 });
+    await Promise.resolve();
+  });
+  expect(meter).toHaveAttribute('aria-valuetext', 'Empate: Empate acordado');
+  expect(meter).toHaveAttribute('aria-valuenow', '0');
 });

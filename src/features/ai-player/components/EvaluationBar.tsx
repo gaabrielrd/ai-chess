@@ -10,37 +10,40 @@ interface Props {
   opponentLabel?: 'computador' | 'IA';
 }
 
-export function EvaluationBar(props: Props) {
-  // Remount on position/result changes so an old score is never shown as current.
-  return (
-    <CurrentEvaluation
-      key={JSON.stringify([props.position.initialFen, props.position.moves, props.outcome])}
-      {...props}
-    />
-  );
-}
-function CurrentEvaluation({ position, human, outcome, opponentLabel = 'computador' }: Props) {
-  const [evaluation, setEvaluation] = useState<PositionEvaluation | null>(null);
-  const [error, setError] = useState(false);
+export function EvaluationBar({ position, human, outcome, opponentLabel = 'computador' }: Props) {
+  const positionKey = JSON.stringify({
+    initialFen: position.initialFen,
+    moves: position.moves.map(({ from, to, promotion }) => ({ from, to, promotion })),
+  });
+  const finished = outcome !== null;
+  const [analysis, setAnalysis] = useState<{
+    key: string;
+    evaluation: PositionEvaluation | null;
+    error: boolean;
+  }>({ key: '', evaluation: null, error: false });
   useEffect(() => {
-    if (outcome) return;
+    if (finished) return;
     const controller = new AbortController();
-    void analyzePosition(position, controller.signal)
-      .then((result) => {
-        if (!controller.signal.aborted) setEvaluation(result);
+    const snapshot = JSON.parse(positionKey) as Position;
+    void analyzePosition(snapshot, controller.signal)
+      .then((evaluation) => {
+        if (!controller.signal.aborted) setAnalysis({ key: positionKey, evaluation, error: false });
       })
       .catch(() => {
-        if (!controller.signal.aborted) setError(true);
+        if (!controller.signal.aborted) {
+          setAnalysis((previous) => ({ ...previous, key: positionKey, error: true }));
+        }
       });
     return () => controller.abort();
-  }, [position, outcome]);
-
+  }, [positionKey, finished]);
+  const evaluation = analysis.evaluation;
+  const error = analysis.key === positionKey && analysis.error;
   const player = (color: Color) =>
     `${color === 'w' ? 'Brancas' : 'Pretas'} (${color === human ? 'você' : opponentLabel})`;
   let score = 0;
   let label = error ? 'Avaliação indisponível' : 'Analisando posição';
   let short = error ? '—' : '…';
-  const loading = !outcome && !evaluation && !error;
+  const loading = !finished && analysis.key !== positionKey;
   if (outcome) {
     score = outcome.winner === null ? 0 : outcome.winner === 'w' ? 10 : -10;
     label =
@@ -64,6 +67,10 @@ function CurrentEvaluation({ position, human, outcome, opponentLabel = 'computad
         ? 'Posição equilibrada'
         : `${player(evaluation.pawns > 0 ? 'w' : 'b')} em vantagem`;
     label += `; avaliação ${short} peões na perspectiva das brancas`;
+  }
+  if (!outcome && evaluation) {
+    if (loading) label += '; atualizando avaliação, valor da posição anterior';
+    else if (error) label = 'Avaliação indisponível; exibindo última avaliação: ' + label;
   }
   const whiteShare = 50 + score * 5;
   return (
