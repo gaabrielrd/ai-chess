@@ -1,5 +1,5 @@
 import { type Chess, type Move, type PieceSymbol } from 'chess.js';
-import { replay, type Position, type Ply, type Color } from '@/features/chess';
+import { replay, type Position, type Ply, type Color } from '@/features/chess/worker';
 
 export const LOCAL_DIFFICULTIES = [
   { value: 'easy', label: 'Fácil' },

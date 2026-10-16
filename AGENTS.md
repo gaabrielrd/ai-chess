@@ -25,6 +25,7 @@
 - Organize as capacidades do produto em `src/features`.
 - Não importe arquivos internos de outra feature.
 - Use as exportações públicas das features (index.ts).
+- Em código de worker, consuma o xadrez pela entrada pública pura `@/features/chess/worker` (worker/index.ts), sem UI, CSS ou inicialização de navegador; preserve essa exceção específica no verificador (ADR 0026).
 - Mantenha APIs externas e armazenamento do navegador atrás de serviços.
 - Mantenha `shared` neutro em relação ao domínio.
 - Não adicione abstrações sem necessidade demonstrada.

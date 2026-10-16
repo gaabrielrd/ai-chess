@@ -94,7 +94,8 @@ npm run test:e2e
 ```
 
 Na primeira execução, instale o navegador compatível com `npx playwright install chromium`.
-O E2E cobre a partida em 1280 × 720, 1366 × 768 e 1440 × 900. Detalhes em
+O E2E cobre a partida em 1280 × 720, 1366 × 768 e 1440 × 900, além da
+avaliação nos modos local/Gemini em servidor Vite de desenvolvimento. Detalhes em
 [testes](docs/testing.md).
 
 ## Verificação automática

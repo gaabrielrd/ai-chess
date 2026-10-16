@@ -95,3 +95,25 @@ test('ignora comentários, strings e arquivos de teste', () => {
     (root) => assert.deepEqual(checkArchitecture(root), []),
   );
 });
+
+test('aceita somente a entrada pública pura do xadrez para workers', () => {
+  withProject(
+    {
+      'features/ai-player/services/engine.ts': "import { replay } from '@/features/chess/worker';",
+      'features/ai-player/services/relative.ts':
+        "import { replay } from '../../chess/worker/index';",
+      'features/chess/worker/index.ts': "export { replay } from '../model/position';",
+    },
+    (root) => assert.deepEqual(checkArchitecture(root), []),
+  );
+  for (const target of ['chess/worker/private', 'chess/model/position', 'notes/worker']) {
+    withProject(
+      { 'features/ai-player/services/engine.ts': `import { replay } from '@/features/${target}';` },
+      (root) => assert.match(checkArchitecture(root).join('\n'), /interface pública/),
+    );
+  }
+  withProject(
+    { 'shared/lib/worker.ts': "import { replay } from '@/features/chess/worker';" },
+    (root) => assert.match(checkArchitecture(root).join('\n'), /shared/),
+  );
+});

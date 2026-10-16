@@ -10,7 +10,7 @@ Testamos o **comportamento observável** da aplicação: o que o usuário vê e 
 - **Componente**: renderização e interação de componentes, com Vitest + React Testing Library.
 - **Contrato local**: setup transacional, regras arquiteturais, links da documentação e artefato de build.
 - **E2E**: fluxo crítico no Chromium contra o bundle de produção, com
-  Playwright.
+  Playwright, e regressão de workers no servidor Vite de desenvolvimento.
 - **Identidade visual**: contrato de estilo (valores computados dos tokens) e
   regressão visual da página `/styleguide`.
 
@@ -341,3 +341,21 @@ acima de dois sem gravar movimentos, suspensão/retomada, continuidade do elemen
 encerramento e reinício no modo Gemini. A simulação de visibilitychange é explícita
 porque abas automatizadas não garantem a mesma política de ocultação do navegador.
 A suíte anterior mantém continuidade, redução de movimento e geometria.
+
+## Workers no servidor de desenvolvimento
+
+`npm run test:e2e` inicia dois servidores em portas locais efêmeras: build/preview
+para o projeto chromium e Vite real para chromium-dev. Somente
+`e2e/worker-development.spec.ts` executa em chromium-dev; os demais testes e as
+referências visuais continuam no projeto de produção. Ambos usam a configuração
+e2e sem ler arquivos .env locais, sem autenticação ou chamadas de IA reais.
+
+Os dois casos de desenvolvimento exercitam o worker real no modo local e na
+fixture Gemini: primeira avaliação, profundidade acima de dois, nova posição,
+ausência de erros e de recursos UI/CSS/@vite/client no worker. A regressão original
+era document is not defined em @vite/client, causada pelo import do index visual
+de chess. O build de produção não demonstrava funcionamento em desenvolvimento.
+
+`check-architecture.test.mjs` aceita a entrada pública específica chess/worker e
+recusa seus internos, outras entradas worker não autorizadas e dependência de
+shared em domínio. A entrada reexporta o domínio existente, sem duplicar lógica.

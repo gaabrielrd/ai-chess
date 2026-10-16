@@ -38,7 +38,10 @@ function targetFromSpecifier(sourceFile, specifier, sourceRoot) {
 function isPublicFeatureImport(specifier, targetPath) {
   if (/^@\/features\/[^/]+$/.test(specifier)) return true;
   const target = normalized(targetPath);
-  return /\/features\/[^/]+(?:\/index)?$/.test(target);
+  return (
+    /\/features\/[^/]+(?:\/index)?$/.test(target) ||
+    /\/features\/chess\/worker(?:\/index)?$/.test(target)
+  );
 }
 
 function parseSourceFile(sourceFile, content) {

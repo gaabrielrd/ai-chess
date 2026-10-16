@@ -22,6 +22,12 @@ const port = process.env.PLAYWRIGHT_E2E_PORT
   : await availablePort();
 process.env.PLAYWRIGHT_E2E_PORT = String(port);
 const baseURL = `http://127.0.0.1:${port}`;
+let devPort = process.env.PLAYWRIGHT_DEV_E2E_PORT
+  ? Number(process.env.PLAYWRIGHT_DEV_E2E_PORT)
+  : await availablePort();
+while (devPort === port) devPort = await availablePort();
+process.env.PLAYWRIGHT_DEV_E2E_PORT = String(devPort);
+const devURL = `http://127.0.0.1:${devPort}`;
 
 export default defineConfig({
   testDir: './e2e',
@@ -47,13 +53,27 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
+      testIgnore: '**/worker-development.spec.ts',
       use: { ...devices['Desktop Chrome'] },
     },
+    {
+      name: 'chromium-dev',
+      testMatch: '**/worker-development.spec.ts',
+      use: { ...devices['Desktop Chrome'], baseURL: devURL },
+    },
   ],
-  webServer: {
-    command: `npx vite build --config vite.e2e.config.ts && npx vite preview --host 127.0.0.1 --port ${port}`,
-    url: baseURL,
-    reuseExistingServer: false,
-    timeout: 120_000,
-  },
+  webServer: [
+    {
+      command: `npx vite build --config vite.e2e.config.ts && npx vite preview --host 127.0.0.1 --port ${port}`,
+      url: baseURL,
+      reuseExistingServer: false,
+      timeout: 120_000,
+    },
+    {
+      command: `npx vite --config vite.e2e.config.ts --host 127.0.0.1 --port ${devPort} --strictPort`,
+      url: devURL,
+      reuseExistingServer: false,
+      timeout: 120_000,
+    },
+  ],
 });

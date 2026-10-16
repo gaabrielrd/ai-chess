@@ -64,7 +64,9 @@ features/minha-feature/
 12. Estados de tela explícitos: carregando, vazio, sucesso e erro.
 13. Toda mudança de comportamento considera os testes.
 14. Toda decisão relevante atualiza a documentação ou gera um ADR.
-15. Imports externos usam apenas o `index.ts` da feature; `npm run check:architecture` verifica essa fronteira.
+15. Imports externos usam apenas o `index.ts` da feature; a exceção específica
+    `chess/worker/index.ts` expõe regras/tipos puros para workers, sem UI/CSS.
+    `npm run check:architecture` verifica essas fronteiras.
 16. `fetch` e armazenamento do navegador só aparecem em `services/`,
     `adapters/` ou `repositories/`, dentro de uma feature ou de `shared`.
 17. `import.meta.env` só aparece em `shared/config/env.ts`.
@@ -569,3 +571,23 @@ posição e término reiniciam a operação; tema/configuração/metadados não 
 na chave. Resultado encerrado sempre prevalece. A análise não grava dados nem
 emite comandos, inclusive no modo Gemini. Sem suporte/falha de worker, a barra
 informa indisponibilidade e conserva a última estimativa, quando existente.
+
+### Entrada de domínio para workers
+
+A [ADR 0026](decisions/0026-entrada-publica-chess-worker.md) corrige a falha da
+avaliação no Vite de desenvolvimento: importar o index principal de chess também
+carregava UI/CSS e o cliente HMR, que usa document e não pode executar no worker.
+O build de produção removia essas dependências e ocultava o problema nos E2E.
+
+`chess/worker/index.ts` é uma segunda entrada pública específica e pura, que
+reexporta replay e os tipos consumidos pelo motor. localEngine usa essa entrada
+sem duplicar regras nem acessar arquivos internos. O index principal preserva
+sua API. O verificador autoriza somente essa exceção, inclusive o caminho relativo
+para seu index, e mantém a proibição de internos e dependências de shared em
+features. A entrada pura não deve importar UI, CSS ou setup do navegador.
+
+Playwright inclui o projeto chromium-dev com servidor Vite real, configuração
+e2e sem variáveis locais e fixtures de transporte injetado. Seus testes usam
+o worker real nos modos local/Gemini, verificam profundidade e troca de posição
+e recusam erros ou recursos de UI/CSS/HMR no worker. O projeto chromium continua
+usando build/preview e as referências visuais existentes.
