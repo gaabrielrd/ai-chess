@@ -75,7 +75,9 @@
 - Nunca faça commit de segredos.
 - Use App Check Enterprise; permita debug somente em DEV, modo ai-local e hostname loopback.
 - Mantenha tokens de debug no navegador e fora de código, variáveis VITE_ e logs versionados.
-- Use firebase-admin somente em ferramentas Node administrativas com ADC; nunca importe no frontend nem carregue credenciais via VITE_.
+- Use firebase-admin somente no backend Node e nas ferramentas administrativas com ADC; nunca importe no frontend nem carregue credenciais via VITE_.
+- Execute geração Gemini no backend, com App Check, identidade e aprovação verificadas; mantenha AI_CHESS_GEMINI_API_KEY somente no Secret Manager (ADR 0018).
+- Restrinja o deploy de IA a functions:ai-chess:aiChessProbe no projeto timekeeper-d9a0a; não publique funções alheias ao codebase.
 
 ## Armazenamento e APIs
 
@@ -100,6 +102,7 @@
 - Teste o resultado observável.
 - `npm run test` aplica limites de cobertura; não os reduza para fazer passar.
 - Execute também `npm run test:rules` ao alterar regras ou configuração Firebase; use somente o projeto fictício demo-ai-chess no emulador.
+- Mantenha functions como workspace Node 24 e test:backend no validate; npm ci na raiz deve instalar frontend e backend.
 
 ## Documentação
 

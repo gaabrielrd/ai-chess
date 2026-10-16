@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import styles from './FirebasePage.module.css';
+import { AiConnectionTest } from '@/features/ai-player';
 import { Alert, Button, Card, EmptyState, ErrorState, LoadingState, PageHeader } from '@/shared/ui';
 import {
   createFirebaseAccess,
@@ -83,6 +84,7 @@ function ConnectedPage({ service }: { service: FirebaseAccess }) {
       {access.phase === 'approved' && (
         <>
           <p>Conectado como {access.member.email}</p>
+          <AiConnectionTest key={access.member.uid} />
           <Card title="Seus jogos">
             {games === null && !error ? (
               <LoadingState label="Carregando seus jogos" />
@@ -107,8 +109,8 @@ function ConnectedPage({ service }: { service: FirebaseAccess }) {
         </>
       )}
       <Alert title="Integração em validação">
-        Criação e jogadas contra modelos serão habilitadas após confirmar modelos, raciocínio e
-        autorização das chamadas de IA.
+        O teste de conexão fica disponível após aprovação. Criação e retomada de partidas contra IA
+        serão habilitadas no próximo incremento.
       </Alert>
     </div>
   );

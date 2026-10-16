@@ -315,3 +315,18 @@ database ai-chess. Essa ferramenta administrativa não concede escrita ao app.
 No emulador local 127.0.0.1:8085, o destino passa ao projeto fictício demo-ai-chess;
 o comando recusa outros endereços de emulador. Não lê configuração Vite nem
 inicializa outros serviços Firebase.
+
+### Geração no backend (substitui a previsão de firebase/ai no cliente)
+
+Decisão aprovada na [ADR 0018](decisions/0018-geracao-gemini-no-backend.md).
+O workspace functions usa Node 24, firebase-functions, firebase-admin,
+@google/genai e chess.js. npm ci da raiz instala os dois pacotes; test:backend
+integra test/validate. O frontend chama aiChessProbe por firebase/functions,
+carregado sob demanda no serviço ai-player. Nenhum SDK administrativo ou secret
+entra no navegador. O modo local não inicializa Firebase.
+
+A função testa apenas uma abertura legal com o modelo padrão. App Check,
+identidade Google ativa/verificada e aprovação atual em ai-chess são exigidos
+antes da geração e revalidados antes da resposta. JSON e xadrez são validados no
+servidor e a abertura é conferida novamente no cliente. Sem gravação de jogos,
+retry automático ou opções de raciocínio ainda não testadas.

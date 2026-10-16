@@ -232,6 +232,10 @@ Modelos solicitados: `gemini-3.5-flash-lite`, `gemini-3.8-flash` e `gemini-4-arg
 
 ## 16. Decisões em aberto
 
+Atualização aprovada em 2026-10-16: geração passa ao backend com callable Functions
+e Gemini Developer API, substituindo firebase/ai no navegador. Login, App Check e
+Firestore continuam no Firebase. Veja a [ADR 0018](decisions/0018-geracao-gemini-no-backend.md).
+
 Nenhuma. As verificações técnicas de disponibilidade dos modelos, suporte dos níveis de raciocínio e autorização das chamadas permanecem critérios de viabilidade da implementação; não equivalem a suporte confirmado ou configuração do projeto já realizada.
 
 ## 17. Ampliação aprovada — modo local de testes

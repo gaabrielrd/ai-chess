@@ -8,7 +8,7 @@ export default mergeConfig(
       environment: 'jsdom',
       globals: true,
       setupFiles: './src/test/setup.ts',
-      exclude: [...configDefaults.exclude, 'scripts/**/*.test.mjs', 'e2e/**'],
+      exclude: [...configDefaults.exclude, 'scripts/**/*.test.mjs', 'functions/**', 'e2e/**'],
       css: true,
       typecheck: {
         tsconfig: './tsconfig.app.json',

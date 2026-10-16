@@ -65,6 +65,7 @@ describe('entrada Firebase', () => {
   it('lista jogos próprios, vazio e limpa os dados ao perder aprovação', () => {
     open();
     act(() => update(approved));
+    expect(screen.getByRole('button', { name: 'Testar modelo' })).toBeInTheDocument();
     expect(screen.getByText('Carregando seus jogos')).toBeInTheDocument();
     act(() => games([]));
     expect(screen.getByText('Nenhum jogo conectado')).toBeInTheDocument();
@@ -77,6 +78,7 @@ describe('entrada Firebase', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(2);
     act(() => update({ phase: 'denied' }));
     expect(screen.queryAllByRole('listitem')).toHaveLength(0);
+    expect(screen.queryByRole('button', { name: 'Testar modelo' })).not.toBeInTheDocument();
   });
   it('trata erros de sessão, consulta e popup sem mascarar aprovação', async () => {
     const user = userEvent.setup();

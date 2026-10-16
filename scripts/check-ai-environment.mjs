@@ -30,17 +30,14 @@ async function main() {
     issues.push('Execute com npm 10.6.0, conforme packageManager.');
   }
   try {
-    const sdk = await import('firebase/ai');
-    if (
-      ![sdk.getAI, sdk.getGenerativeModel, sdk.GoogleAIBackend].every(
-        (value) => typeof value === 'function',
-      )
-    )
-      issues.push('Firebase SDK sem as exportações esperadas de AI Logic.');
+    const sdk = await import('firebase/functions');
+    if (![sdk.getFunctions, sdk.httpsCallable].every((value) => typeof value === 'function'))
+      issues.push('Firebase SDK sem as exportações esperadas de Functions.');
+    await import('../functions/src/index.mjs');
   } catch {
     issues.push('Instale as dependências com npm ci.');
   }
-  console.log('Firebase AI Logic · diagnóstico local (sem chamadas de IA ou alterações remotas)');
+  console.log('AI Chess · diagnóstico local (sem chamadas de IA ou alterações remotas)');
   console.log('Provider: Gemini Developer API · database: ai-chess');
   if (issues.length) {
     for (const issue of issues) console.log(`PENDENTE: ${issue}`);
@@ -50,7 +47,7 @@ async function main() {
   }
   console.log('Configuração local preenchida; inicie npm run dev:ai e abra /firebase.');
   console.log(
-    'Ainda validar no console: APIs, App Check/debug token, login e autorização de membros.',
+    'Ainda validar: publicação de aiChessProbe, secret, App Check, login e aprovação de membros.',
   );
   console.log('Este diagnóstico não comprova acesso remoto nem geração de respostas.');
 }

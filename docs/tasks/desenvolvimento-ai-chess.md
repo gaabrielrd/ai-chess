@@ -16,9 +16,9 @@ Preservar React, TypeScript, Vite e styleguide. Separar regras de xadrez, armaze
 - [x] Implementar modo local: lista, criação, persistência versionada, retomada, exclusão, desistência e empates; oponente sorteia entre movimentos legais.
 - [x] Testar modo local, concorrência, falhas de armazenamento e jornada no Chromium.
 - [ ] Confirmar modelos, raciocínio e autorização de chamadas no Firebase AI Logic antes da integração real.
-- [ ] Integrar login Google, aprovação administrada no console e revogação.
+- [x] Integrar login Google, aprovação administrada no console e revogação.
 - [ ] Integrar persistência privada Firebase (proposta: Firestore), regras, índices e operações concorrentes.
-- [ ] Integrar firebase/ai com resposta estruturada, explicação curta e validação independente.
+- [ ] Integrar geração no backend com resposta estruturada, explicação curta e validação independente (ADR 0018 substitui firebase/ai no cliente).
 - [ ] Implementar três tentativas por ciclo, troca de configuração para próxima chamada e recuperação sem duplicações.
 - [ ] Completar testes com emuladores e validação real autorizada, documentação e evidências.
 
@@ -64,3 +64,12 @@ configuração pública local, App Check Enterprise com debug restrito, comando
 validação real de autenticação, membros e modelos permanecem pendentes. A porta
 5173 estava ocupada e seu servidor foi preservado. Nenhum serviço remoto foi
 alterado ou publicado.
+
+### Atualização — teste de IA no backend
+
+O usuário comprovou login, aprovação e leitura vazia por captura da tela,
+confirmou Blaze e autorizou geração no backend. Callable aiChessProbe e botão de
+teste preparados: App Check, conta Google ativa/verificada, aprovação antes/depois,
+uma abertura legal com modelo padrão e sem gravação. Testes locais usam dependências
+injetadas; secret, publicação e confirmação real do modelo continuam pendentes.
+Veja a [ADR 0018](../decisions/0018-geracao-gemini-no-backend.md).

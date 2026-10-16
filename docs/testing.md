@@ -149,3 +149,16 @@ real no emulador, comprova criação de membro, aprovação, repetição idempot
 preservação dos demais campos. `scripts/seed.test.mjs`, incluído em `test:setup`,
 cobre argumentos, normalização, rejeição de e-mails inválidos, ajuda sem conexão,
 recusa de emulador externo e falhas sem exposição de credenciais.
+
+## Backend de IA
+
+`npm run test:backend` executa os testes Node de functions/tests e integra o
+validate. Cobre autorização, revogação durante a geração, corpo fixo, legalidade,
+JSON inválido e falhas sem retry/fallback. Dependências de Auth, aprovação e
+geração são injetadas; esses testes não consultam o projeto real nem comprovam
+validação criptográfica dos tokens pela plataforma.
+
+Os testes de ai-player cobrem o botão sem chamada no boot, carregamento, sucesso,
+erro recuperável e validação da resposta. Os de access verificam que o teste
+desaparece na revogação. O teste real depende de secret e publicação da função;
+o fluxo está em [ambiente local](ai-local.md).

@@ -1,13 +1,15 @@
-# Preparar Firebase AI Logic localmente
+# Preparar a integração de IA localmente
 
 Objetivo desta etapa: configurar localhost, App Check e acesso ao projeto para
 validar a integração. Não habilita partidas contra modelos. O modo `/local`
 continua isolado, sem Firebase nem fallback de IA.
 
-## 1. Habilitar AI Logic no projeto correto
+## 1. Projeto e histórico da configuração AI Logic
 
 Abra o [console do projeto](https://console.firebase.google.com/project/timekeeper-d9a0a/overview).
-Em **AI Services → AI Logic**, conclua **Começar**, selecionando **Gemini Developer API**.
+A preparação inicial usou **AI Services → AI Logic → Gemini Developer API**.
+Após a ADR 0018, a geração usa o backend descrito na seção 7; não é necessário
+habilitar AI Logic para o teste atual.
 Use o app Web existente. O SDK já está instalado: `firebase` 13.0.0 inclui
 `firebase/ai`; não é necessário instalar outro pacote nem colocar uma chave
 Gemini no frontend. Não habilite Analytics ou outros serviços sem necessidade.
@@ -159,33 +161,57 @@ não imprimem detalhes de credenciais. Para produção, deixe
 opera exclusivamente no projeto fictício `demo-ai-chess`, database `ai-chess`,
 e identifica **EMULADOR** na confirmação. Outros endereços são recusados.
 
-## 7. Preparar o teste de geração
+## 7. Testar geração pelo backend
 
-A [lista oficial de modelos](https://firebase.google.com/docs/ai-logic/models)
-consultada em 2026-10-16 confirma `gemini-3.5-flash-lite`, `gemini-3.8-flash` e
-`gemini-4-argon`. Os dois primeiros não exigem Blaze com Gemini Developer API;
-Argon exige Blaze. Isso não confirma disponibilidade, cotas ou faturamento no
-projeto específico. Não trocamos modelos automaticamente.
+O usuário aprovou mover a geração ao servidor ([ADR 0018](decisions/0018-geracao-gemini-no-backend.md)).
+Os passos anteriores de AI Logic são históricos; o jogo agora usa callable Functions
+com Gemini Developer API. Não é necessário alterar modos globais ou instalar hooks
+AI Logic no projeto compartilhado. O Blaze já foi confirmado pelo usuário.
 
-Antes da chamada real, precisa existir autorização de membros na fronteira
-confiável. App Check atesta o app; não avalia `members`. O
-[modo de usuários autenticados](https://firebase.google.com/docs/ai-logic/auth-mode)
-exige login, mas não restringe por membro aprovado. Mudanças nesse modo são do
-projeto inteiro, inclusive outros apps.
+1. Crie uma chave Gemini no projeto correto pelo [Google AI Studio](https://aistudio.google.com/api-keys),
+   seguindo o [guia oficial](https://ai.google.dev/gemini-api/docs/api-key).
+   Não copie a chave para a conversa, frontend ou arquivos do projeto.
+   Não reutilize chaves automaticamente gerenciadas pelo Firebase AI Logic.
+2. No terminal autenticado na Firebase CLI, cadastre o secret dedicado. A CLI
+   solicitará o valor de forma interativa:
 
-Os [hooks de AI Logic](https://firebase.google.com/docs/ai-logic/pre-and-post-request-scripts)
-podem bloquear requisições por dados de autenticação, mas são preview, exigem
-Functions/Blaze, têm alcance global no projeto e não interceptam streaming/Live.
-Assim, não basta instalar um hook para afirmar que todas as chamadas estão
-protegidas. O desenho precisa preservar os outros apps do projeto compartilhado.
-Nenhum hook, permissão, regra ou enforcement remoto foi modificado nesta etapa.
+```bash
+firebase functions:secrets:set AI_CHESS_GEMINI_API_KEY --project timekeeper-d9a0a
+```
 
-Com configuração e autorização verificadas, o próximo incremento será uma chamada
-controlada pelo adaptador `ai-player`, usando `getAI` com `GoogleAIBackend` e
-`getGenerativeModel`, seguida de validação independente da resposta de xadrez.
-Pensamento/raciocínio só será oferecido após confirmar as opções por modelo;
-o [guia oficial](https://firebase.google.com/docs/ai-logic/thinking) informa diferenças
-entre modelos. Esta preparação não oferece um seletor fictício nem chama IA no boot.
+3. Publique exclusivamente a função preparada, dentro do codebase ai-chess:
+
+```bash
+firebase deploy --only functions:ai-chess:aiChessProbe --project timekeeper-d9a0a
+```
+
+O diretório functions é o pacote de deploy, com runtime Node 24 e região
+us-central1. O primeiro deploy pode solicitar habilitação das APIs necessárias
+para Functions/Build/Secret Manager. Revise as solicitações no projeto compartilhado;
+este incremento não publicou recursos nem alterou IAM. A conta de execução precisa
+ler membros no Firestore ai-chess, consultar usuários em Authentication e acessar
+somente o secret associado à função. Não use deploy genérico de todas as funções.
+
+Se a autenticação da CLI local continuar falhando, use Cloud Shell, já autenticado,
+com os arquivos desta branch, Node 24/npm 10.6.0 e npm ci. Não envie .env.local,
+.env.ai-local.local, tokens ou node_modules ao Cloud Shell. Somente o console do
+Firestore não publica código de Functions. Consulte [secrets de Functions](https://firebase.google.com/docs/functions/config-env).
+
+4. Inicie npm run dev:ai, entre em /firebase e clique em **Testar modelo**.
+   O SDK envia a identidade e o App Check; a função valida a conta Google e o
+   documento members antes de chamar o modelo. O App Check é obrigatório nessa
+   função independentemente dos modos globais de AI Logic.
+5. O sucesso mostra **Conexão validada**, modelo, abertura e explicação curta em
+   português. O servidor verifica a jogada com chess.js. Não cria partida nem
+   grava movimentos. O teste usa somente gemini-3.5-flash-lite com raciocínio
+   padrão: sem seletor de opções ainda não testadas e sem exibir raciocínio interno.
+6. Falhas ficam explícitas. Cada clique faz uma tentativa; não há retry ou troca
+   automática de modelo. O secret ausente, modelo indisponível, quota ou IAM
+   precisam ser resolvidos antes de continuar. Não registre chaves ou prompts nos logs.
+
+Depois de confirmar esse teste real, o próximo incremento integra criação e
+persistência transacional das partidas, retomada e três tentativas por turno.
+As escritas de jogos no cliente continuam negadas nesta etapa.
 
 ## Diagnóstico de falhas
 

@@ -1,0 +1,11 @@
+.content {
+  display: grid;
+  gap: var(--space-3);
+}
+.content > button {
+  justify-self: start;
+}
+.content p {
+  margin: 0;
+  color: var(--ink-soft);
+}

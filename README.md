@@ -171,8 +171,11 @@ App Check e login. Use `npm run ai:check` para listar pendências e `npm run dev
 para abrir o ambiente `ai-local` em localhost:5174. O SDK já está instalado;
 a configuração de debug fica somente em `.env.ai-local.local`.
 
-O diagnóstico não faz chamadas de IA. A geração e as partidas conectadas continuam
-aguardando configuração real e autorização de membros no backend.
+O diagnóstico não faz chamadas de IA. Após configurar o secret e publicar a função
+aiChessProbe, o botão **Testar modelo** em /firebase valida uma abertura com
+Gemini 3.5 Flash-Lite. A geração ocorre no backend, conforme a
+[ADR 0018](docs/decisions/0018-geracao-gemini-no-backend.md). Partidas conectadas
+completas continuam no próximo incremento.
 
 ## Limitações conhecidas
 

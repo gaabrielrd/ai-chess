@@ -4,6 +4,9 @@
   "version": "0.0.0",
   "license": "UNLICENSED",
   "type": "module",
+  "workspaces": [
+    "functions"
+  ],
   "packageManager": "npm@10.6.0",
   "engines": {
     "node": ">=24.12.0 <25"
@@ -22,7 +25,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc -b",
-    "test": "npm run test:coverage && npm run test:setup",
+    "test": "npm run test:coverage && npm run test:setup && npm run test:backend",
+    "test:backend": "node --test functions/tests/*.test.mjs",
     "test:unit": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:setup": "node --test scripts/*.test.mjs",
