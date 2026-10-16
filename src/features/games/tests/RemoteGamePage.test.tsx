@@ -664,3 +664,28 @@ it('oferta recebida aguarda fechamento da configuração, sem empilhar modais', 
   await user.click(screen.getByRole('button', { name: 'Cancelar' }));
   expect(screen.getByRole('dialog', { name: 'A IA propôs empate' })).toBeInTheDocument();
 });
+
+it('atualiza capturas ao receber a posição e preserva a atribuição com humano de pretas', () => {
+  open(remoteFixture({ human: 'b', ai: { phase: 'error', attempts: 3 } }));
+  const chess = replay({ moves: [] }).chess;
+  const moves: RemotePly[] = ['e2e4', 'd7d5', 'e4d5', 'd8d5'].map((uci) => {
+    const move = chess.move(uci);
+    return {
+      from: move.from,
+      to: move.to,
+      san: move.san,
+      at: remoteFixture().createdAt,
+      source: move.color === 'b' ? 'human' : 'ai',
+    };
+  });
+  act(() =>
+    emit(
+      remoteFixture({ human: 'b', revision: 4, moves, ai: { phase: 'error', attempts: 3 } }),
+      true,
+    ),
+  );
+  const yours = screen.getByRole('list', { name: 'Peças capturadas por Você' });
+  const theirs = screen.getByRole('list', { name: 'Peças capturadas por Gemini' });
+  expect(yours.querySelector('li')).toHaveAttribute('aria-label', 'peão branco');
+  expect(theirs.querySelector('li')).toHaveAttribute('aria-label', 'peão preto');
+});

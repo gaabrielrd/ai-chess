@@ -31,6 +31,17 @@ let game = remoteFixture(
         ...(scenario === 'draw' ? { drawOffer: 'computer', computerOfferedAt: 2 } : {}),
       },
 );
+if (scenario === 'captures')
+  game = {
+    ...game,
+    revision: 4,
+    moves: [
+      { ...opening[0] },
+      { from: 'd7', to: 'd5', san: 'd5', source: 'ai', at },
+      { from: 'e4', to: 'd5', san: 'exd5', source: 'human', at },
+      { from: 'd8', to: 'd5', san: 'Qxd5', source: 'ai', at },
+    ],
+  };
 let emit: (() => void) | undefined;
 const service: RemoteGamesService = {
   read: () => Promise.resolve(game),

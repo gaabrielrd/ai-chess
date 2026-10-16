@@ -1,0 +1,25 @@
+.captured {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  height: 24px;
+}
+.captured:empty {
+  display: none;
+}
+.captured li {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 24px;
+}
+.captured li + li {
+  margin-left: -12px;
+}
+.captured svg {
+  width: 100%;
+  height: 100%;
+}

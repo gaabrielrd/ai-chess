@@ -14,7 +14,14 @@ import {
   UserRound,
 } from 'lucide-react';
 import { Button, Dialog, ErrorState, LoadingState, Select } from '@/shared/ui';
-import { ChessBoard, canClaimDraw, claimableMoves, replay, type Ply } from '@/features/chess';
+import {
+  CapturedPieces,
+  ChessBoard,
+  canClaimDraw,
+  claimableMoves,
+  replay,
+  type Ply,
+} from '@/features/chess';
 import { createRemoteGamesService, type RemoteGamesService } from '../services/remoteGames';
 import { useRemoteGame } from '../hooks/useRemoteGame';
 import styles from './RemoteGamePage.module.css';
@@ -54,8 +61,8 @@ export function RemoteGamePage({
         action={<Link to="/firebase">Voltar aos jogos</Link>}
       />
     );
-  const chess = replay(game).chess,
-    humanTurn = chess.turn() === game.human;
+  const { chess, captured } = replay(game);
+  const humanTurn = chess.turn() === game.human;
   const blocked = state.busy || !state.synced || !!state.error;
   const choices = !game.outcome && !game.drawOffer && humanTurn ? claimableMoves(game) : [];
   const processing =
@@ -121,6 +128,11 @@ export function RemoteGamePage({
                 })
               }
             />
+            <CapturedPieces
+              pieces={captured[game.human === 'w' ? 'b' : 'w']}
+              by={game.human === 'w' ? 'b' : 'w'}
+              player="Gemini"
+            />
             <GameActivity
               game={game}
               humanTurn={humanTurn}
@@ -154,6 +166,7 @@ export function RemoteGamePage({
               <UserRound className="icon" aria-hidden="true" />
             </span>
             <strong>Você</strong>
+            <CapturedPieces pieces={captured[game.human]} by={game.human} player="Você" />
             <GameSaveState synced={state.synced} busy={state.busy} failed={!!state.error} />
             <span className={styles.colorTag}>{game.human === 'w' ? 'Brancas' : 'Pretas'}</span>
           </div>

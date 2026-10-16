@@ -7,7 +7,14 @@ import {
   EvaluationBar,
   type LocalDifficulty,
 } from '@/features/ai-player';
-import { ChessBoard, canClaimDraw, claimableMoves, replay, type Ply } from '@/features/chess';
+import {
+  CapturedPieces,
+  ChessBoard,
+  canClaimDraw,
+  claimableMoves,
+  replay,
+  type Ply,
+} from '@/features/chess';
 import {
   newGame,
   moveGame,
@@ -48,7 +55,8 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
   const [confirmation, setConfirmation] = useState<'resign' | LocalGame | null>(null);
   const [intended, setIntended] = useState<Ply | null>(null);
   const game = state.active;
-  const humanTurn = game ? replay(game).chess.turn() === game.human : false;
+  const position = game ? replay(game) : null;
+  const humanTurn = game ? position!.chess.turn() === game.human : false;
   const choices = game && !game.outcome && !game.drawOffer && humanTurn ? claimableMoves(game) : [];
   const blocked = state.busy || !!state.error;
   const history = useRef<HTMLDivElement>(null);
@@ -224,6 +232,11 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
                   <Bot className="icon" aria-hidden="true" />
                 </span>
                 <strong>Computador</strong>
+                <CapturedPieces
+                  pieces={position!.captured[game.human === 'w' ? 'b' : 'w']}
+                  by={game.human === 'w' ? 'b' : 'w'}
+                  player="Computador"
+                />
                 <span>
                   Motor ·{' '}
                   {LOCAL_DIFFICULTIES.find((level) => level.value === game.difficulty)!.label}
@@ -247,6 +260,11 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
                   <UserRound className="icon" aria-hidden="true" />
                 </span>
                 <strong>Você</strong>
+                <CapturedPieces
+                  pieces={position!.captured[game.human]}
+                  by={game.human}
+                  player="Você"
+                />
                 <span>{humanTurn && !game.outcome ? 'Sua vez de jogar' : 'Modo local'}</span>
                 <span className={styles.colorTag}>{game.human === 'w' ? 'Brancas' : 'Pretas'}</span>
               </div>

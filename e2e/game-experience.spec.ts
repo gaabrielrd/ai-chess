@@ -112,3 +112,32 @@ for (const viewport of [
     await page.screenshot({ path: `/private/tmp/ai-chess-gemini-${viewport.width}.png` });
   });
 }
+
+test('capturas ficam ao lado dos nomes sem diminuir o tabuleiro', async ({ page }) => {
+  await page.goto('/e2e/fixtures/game.html?scenario=captures');
+  const yours = page.getByRole('list', { name: 'Peças capturadas por Você' });
+  const theirs = page.getByRole('list', { name: 'Peças capturadas por Gemini' });
+  await expect(yours.getByRole('listitem', { name: 'peão preto' })).toBeVisible();
+  await expect(theirs.getByRole('listitem', { name: 'peão branco' })).toBeVisible();
+  for (const viewport of [
+    { width: 1280, height: 720 },
+    { width: 1366, height: 768 },
+    { width: 1440, height: 900 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await expect(yours).toBeInViewport();
+    await expect(theirs).toBeInViewport();
+    const board = (await page.getByRole('group', { name: 'Tabuleiro de xadrez' }).boundingBox())!;
+    expect(board.width).toBe(viewport.height - 180);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(
+      viewport.height,
+    );
+  }
+  await page.screenshot({ path: '/private/tmp/ai-chess-captured-pieces.png' });
+  await page.reload();
+  await expect(
+    page
+      .getByRole('list', { name: 'Peças capturadas por Você' })
+      .getByRole('listitem', { name: 'peão preto' }),
+  ).toBeVisible();
+});

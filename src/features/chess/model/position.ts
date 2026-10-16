@@ -17,12 +17,14 @@ export interface Outcome {
 
 export function replay(position: Position) {
   const chess = new Chess(position.initialFen);
+  const captured: Record<Color, PieceSymbol[]> = { w: [], b: [] };
   const repetitions = new Map<string, number>([[chess.hash(), 1]]);
   for (const move of position.moves) {
-    chess.move(move);
+    const played = chess.move(move);
+    if (played.captured) captured[played.color].push(played.captured);
     repetitions.set(chess.hash(), (repetitions.get(chess.hash()) ?? 0) + 1);
   }
-  return { chess, repetitions: repetitions.get(chess.hash()) ?? 1 };
+  return { chess, captured, repetitions: repetitions.get(chess.hash()) ?? 1 };
 }
 
 export function legalMoves(position: Position) {

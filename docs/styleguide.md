@@ -115,3 +115,12 @@ header. `/admin` usa uma lista compacta com e-mail, data, situação e decisões
 filtro rotulado e paginação. Confirmações usam Dialog local com Esc, foco contido
 e retorno ao controle de origem; salvamento bloqueia repetição e fechamento.
 A tela limpa os pedidos ao perder a permissão e apresenta acesso negado.
+
+## Peças capturadas
+
+As faixas dos jogadores mostram as peças adversárias capturadas por cada um,
+ao lado do nome, tanto no modo local quanto Gemini. Usam os SVGs do tabuleiro,
+agrupados por tipo e sobrepostos em uma linha compacta, sem alterar sua altura
+ou o tamanho do tabuleiro. A lista vazia não ocupa espaço. Labels e título
+identificam as peças e sua cor. O histórico legal é a fonte das capturas,
+incluindo en passant e peças promovidas; não há campo adicional salvo.

@@ -8,3 +8,5 @@ export {
   claimableMoves,
 } from './model/position';
 export type { Ply, Position, Outcome, Color, Square, PieceSymbol } from './model/position';
+
+export { CapturedPieces } from './components/CapturedPieces';
