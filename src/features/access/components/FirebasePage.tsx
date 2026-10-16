@@ -17,6 +17,7 @@ import {
   LoadingState,
   PageHeader,
 } from '@/shared/ui';
+import { AccessRequestPanel } from './AccessRequestPanel';
 import { AccessProvider } from './AccessProvider';
 import { useAccessSession } from '../model/session';
 import type { FirebaseAccess, RemoteGameSummary } from '../services/firebaseAccess';
@@ -178,8 +179,15 @@ function GeminiContent() {
       <div className={styles.page}>
         <PageHeader title="Jogar com Gemini" />
         <Alert variant="danger" title="Acesso não autorizado">
-          Sua conta precisa ser aprovada pelo proprietário para acessar as partidas.
+          Sua conta precisa ser aprovada por um administrador para acessar as partidas.
         </Alert>
+        {access.canRequest && access.profile && (
+          <AccessRequestPanel
+            key={access.profile.uid}
+            uid={access.profile.uid}
+            email={access.profile.email}
+          />
+        )}
       </div>
     );
   if (access.phase === 'approved' && service)

@@ -79,6 +79,9 @@
 - Use firebase-admin somente no backend Node e nas ferramentas administrativas com ADC; nunca importe no frontend nem carregue credenciais via VITE_.
 - Execute geração Gemini no backend, com App Check, identidade e aprovação verificadas; mantenha AI_CHESS_GEMINI_API_KEY somente no Secret Manager (ADR 0018).
 - Restrinja o deploy de IA às funções aiChessProbe e aiChessGame do codebase ai-chess no projeto timekeeper-d9a0a; não publique funções alheias ao codebase.
+- Autorize administração por `role: "admin"` em `members/<e-mail em minúsculas>`, revalidada na transação; mantenha atribuição de roles fora do navegador (ADR 0022).
+- Grave solicitações e decisões somente pelo backend `aiChessAccess`; a role não dispensa aprovação para jogar nem permite acessar jogos alheios.
+- Restrinja publicação de acesso a `--only functions:ai-chess:aiChessAccess --project timekeeper-d9a0a`; preserve os destinos específicos de IA e Firestore.
 - Mantenha settings/ai-models administrativo e fechado ao catálogo conhecido; o navegador não grava evidências nem aprova modelos. Use seed:models somente após confirmação dos testes pelo proprietário.
 - Grave jogos remotos somente por comandos do backend com aprovação/propriedade/revisão verificadas na transação; execute geração fora do callback transacional e valide token/revisão antes de salvar (ADR 0019).
 

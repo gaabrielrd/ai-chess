@@ -25,16 +25,16 @@ O proprietário do projeto, jogando por interesse pessoal no computador.
 
 ### Usuários secundários
 
-Membros cujos e-mails o proprietário aprovar no console do Firebase. O proprietário administra essa lista pelo console, sem interface administrativa no aplicativo.
+Membros aprovados por administradores pelo painel `/admin`. Usuários com login Google e e-mail verificado podem solicitar acesso. A role administrativa é atribuída por meio confiável fora do aplicativo.
 
 ### Usuários não atendidos nesta versão
 
-Visitantes não aprovados, jogadores em celular e pessoas procurando partidas contra outros humanos.
+Visitantes não aprovados não podem jogar com IA; podem solicitar acesso. Jogadores em celular e pessoas procurando partidas contra outros humanos.
 
 ## 3. Jornada principal
 
 1. O usuário abre o site e escolhe entrar com Google.
-2. O aplicativo verifica a sessão e a aprovação. Quem não tem acesso vê “Acesso não autorizado” e a opção de sair.
+2. O aplicativo verifica a sessão e a aprovação. Quem não tem acesso vê “Acesso não autorizado”, pode solicitar acesso e acompanhar o pedido, além de sair.
 3. O membro vê apenas seus jogos, do último movimento mais recente ao mais antigo, ou uma lista vazia com ação para começar.
 4. Ao criar um jogo, escolhe brancas, pretas ou aleatório, um modelo e uma opção de raciocínio suportada. O padrão é `gemini-3.5-flash-lite` com raciocínio padrão do modelo.
 5. O tabuleiro aparece à esquerda e o painel de controle/status à direita. Se o usuário joga com pretas, a IA começa.
@@ -45,14 +45,14 @@ Visitantes não aprovados, jogadores em celular e pessoas procurando partidas co
 
 ## 4. Escopo da primeira versão
 
-| Capacidade           | Benefício para o usuário      | Limites                                         |
-| -------------------- | ----------------------------- | ----------------------------------------------- |
-| Login e aprovação    | Acesso privado                | Google; lista de e-mails pelo console           |
-| Lista e persistência | Retomar os próprios jogos     | Sem acesso a jogos de outros membros            |
-| Xadrez clássico      | Jogar uma partida válida      | Sem relógio ou desfazer movimentos              |
-| Agente configurável  | Escolher modelo e raciocínio  | Somente opções suportadas pela integração       |
-| Painel               | Acompanhar execução e jogadas | Explicação curta; sem raciocínio interno        |
-| Encerramento         | Registrar resultado           | Regras clássicas, desistência e empate acordado |
+| Capacidade           | Benefício para o usuário      | Limites                                            |
+| -------------------- | ----------------------------- | -------------------------------------------------- |
+| Login e aprovação    | Acesso privado                | Google; solicitações decididas por administradores |
+| Lista e persistência | Retomar os próprios jogos     | Sem acesso a jogos de outros membros               |
+| Xadrez clássico      | Jogar uma partida válida      | Sem relógio ou desfazer movimentos                 |
+| Agente configurável  | Escolher modelo e raciocínio  | Somente opções suportadas pela integração          |
+| Painel               | Acompanhar execução e jogadas | Explicação curta; sem raciocínio interno           |
+| Encerramento         | Registrar resultado           | Regras clássicas, desistência e empate acordado    |
 
 ## 5. Requisitos funcionais
 
@@ -133,15 +133,15 @@ Visitantes não aprovados, jogadores em celular e pessoas procurando partidas co
 
 ## 7. Dados e arquivos
 
-| Dado/arquivo          | Formato                                                                                        | Origem                         | Obrigatório        | Armazenamento e prazo                                           | Alteração/exclusão                                  | Sensível                               |
-| --------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------ | ------------------ | --------------------------------------------------------------- | --------------------------------------------------- | -------------------------------------- |
-| Identidade            | UID e e-mail verificado                                                                        | Google/Firebase Authentication | Sim                | Serviço de autenticação durante a existência da conta           | Gestão pelo proprietário no Firebase                | Dados pessoais; acesso restrito        |
-| Aprovação             | E-mail e condição de aprovado                                                                  | Proprietário pelo console      | Sim                | Firebase enquanto autorizada                                    | Proprietário adiciona/remove                        | Lista privada; sem escrita pelo membro |
-| Partida               | Registro estruturado com proprietário, cor, posição, turno, revisão, datas, estado e resultado | Aplicativo                     | Sim                | Firebase até exclusão pelo proprietário da partida              | Atualização autorizada e exclusão                   | Histórico privado                      |
-| Movimento             | Sequência, origem/destino, promoção, posição resultante e horário                              | Jogador ou IA validada         | Sim                | Associado à partida                                             | Acrescentado durante o jogo; removido com a partida | Privado                                |
-| Configuração          | Identificador do modelo e raciocínio suportado                                                 | Seleção do usuário             | Sim                | Partida e registro da chamada/jogada                            | Próximas chamadas usam seleção atual                | Sem segredos                           |
-| Explicação e execução | Texto curto, estados, tentativa e erro recuperável                                             | Aplicativo e IA                | Para jogadas da IA | Explicações e estado necessário à retomada associados à partida | Removidos com a partida                             | Sem cadeia interna de raciocínio       |
-| Proposta de empate    | Proponente e estado da resposta                                                                | Jogador ou IA                  | Quando existir     | Associada à partida                                             | Aceitar/recusar; removida com a partida             | Privada                                |
+| Dado/arquivo          | Formato                                                                                        | Origem                         | Obrigatório        | Armazenamento e prazo                                           | Alteração/exclusão                                              | Sensível                               |
+| --------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------ | ------------------ | --------------------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------- |
+| Identidade            | UID e e-mail verificado                                                                        | Google/Firebase Authentication | Sim                | Serviço de autenticação durante a existência da conta           | Gestão pelo proprietário no Firebase                            | Dados pessoais; acesso restrito        |
+| Aprovação             | E-mail e condição de aprovado                                                                  | Administradores pelo painel    | Sim                | Firebase enquanto autorizada                                    | Administradores aprovam; proprietário pode revogar externamente | Lista privada; sem escrita pelo membro |
+| Partida               | Registro estruturado com proprietário, cor, posição, turno, revisão, datas, estado e resultado | Aplicativo                     | Sim                | Firebase até exclusão pelo proprietário da partida              | Atualização autorizada e exclusão                               | Histórico privado                      |
+| Movimento             | Sequência, origem/destino, promoção, posição resultante e horário                              | Jogador ou IA validada         | Sim                | Associado à partida                                             | Acrescentado durante o jogo; removido com a partida             | Privado                                |
+| Configuração          | Identificador do modelo e raciocínio suportado                                                 | Seleção do usuário             | Sim                | Partida e registro da chamada/jogada                            | Próximas chamadas usam seleção atual                            | Sem segredos                           |
+| Explicação e execução | Texto curto, estados, tentativa e erro recuperável                                             | Aplicativo e IA                | Para jogadas da IA | Explicações e estado necessário à retomada associados à partida | Removidos com a partida                                         | Sem cadeia interna de raciocínio       |
+| Proposta de empate    | Proponente e estado da resposta                                                                | Jogador ou IA                  | Quando existir     | Associada à partida                                             | Aceitar/recusar; removida com a partida                         | Privada                                |
 
 Importação, exportação e upload de arquivos não fazem parte da primeira versão. A posição e o histórico enviados ao provedor devem conter somente os dados necessários ao jogo, sem lista de membros ou credenciais.
 
@@ -214,7 +214,7 @@ Modelos solicitados: `gemini-3.5-flash-lite`, `gemini-3.8-flash` e `gemini-4-arg
 
 - Interface para celular, aplicativo nativo, PWA e partidas offline.
 - Multiplayer humano, relógio, desfazer movimentos e análise pós-jogo adicional.
-- Painel administrativo, pedido de aprovação pelo site e compartilhamento de jogos.
+- Gestão de roles, revogação pelo painel, notificações por e-mail, reenvio após rejeição e compartilhamento de jogos.
 - Importação/exportação de partidas e upload de arquivos.
 - Exposição de raciocínio interno dos modelos ou substituição automática de modelo indisponível.
 - Controle financeiro dentro do aplicativo, compras, criação de credenciais e publicação nesta etapa.
@@ -223,7 +223,7 @@ Modelos solicitados: `gemini-3.5-flash-lite`, `gemini-3.8-flash` e `gemini-4-arg
 
 | Decisão      | Escolha                                      | Motivo                                           | Alternativa descartada                                  |
 | ------------ | -------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------- |
-| Acesso       | Google e membros aprovados no console        | Uso pessoal com controle do proprietário         | Cadastro aberto e administração no site ampliam escopo  |
+| Acesso       | Google, solicitações e painel administrativo | Uso pessoal com controle do proprietário         | Concessão automática de acesso sem revisão              |
 | Plataforma   | Português no computador                      | Preferência aprovada                             | Mobile e outros idiomas fora da primeira versão         |
 | IA           | Firebase AI Logic e Gemini Developer API     | Integração solicitada                            | Outro provedor não foi solicitado                       |
 | Configuração | Modelo e raciocínio por chamada              | Permitir troca durante o jogo com histórico fiel | Alterar chamada em andamento compromete rastreabilidade |
@@ -275,3 +275,28 @@ nas partidas conectadas com IA. A estimativa continua sendo calculada pelo motor
 local sobre a posição exibida, sem chamadas adicionais ao modelo ou mudanças de
 autorização/persistência. Identifica o adversário como IA e acompanha atualizações
 e encerramento da partida. Plano: [barra nas partidas IA](tasks/barra-avaliacao-ia.md).
+
+## Solicitações de acesso e administração
+
+Ampliação solicitada em 2026-10-16, conforme o
+[plano de acesso](tasks/solicitacoes-acesso-painel-admin.md) e a
+[ADR 0022](decisions/0022-solicitacoes-acesso-admin.md).
+
+- Usuário Google com e-mail verificado pode enviar explicitamente uma solicitação
+  e consultar somente o próprio pedido. Um pedido por e-mail, vinculado ao UID,
+  transita de pendente para aprovado ou rejeitado, sem reenvio após decisão.
+- Administradores são identificados por `role: "admin"` no próprio documento de
+  membro. O painel lista por situação, com pendentes por padrão e 20 registros
+  por página, e exige confirmação para decidir.
+- Aprovação atualiza pedido e permissão na mesma transação, preservando demais
+  campos; a interface do usuário acompanha a decisão sem novo login. Rejeição
+  não revoga um membro aprovado por outro caminho: esse caso gera conflito.
+- As decisões registram data do servidor e UID do responsável. Decisões repetidas
+  são idempotentes; decisões opostas geram conflito. O cliente não grava roles,
+  aprovação ou solicitações diretamente.
+- Role administrativa libera o painel, mas não dispensa aprovação para jogar nem
+  permite acesso a jogos alheios. Remover a role bloqueia novas operações e limpa
+  a interface administrativa; dados já visualizados não podem ser recuperados.
+- Aceite: testar solicitações duplicadas, decisão concorrente, acesso direto,
+  preservação de campos, paginação, rejeição sem reenvio, atualização de aprovação,
+  revogação de role, falhas de rede e operação por teclado.

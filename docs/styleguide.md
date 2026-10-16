@@ -107,3 +107,11 @@ suporte usam seletor nativo funcional. Não há biblioteca adicional. Referênci
 Jogar com Gemini mostra login ou Meus jogos. A biblioteca usa modelo, cor e lances;
 o painel de testes foi removido. A criação consulta o catálogo validado do backend.
 O styleguide inclui um Select dentro do diálogo para testar sobreposição e teclado.
+
+## Administração
+
+Contas com role admin confirmada pelo servidor recebem o link Administração no
+header. `/admin` usa uma lista compacta com e-mail, data, situação e decisões,
+filtro rotulado e paginação. Confirmações usam Dialog local com Esc, foco contido
+e retorno ao controle de origem; salvamento bloqueia repetição e fechamento.
+A tela limpa os pedidos ao perder a permissão e apresenta acesso negado.

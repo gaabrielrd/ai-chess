@@ -1,5 +1,5 @@
 import { CircleDot, Grid2X2, Sparkles } from 'lucide-react';
-import { AccessProvider, HeaderAccount } from '@/features/access';
+import { AccessProvider, HeaderAccount, AdminNavigation } from '@/features/access';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import styles from './App.module.css';
 
@@ -9,7 +9,12 @@ export function App() {
   const location = useLocation();
   return (
     <AccessProvider
-      enabled={location.pathname === '/firebase' || location.pathname.startsWith('/firebase/')}
+      enabled={
+        location.pathname === '/admin' ||
+        location.pathname.startsWith('/admin/') ||
+        location.pathname === '/firebase' ||
+        location.pathname.startsWith('/firebase/')
+      }
     >
       <div className={styles.app}>
         <a className={styles.skip} href="#workspace">
@@ -35,6 +40,7 @@ export function App() {
               <Sparkles className="icon icon-sm" aria-hidden="true" />
               Jogar com Gemini
             </NavLink>
+            <AdminNavigation />
           </nav>
           <HeaderAccount />
         </header>

@@ -128,7 +128,8 @@ O E2E cobre a partida em 1280 × 720, 1366 × 768 e 1440 × 900. Detalhes em
 src/
 ├── app/             # layout, rotas, erros e referência visual
 ├── features/
-│   ├── access/      # sessão Google, perfil e biblioteca Gemini
+│   ├── access/      # sessão Google, solicitações e biblioteca Gemini
+│   ├── admin/       # revisão de solicitações de acesso
 │   ├── ai-player/   # motor local e integração de IA
 │   ├── chess/       # regras, tabuleiro e peças SVG
 │   ├── games/       # partidas e persistência local
@@ -208,6 +209,15 @@ ficam acima do tabuleiro, com salvamento separado na faixa inferior. A geração
 compartilhado estão na [ADR 0021](docs/decisions/0021-sessao-e-catalogo-compartilhado.md).
 As funções aiChessProbe e aiChessGame devem estar publicadas conforme o guia local.
 
+Contas ainda não aprovadas podem usar **Solicitar acesso** em `/firebase` e
+acompanhar a decisão. Contas com `role: "admin"` no documento
+`members/<e-mail em minúsculas>` veem **Administração** e revisam pedidos em
+`/admin`, com filtro e paginação. A role não dispensa `approved: true` para jogar.
+Pedidos rejeitados não permitem reenvio. O primeiro administrador deve ser
+configurado externamente por um administrador confiável do projeto.
+Essa capacidade exige publicar `aiChessAccess`, regras e índice conforme
+[guia local](docs/ai-local.md); nenhuma publicação foi realizada nesta implementação.
+
 ## Limitações conhecidas
 
 - O produto é voltado ao computador; sem interface mobile ou tema claro.
@@ -215,7 +225,7 @@ As funções aiChessProbe e aiChessGame devem estar publicadas conforme o guia l
   sincroniza seus dados com outros dispositivos.
 - A rota `/firebase` lê aprovação em `members/<e-mail em minúsculas>` e jogos por
   `ownerUid`, ordenados por `lastMoveAt`. Escritas de jogos passam pelo backend;
-  o navegador não escreve diretamente nem aprova membros.
+  o navegador não escreve diretamente; decisões administrativas passam pelo backend.
 - Regras de leitura e índice composto estão versionados; `npm run test:rules`
   verifica as permissões no emulador. Publicação remota, índice pronto e
   autorização das chamadas de IA ainda precisam de validação no projeto real.

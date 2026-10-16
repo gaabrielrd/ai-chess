@@ -7,6 +7,11 @@ import { FirebasePage } from '../components/FirebasePage';
 import { AccessProvider } from '../components/AccessProvider';
 import { HeaderAccount } from '../components/HeaderAccount';
 import type { AccessState, FirebaseAccess, RemoteGameSummary } from '../services/firebaseAccess';
+const requests = vi.hoisted(() => ({ submit: vi.fn(), watch: vi.fn() }));
+vi.mock('../services/accessRequests', async (original) => ({
+  ...(await original<typeof import('../services/accessRequests')>()),
+  createAccessRequestsService: () => requests,
+}));
 const remote = vi.hoisted(() => ({ command: vi.fn(), read: vi.fn(), watch: vi.fn() }));
 vi.mock('../services/firebaseAccess', async (original) => ({
   ...(await original<typeof import('../services/firebaseAccess')>()),
@@ -202,4 +207,25 @@ describe('Jogar com Gemini', () => {
     });
     expect(remote.command).toHaveBeenCalledOnce();
   });
+});
+
+it('oferece solicitação a conta verificada e abre biblioteca ao aprovar sem novo login', async () => {
+  requests.watch.mockImplementation((_uid: string, _email: string, next: (entry: null) => void) => {
+    next(null);
+    return vi.fn();
+  });
+  requests.submit.mockResolvedValue({
+    uid: profile.uid,
+    email: profile.email,
+    status: 'pending',
+    createdAt: '2026-10-16T00:00:00.000Z',
+  });
+  open();
+  act(() => update({ phase: 'denied', profile, canRequest: true }));
+  await userEvent.setup().click(screen.getByRole('button', { name: 'Solicitar acesso' }));
+  expect(await screen.findByText('Solicitação pendente')).toBeInTheDocument();
+  act(() => update(approved));
+  expect(screen.getByRole('heading', { name: 'Meus jogos' })).toBeInTheDocument();
+  expect(service.login).not.toHaveBeenCalled();
+  expect(screen.queryByText('Solicitação pendente')).not.toBeInTheDocument();
 });

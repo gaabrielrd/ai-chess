@@ -111,22 +111,22 @@ solicitar acesso, consultar o próprio pedido, listar pedidos e decidir.
 
 ## Tarefas sequenciais
 
-1. [ ] Atualizar PRD e arquitetura para incluir solicitação de acesso e painel,
+1. [x] Atualizar PRD e arquitetura para incluir solicitação de acesso e painel,
        substituindo as restrições anteriores sobre essas capacidades.
-2. [ ] Documentar o contrato de dados, transições e autorização administrativa
+2. [x] Documentar o contrato de dados, transições e autorização administrativa
        em ADR. Atualizar o `AGENTS.md` para permitir explicitamente o destino
        da nova função, preservando as restrições dos demais serviços.
-3. [ ] Implementar o serviço de backend e as transações, com testes de identidade,
+3. [x] Implementar o serviço de backend e as transações, com testes de identidade,
        autorização, idempotência e concorrência.
-4. [ ] Ajustar regras e, se necessário, índices somente da database `ai-chess`.
+4. [x] Ajustar regras e, se necessário, índices somente da database `ai-chess`.
        Manter as escritas do cliente negadas e testar acesso direto.
-5. [ ] Implementar solicitação e acompanhamento na feature `access`, preservando
+5. [x] Implementar solicitação e acompanhamento na feature `access`, preservando
        login, aprovação existente e revogação.
-6. [ ] Implementar a feature `admin`, rota, navegação, listagem paginada e ações
+6. [x] Implementar a feature `admin`, rota, navegação, listagem paginada e ações
        de decisão com confirmação e tratamento de conflitos.
-7. [ ] Cobrir os fluxos com testes de componentes, regras e navegador, incluindo
+7. [x] Cobrir os fluxos com testes de componentes, regras e navegador, incluindo
        perda de role com painel aberto e atualização sem novo login.
-8. [ ] Executar `npm run validate`, `npm run test:rules` e `npm run test:e2e`.
+8. [x] Executar `npm run validate`, `npm run test:rules` e `npm run test:e2e`.
        Usar somente `demo-ai-chess` nos testes do emulador.
 9. [ ] Revisar o diff, atualizar documentação afetada, registrar resultados reais
        em `docs/entregas` e cumprir a definição de concluído de
@@ -134,31 +134,31 @@ solicitar acesso, consultar o próprio pedido, listar pedidos e decidir.
 
 ## Critérios de aceite
 
-- [ ] Usuário autenticado, com e-mail verificado e não aprovado, consegue criar
+- [x] Usuário autenticado, com e-mail verificado e não aprovado, consegue criar
       exatamente um pedido e consultar a própria situação.
-- [ ] Repetir a solicitação ou perder a resposta de rede não cria duplicatas nem
+- [x] Repetir a solicitação ou perder a resposta de rede não cria duplicatas nem
       reinicia um pedido já decidido.
-- [ ] Pedidos pendentes ou rejeitados não liberam jogos nem chamadas de IA.
-- [ ] Somente contas com `role: "admin"` conseguem listar e decidir pedidos,
+- [x] Pedidos pendentes ou rejeitados não liberam jogos nem chamadas de IA.
+- [x] Somente contas com `role: "admin"` conseguem listar e decidir pedidos,
       inclusive por chamadas diretas.
-- [ ] Usuários comuns não conseguem consultar pedidos alheios nem alterar a
+- [x] Usuários comuns não conseguem consultar pedidos alheios nem alterar a
       própria role, aprovação ou decisão.
-- [ ] O painel lista pendentes por padrão, permite filtrar situações e navegar
+- [x] O painel lista pendentes por padrão, permite filtrar situações e navegar
       pelas páginas, com estados de carregamento, vazio e erro.
-- [ ] Aprovar registra responsável e data e libera o acesso conectado sem exigir
+- [x] Aprovar registra responsável e data e libera o acesso conectado sem exigir
       novo login; rejeitar registra a decisão e mantém o bloqueio.
-- [ ] Aprovar preserva campos existentes do membro, incluindo a role.
-- [ ] Decisões simultâneas não produzem estados contraditórios; repetição da
+- [x] Aprovar preserva campos existentes do membro, incluindo a role.
+- [x] Decisões simultâneas não produzem estados contraditórios; repetição da
       mesma decisão é idempotente e decisão oposta retorna conflito.
-- [ ] Remover a role impede novas operações administrativas mesmo com o painel
+- [x] Remover a role impede novas operações administrativas mesmo com o painel
       aberto, que limpa os dados e apresenta acesso negado.
-- [ ] A role administrativa não permite acesso aos jogos de outras pessoas nem
+- [x] A role administrativa não permite acesso aos jogos de outras pessoas nem
       dispensa aprovação para jogar.
-- [ ] Membros existentes e modo local continuam funcionando; o modo local não
+- [x] Membros existentes e modo local continuam funcionando; o modo local não
       inicializa Firebase.
-- [ ] Falhas de rede e persistência não exibem sucesso indevido; ações e diálogos
+- [x] Falhas de rede e persistência não exibem sucesso indevido; ações e diálogos
       funcionam por teclado com foco visível.
-- [ ] Validações obrigatórias passam e os resultados reais constam da entrega.
+- [x] Validações obrigatórias passam e os resultados reais constam da entrega.
 
 ## Riscos e pontos de atenção
 
@@ -181,6 +181,15 @@ solicitar acesso, consultar o próprio pedido, listar pedidos e decidir.
 
 ## Estado do planejamento
 
-Plano elaborado em 2026-10-16 e salvo por solicitação do usuário. A implementação
-não foi iniciada nesta tarefa. Nenhuma validação de implementação ou publicação
-foi executada.
+Implementado e validado localmente em 2026-10-16 na branch
+`codex/solicitacoes-acesso-admin`, em worktree própria. A revisão, documentação e
+registro de evidência estão concluídos. O item 9 permanece aberto somente pelo
+critério de CI verde no Pull Request: PR e CI remoto não foram executados nesta
+solicitação. O commit local registra a implementação.
+
+Validação completa com `VITEST_MAX_WORKERS=1 npm run validate`, regras no emulador
+e 20 testes Chromium passaram. O limite de workers evita contenção no teste
+existente do motor local, sem alterar testes ou cobertura. Nenhuma publicação,
+configuração de role ou credencial remota foi realizada.
+
+Evidência: [entrega de acesso administrativo](../entregas/2026-10-16-solicitacoes-acesso-admin.md).

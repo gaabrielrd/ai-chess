@@ -19,6 +19,13 @@ service cloud.firestore {
       allow list, write: if false;
     }
 
+    match /accessRequests/{email} {
+      allow get: if verifiedUser() && email == request.auth.token.email.lower()
+        && (!exists(/databases/$(database)/documents/accessRequests/$(email))
+          || resource.data.uid == request.auth.uid);
+      allow list, write: if false;
+    }
+
     match /games/{gameId} {
       allow read: if approvedMember() && resource.data.ownerUid == request.auth.uid;
       allow write: if false;

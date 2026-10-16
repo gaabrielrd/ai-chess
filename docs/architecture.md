@@ -187,7 +187,7 @@ Os formatos externos serão registros estruturados, com limites e validação de
 
 ### Persistência, acesso e privacidade
 
-O Firebase armazena jogos, histórico, explicações, configuração e lista de membros, conforme o contrato de dados do PRD. A lista é administrada pelo proprietário no console; o cliente não pode aprovar a si mesmo. Regras/operações de backend devem exigir membro aprovado e proprietário da partida, inclusive em acessos diretos e após revogação. Uma proteção visual de rota não satisfaz esse requisito.
+O Firebase armazena jogos, histórico, explicações, configuração e lista de membros, conforme o contrato de dados do PRD. A aprovação é administrada por contas com role admin pelo painel; atribuição de roles permanece externa. O cliente não pode aprovar a si mesmo. Regras/operações de backend devem exigir membro aprovado e proprietário da partida, inclusive em acessos diretos e após revogação. Uma proteção visual de rota não satisfaz esse requisito.
 
 As chamadas de IA também precisam de autorização efetiva para membros aprovados. Antes de implementar, demonstrar como essa restrição é aplicada com a integração escolhida. Não presumir que regras do armazenamento protegem Firebase AI Logic, nem que autenticação ou proteção contra abuso isoladamente implementam a lista de membros. Se o SDK/serviço não permitir esse contrato diretamente, documentar a incompatibilidade e resolver a fronteira de execução confiável antes de liberar a funcionalidade; não substituir silenciosamente `firebase/ai` nem o provedor aprovado.
 
@@ -422,7 +422,7 @@ individuais. modelStore valida aprovação e catálogo; clientes não leem/escre
 settings diretamente. seed:models registra a confirmação via ADC e confirma leitura.
 
 AccessProvider compartilha uma assinatura de sessão pela interface pública de
-access. Ativa o SDK por rota Gemini ou login explícito. A navegação local inicial
+access. Ativa o SDK por rota Gemini, rota administrativa ou login explícito. A navegação local inicial
 continua sem Firebase; depois da ativação, a sessão permanece no header entre rotas.
 As bibliotecas local/Gemini usam linhas compactas e criação em modal. Teste de IA
 não aparece na biblioteca; o endpoint de probe permanece disponível.
@@ -437,3 +437,34 @@ de indisponibilidade. A chave lógica usa somente FEN inicial e lances, evitando
 reanálise por revisões/mensagens/configuração. AbortSignal segue impedindo respostas
 antigas de sobrescrever o valor ou o resultado encerrado.
 Plano: [barra sem piscada](tasks/barra-avaliacao-sem-piscada.md).
+
+### Solicitações de acesso e administração
+
+A [ADR 0022](decisions/0022-solicitacoes-acesso-admin.md) estende `access` com o
+pedido próprio e cria `admin` para o painel. `AccessProvider` acompanha aprovação
+e role em `members/<e-mail em minúsculas>`; `isAdmin` exige snapshot confirmado
+pelo servidor. Falha, saída, troca de conta ou perda de role desmontam o painel
+e descartam respostas atrasadas. O modo local continua sem ativar Firebase.
+
+A callable `aiChessAccess` reutiliza a validação de identidade de `access.mjs`,
+sem exigir aprovação para solicitar ou administrar. Valida App Check, conta Google
+ativa e e-mail verificado. Operações `request` e `own` derivam a identidade no
+servidor; `list` e `decide` exigem role admin lida dentro da transação. O Admin SDK
+não depende das regras para autorizar essas operações.
+
+`accessRequests/<e-mail>` guarda UID, e-mail, status, criação e, após decisão, data
+e UID do administrador. Datas ISO são geradas no backend. As transações impedem
+pedidos duplicados e decisões contraditórias; aprovação faz merge somente de
+`approved: true` no membro e grava a decisão atomicamente. Rejeição de membro já
+aprovado externamente gera conflito. Uma decisão repetida não reaplica aprovação
+nem modifica as datas. Estados decididos não permitem reenvio.
+
+O solicitante observa apenas seu pedido, com UID/e-mail conferidos e snapshots
+em cache ignorados. Regras permitem somente get do pedido próprio, negando list
+e todas as escritas do navegador, inclusive de administradores. O painel lista
+pela callable com filtro por status, ordem createdAt descendente e ID ascendente,
+cursor composto e páginas de 20; índice está versionado na database ai-chess.
+
+`admin` usa apenas a interface pública de `access` e mantém o serviço de listagem
+e decisão em services. Controles e confirmações usam shared/ui. A role não amplia
+permissões sobre jogos ou modelos. Nenhuma dependência nova foi adicionada.

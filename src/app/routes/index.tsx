@@ -3,6 +3,7 @@ import { StyleguidePage } from '@/app/components/StyleguidePage';
 import { App } from '@/app/App';
 import { NotFound, RouteErrorFallback } from '@/app/components/RouteErrorFallback';
 import { LocalGamesPage } from '@/features/games';
+import { loadAdminPage } from '@/features/admin';
 import { loadFirebasePage } from '@/features/access';
 import { HomePage } from '@/features/home';
 
@@ -25,6 +26,7 @@ export const routes: RouteObject[] = [
         path: 'firebase',
         lazy: loadFirebasePage,
       },
+      { path: 'admin', lazy: loadAdminPage },
       { path: 'local', element: <LocalGamesPage /> },
       {
         path: 'firebase/:gameId',

@@ -244,3 +244,25 @@ O build E2E usa vite.e2e.config.ts, incluindo e2e/fixtures/game.html com serviç
 injetado. O build normal não inclui essa entrada. game-experience.spec.ts verifica
 foco real, teclado, top layer da tooltip, metadados, encerramento do SVG após
 resposta e movimento reduzido, sem autenticação ou inferência reais.
+
+## Solicitações e painel administrativo
+
+Os testes de access/admin cobrem envio explícito, espera, erro e recuperação,
+decisão acompanhada pelo solicitante, limpeza após revogação, respostas antigas,
+filtro, paginação, confirmação e bloqueio de submissão duplicada. Serviços validam
+respostas externas e não tratam snapshots em cache como confirmação administrativa.
+
+functions/tests/accessRequests.test.mjs cobre identidade, App Check, argumentos
+forjados, role independente da aprovação, idempotência, estados, conflitos,
+privacidade e paginação. scripts/firebase/accessRequests.test.mjs executa transações
+reais no emulador: criação concorrente, decisões opostas, aprovação atômica,
+preservação de campos, revogação após identidade e cursor com datas iguais.
+O teste de regras também recusa leitura alheia, UID diferente, listagem e escritas
+diretas, inclusive por admin. Usa somente demo-ai-chess e database ai-chess.
+
+e2e/access-admin.spec.ts exercita solicitação, aprovação/rejeição, teclado,
+modalidade, foco e perda de role no Chromium com serviços injetados. A fixture
+é incluída somente por vite.e2e.config.ts no build do Playwright;
+o build E2E ignora arquivos .env locais com envDir: false;
+`npm run build` não publica essa entrada. Ela valida a interface, não autenticação
+real ou implantação. App Check e o projeto real exigem validação separada.

@@ -10,6 +10,8 @@ import { firestoreGameStore } from './gameStore.mjs';
 import { firestoreModelStore } from './modelStore.mjs';
 import { geminiGenerate } from './gemini.mjs';
 
+import { createAccessRequestService, firestoreAccessRequestStore } from './accessRequests.mjs';
+
 const geminiKey = defineSecret('AI_CHESS_GEMINI_API_KEY');
 
 export const aiChessGame = onCall(
@@ -75,6 +77,19 @@ export const aiChessProbe = onCall(
             additionalProperties: false,
           },
         }),
+    })(request);
+  },
+);
+
+export const aiChessAccess = onCall(
+  { region: 'us-central1', enforceAppCheck: true, maxInstances: 3, concurrency: 8 },
+  async (request) => {
+    const app =
+      getApps().find((candidate) => candidate.name === 'ai-chess-backend') ??
+      initializeApp({ projectId: 'timekeeper-d9a0a' }, 'ai-chess-backend');
+    return createAccessRequestService({
+      getUser: (uid) => getAuth(app).getUser(uid),
+      store: firestoreAccessRequestStore(getFirestore(app, 'ai-chess')),
     })(request);
   },
 );

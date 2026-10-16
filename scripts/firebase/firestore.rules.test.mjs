@@ -214,3 +214,48 @@ test('revoking approval blocks subsequent owner reads and queries', async () => 
     await seed('members/alice@example.com', { approved: { booleanValue: true } });
   }
 });
+
+test('requests are private by email and UID; even admins cannot list or write directly', async () => {
+  const email = 'requester@example.com';
+  const identity = { sub: 'requester', email, email_verified: true };
+  await seed(`accessRequests/${email}`, {
+    uid: { stringValue: identity.sub },
+    email: { stringValue: email },
+    status: { stringValue: 'pending' },
+  });
+  await seed('members/request-admin@example.com', {
+    role: { stringValue: 'admin' },
+    approved: { booleanValue: true },
+  });
+  const admin = { sub: 'request-admin', email: 'request-admin@example.com', email_verified: true };
+  const path = `${databasePath}/accessRequests/${email}`;
+  assert.equal((await request(path, identity)).status, 200);
+  for (const user of [
+    null,
+    bob,
+    admin,
+    { ...identity, sub: 'different-uid' },
+    { ...identity, email_verified: false },
+  ])
+    await denied(path, user);
+  for (const user of [identity, admin]) {
+    await denied(`${databasePath}/accessRequests`, user);
+    await denied(path, user, 'PATCH', { fields: { status: { stringValue: 'approved' } } });
+    await denied(path, user, 'DELETE');
+    await denied(`${databasePath}/members/${user.email}`, user, 'PATCH', {
+      fields: { role: { stringValue: 'admin' } },
+    });
+  }
+  const missing = {
+    sub: 'request-missing',
+    email: 'request-missing@example.com',
+    email_verified: true,
+  };
+  assert.equal(
+    (await request(`${databasePath}/accessRequests/${missing.email}`, missing)).status,
+    404,
+  );
+  await denied(`${databasePath}/accessRequests/${missing.email}`, missing, 'PATCH', {
+    fields: { uid: { stringValue: missing.sub } },
+  });
+});

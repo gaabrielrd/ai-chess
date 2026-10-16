@@ -22,7 +22,7 @@ export type AccessState = (
   | { phase: 'checking' | 'signed-out' | 'denied'; member?: never; message?: never }
   | { phase: 'approved'; member: Member; message?: never }
   | { phase: 'error'; message: string; member?: never }
-) & { profile?: UserProfile };
+) & { profile?: UserProfile; isAdmin?: boolean; canRequest?: boolean };
 export interface RemoteGameSummary {
   id: string;
   lastMoveAt: string;
@@ -65,12 +65,19 @@ export function createFirebaseAccess() {
         const email = user.email.toLowerCase();
         stopMember = onSnapshot(
           doc(db, 'members', email),
+          { includeMetadataChanges: true },
           (member) => {
             if (!active || generation !== current) return;
+            const isAdmin =
+              member.exists() &&
+              member.data().role === 'admin' &&
+              !member.metadata.fromCache &&
+              !member.metadata.hasPendingWrites;
+            const permissions = { ...(isAdmin ? { isAdmin: true } : {}) };
             listener(
               member.exists() && member.data().approved === true
-                ? { phase: 'approved', member: { uid: user.uid, email }, profile }
-                : { phase: 'denied', profile },
+                ? { phase: 'approved', member: { uid: user.uid, email }, profile, ...permissions }
+                : { phase: 'denied', profile, canRequest: true, ...permissions },
             );
           },
           (error) => {

@@ -91,7 +91,7 @@ Depois use **Entrar com Google** na página `/firebase`.
 
 A aplicação consulta aprovação em `members/<e-mail em minúsculas>` e jogos por
 `ownerUid`, exclusivamente na database **ai-chess**. A aprovação deve ser
-administrada pelo proprietário no console. As regras do backend precisam permitir
+decidida por administradores em `/admin`; o console continua disponível ao proprietário. As regras do backend precisam permitir
 somente leitura autorizada; não use regras abertas ou a database `(default)` para
 fazer o teste passar. A criação/escrita de partidas remotas continua fora desta etapa.
 
@@ -308,3 +308,26 @@ Falhas do provedor permanecem explícitas e nunca substituem o modelo. A evidên
 de sucesso não garante disponibilidade futura. Permanecem os limites de 60 s e
 4.096 tokens por chamada. O endpoint protegido de diagnóstico continua no backend,
 sem chamada de inferência ao consultar o catálogo.
+
+## Solicitações de acesso e primeiro administrador
+
+A nova função `aiChessAccess` não gera conteúdo nem usa o secret Gemini. Verifica
+App Check e identidade em todas as ações e role admin na transação administrativa.
+Para preparar o primeiro administrador, use acesso administrativo confiável ao
+Firestore do projeto timekeeper-d9a0a, exclusivamente database ai-chess, e acrescente
+`role: "admin"` ao documento `members/<e-mail em minúsculas>`. Preserve os demais
+campos; use `approved: true` separadamente se essa conta também deve jogar.
+O navegador não pode atribuir roles. Remova a role externamente para revogar o painel.
+
+Após uma publicação autorizada separadamente, selecione os destinos exatos:
+
+```bash
+firebase deploy --only functions:ai-chess:aiChessAccess --project timekeeper-d9a0a
+firebase deploy --only firestore:ai-chess --project timekeeper-d9a0a
+```
+
+Esta implementação não executa esses comandos. Verifique o índice de solicitações
+pronto antes de disponibilizar a lista. Em `/firebase`, uma conta não aprovada
+solicita acesso; `/admin` lista pendentes e permite aprovar/rejeitar com confirmação.
+O usuário acompanha o resultado sem novo login. Rejeição não permite reenvio.
+Aprovação de membros antigos e autorização de jogos/IA continuam independentes da role.

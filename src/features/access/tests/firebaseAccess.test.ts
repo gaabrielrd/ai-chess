@@ -39,9 +39,12 @@ vi.mock('firebase/firestore', () => ({
   orderBy: mocks.orderBy,
   onSnapshot: (
     _reference: unknown,
-    success: (data: unknown) => void,
-    error: (error: unknown) => void,
+    successOrOptions: unknown,
+    failureOrSuccess: (data: unknown) => void,
+    failure?: (error: unknown) => void,
   ) => {
+    const success = (failure ? failureOrSuccess : successOrOptions) as (data: unknown) => void;
+    const error = failure ?? failureOrSuccess;
     const stop = vi.fn();
     mocks.snapshots.push({ success, error, stop });
     return stop;
@@ -50,6 +53,7 @@ vi.mock('firebase/firestore', () => ({
 import { createFirebaseAccess, accessError } from '../services/firebaseAccess';
 const user = { uid: 'member-uid', email: 'Member@Example.com', emailVerified: true };
 const member = (approved: boolean, exists = true) => ({
+  metadata: { fromCache: false },
   exists: () => exists,
   data: () => ({ approved }),
 });
@@ -177,4 +181,32 @@ it('expõe nome e foto HTTPS para o header sem confundir perfil com aprovação'
   });
   mocks.authCallback!({ ...user, photoURL: 'javascript:bad' });
   expect(listener.mock.lastCall?.[0]).toMatchObject({ profile: { photoURL: null } });
+});
+
+it('role administrativa independe da aprovação e exige confirmação do servidor', () => {
+  const listener = vi.fn();
+  createFirebaseAccess().subscribe(listener);
+  mocks.authCallback!(user);
+  const snapshot = (approved: boolean, role: string, fromCache = false) => ({
+    exists: () => true,
+    data: () => ({ approved, role }),
+    metadata: { fromCache },
+  });
+  mocks.snapshots[0]!.success(snapshot(false, 'admin'));
+  expect(listener.mock.lastCall?.[0]).toMatchObject({
+    phase: 'denied',
+    isAdmin: true,
+    canRequest: true,
+  });
+  mocks.snapshots[0]!.success(snapshot(true, 'admin'));
+  expect(listener.mock.lastCall?.[0]).toMatchObject({ phase: 'approved', isAdmin: true });
+  mocks.snapshots[0]!.success(snapshot(true, 'admin', true));
+  expect(listener.mock.lastCall?.[0]).not.toHaveProperty('isAdmin');
+  mocks.snapshots[0]!.success({
+    ...snapshot(true, 'admin'),
+    metadata: { fromCache: false, hasPendingWrites: true },
+  });
+  expect(listener.mock.lastCall?.[0]).not.toHaveProperty('isAdmin');
+  mocks.snapshots[0]!.success(snapshot(true, 'member'));
+  expect(listener.mock.lastCall?.[0]).not.toHaveProperty('isAdmin');
 });
