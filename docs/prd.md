@@ -242,11 +242,21 @@ Nenhuma. As verificações técnicas de disponibilidade dos modelos, suporte dos
 
 Em 2026-10-16 o usuário autorizou incluir e implementar um modo de testes local, sem modelo conectado. Esta ampliação excepciona a ausência de uso offline somente para esse modo; a versão Firebase continua exigindo conexão, autenticação e aprovação.
 
-- **RF-08:** iniciar explicitamente o modo local sem login ou configuração Firebase, criar partidas nas três opções de cor e jogar contra movimentos sorteados entre os legais. Identificar “Modo local — oponente aleatório”.
+- **RF-08:** iniciar explicitamente o modo local sem login ou configuração Firebase, criar partidas nas três opções de cor e jogar contra um motor simples com três dificuldades: Fácil, Médio (padrão) e Difícil. Identificar o motor local e a dificuldade da partida.
 - **RF-09:** persistir jogos locais neste navegador, permitir retomada e exclusão, sem enviar ou misturar esses jogos com Firebase. Falhas de gravação não confirmam sucesso; dados corrompidos não são apagados silenciosamente.
-- **RN-10:** o computador local usa as mesmas regras clássicas e validação; aleatoriedade é controlável em testes. O painel informa seleção aleatória, sem atribuir explicação estratégica a um modelo inexistente.
+- **RN-10:** o computador local usa as mesmas regras clássicas e validação; a dificuldade é persistida por partida. O painel identifica o motor e mantém explícitas as decisões aleatórias de empate, sem atribuir explicações a um modelo externo.
 - **RN-11:** ausência/falha de IA real nunca seleciona automaticamente o oponente local. O modo local não concede acesso aos serviços protegidos.
 - **CA-16:** sem credenciais e sem chamadas externas, criar, jogar e recarregar preservando posição/histórico; cada movimento do computador pertence ao conjunto de legais.
 - **CA-17:** verificar promoção, encerramentos, empate e controles por teclado no modo local, identificando decisões simuladas do adversário.
 
 O plano sequencial está em [desenvolvimento completo](tasks/desenvolvimento-ai-chess.md).
+
+### Ampliação aprovada — motor local
+
+Solicitação de 2026-10-16 substitui o sorteio de jogadas por um motor simples.
+Fácil, Médio (padrão) e Difícil são escolhidos antes de criar o jogo e preservados
+na retomada. Jogos antigos recebem Fácil e mantêm seu histórico. Busca local
+limitada e cancelável, sem chamadas externas ou mudança da negociação de empate.
+Critérios adicionais: três níveis visíveis, jogadas legais nas duas cores,
+retomada fiel, interface responsiva e respostas antigas descartadas.
+Plano: [motor local](tasks/motor-local.md).

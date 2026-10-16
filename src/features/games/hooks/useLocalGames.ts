@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { canClaimDraw, claimableMoves, replay } from '@/features/chess';
-import { randomDrawDecision, randomMove } from '@/features/ai-player';
+import { randomDrawDecision, engineMove } from '@/features/ai-player';
 import {
   answerDraw,
   claimDraw,
@@ -83,17 +83,33 @@ export function useLocalGames(repository: LocalRepository, activeId: string | un
     if (!active || active.outcome || busy || data.error || active.drawOffer === 'computer') return;
     const humanTurn = replay(active).chess.turn() === active.human;
     if (humanTurn && active.drawOffer !== 'human') return;
+    const snapshot = active;
+    const controller = new AbortController();
     const timer = window.setTimeout(() => {
-      void update((game) => {
-        if (game.drawOffer === 'human') return answerDraw(game, randomDrawDecision('accept'));
-        if (canClaimDraw(game) || claimableMoves(game).length > 0)
-          return claimDraw(game, computerCanClaim(game));
-        if (game.computerOfferedAt !== game.moves.length && randomDrawDecision('offer'))
-          return offerDraw(game, 'computer');
-        return moveGame(game, randomMove(game), 'random');
+      async function respond() {
+        if (snapshot.drawOffer === 'human') {
+          await update((game) => answerDraw(game, randomDrawDecision('accept')));
+        } else if (canClaimDraw(snapshot) || claimableMoves(snapshot).length > 0) {
+          await update((game) => claimDraw(game, computerCanClaim(game)));
+        } else if (
+          snapshot.computerOfferedAt !== snapshot.moves.length &&
+          randomDrawDecision('offer')
+        ) {
+          await update((game) => offerDraw(game, 'computer'));
+        } else {
+          const move = await engineMove(snapshot, snapshot.difficulty, controller.signal);
+          controller.signal.throwIfAborted();
+          await update((game) => moveGame(game, move, 'engine'));
+        }
+      }
+      void respond().catch((error: unknown) => {
+        if (!controller.signal.aborted) report(error);
       });
     }, 400);
-    return () => window.clearTimeout(timer);
-  }, [active, busy, data.error, update]);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [active, busy, data.error, update, report]);
   return { ...data, active, busy, reload, save, update, remove };
 }

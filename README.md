@@ -7,14 +7,14 @@ compactos. O modo local funciona sem login ou conexão com modelos.
 ## Objetivo
 
 Jogar xadrez clássico, salvar partidas e retomá-las. O modo local usa um oponente
-que sorteia movimentos legais. O modo Firebase integra login Google, membros
+com três dificuldades: Fácil, Médio e Difícil. O modo Firebase integra login Google, membros
 aprovados e partidas privadas contra Gemini 3.5 Flash-Lite, após publicar as
 funções de backend e configurar o secret conforme o guia local.
 O [PRD](docs/prd.md) descreve o produto e os limites aprovados.
 
 ## Quando usar
 
-- Jogar contra movimentos aleatórios legais no computador.
+- Jogar contra um motor local simples em três dificuldades.
 - Criar, retomar e excluir partidas salvas neste navegador.
 - Consultar o histórico e jogar com cliques ou teclado.
 
@@ -43,8 +43,12 @@ npm run dev
 ```
 
 Abra o endereço informado pelo Vite e selecione **Jogar localmente**. Escolha sua
-cor para criar uma partida. Nenhuma variável de ambiente é necessária nesse modo.
-As rotas são `/local` e `/local/:gameId`.
+cor e a dificuldade para criar uma partida (Médio por padrão). Nenhuma variável de ambiente é necessária nesse modo.
+As rotas são `/local` e `/local/:gameId`. O nível fica fixo por partida e é
+restaurado ao reabrir. Partidas antigas recebem Fácil sem perder o histórico.
+O motor usa material e posição das peças para buscar 1, 2 ou 3 meios-lances,
+com limite de 10.000 nós/1,2 s nas buscas adicionais e pausas cooperativas.
+É um adversário simples, sem classificação Elo.
 
 Selecione origem e destino com cliques ou use setas, Enter e Esc. Promoção exige
 escolha explícita; desistência e exclusão exigem confirmação. Jogos ficam somente
@@ -119,7 +123,7 @@ src/
 ├── app/             # layout, rotas, erros e referência visual
 ├── features/
 │   ├── access/      # acesso Google e leitura Firebase em validação
-│   ├── ai-player/   # oponente aleatório local
+│   ├── ai-player/   # motor local e integração de IA
 │   ├── chess/       # regras, tabuleiro e peças SVG
 │   ├── games/       # partidas e persistência local
 │   ├── home/        # entrada do produto

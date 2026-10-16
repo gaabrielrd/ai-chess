@@ -1,0 +1,78 @@
+import { describe, expect, it, vi } from 'vitest';
+import { legalMoves, replay, type Position } from '@/features/chess';
+import { engineMove, LOCAL_DIFFICULTIES } from '../services/localEngine';
+
+const levels = LOCAL_DIFFICULTIES.map((level) => level.value);
+describe('motor local', () => {
+  it.each(levels)('%s joga legalmente nas duas cores sem alterar a posição', async (level) => {
+    for (const moves of [[], [{ from: 'e2', to: 'e4' }]] as Position['moves'][]) {
+      const position = { moves };
+      const before = JSON.stringify(position);
+      const move = await engineMove(position, level);
+      expect(legalMoves(position)).toEqual(expect.arrayContaining([expect.objectContaining(move)]));
+      expect(JSON.stringify(position)).toBe(before);
+    }
+  });
+  it.each(levels)('%s encontra mate em um para brancas e pretas', async (level) => {
+    for (const initialFen of ['7k/5Q2/6K1/8/8/8/8/8 w - - 0 1', '8/8/8/8/8/6k1/5q2/7K b - - 0 1']) {
+      const position = { moves: [], initialFen };
+      const move = await engineMove(position, level);
+      expect(replay({ ...position, moves: [move] }).chess.isCheckmate()).toBe(true);
+    }
+  });
+  it('Médio e Difícil evitam perder a dama por uma torre protegida', async () => {
+    const position = { moves: [], initialFen: 'r5k1/r7/8/8/8/8/8/Q5K1 w - - 0 1' };
+    expect(await engineMove(position, 'easy')).toMatchObject({ from: 'a1', to: 'a7' });
+    for (const level of ['medium', 'hard'] as const) {
+      expect(await engineMove(position, level)).not.toMatchObject({ from: 'a1', to: 'a7' });
+    }
+  });
+  it('promove legalmente e prefere a dama', async () => {
+    const position = { moves: [], initialFen: '7k/P7/8/8/8/8/8/7K w - - 0 1' };
+    expect(await engineMove(position, 'medium')).toMatchObject({
+      from: 'a7',
+      to: 'a8',
+      promotion: 'q',
+    });
+  });
+  it('escapa de xeque sem expor o rei', async () => {
+    const position = { moves: [], initialFen: '4k3/8/8/8/8/8/4r3/4K3 w - - 0 1' };
+    const move = await engineMove(position, 'medium');
+    expect(legalMoves(position)).toEqual(expect.arrayContaining([expect.objectContaining(move)]));
+  });
+  it.each([
+    '7k/6Q1/6K1/8/8/8/8/8 b - - 0 1',
+    '7k/5Q2/6K1/8/8/8/8/8 b - - 0 1',
+    '7k/8/8/8/8/8/8/7K w - - 0 1',
+  ])('recusa posição encerrada %s', async (initialFen) => {
+    await expect(engineMove({ moves: [], initialFen }, 'hard')).rejects.toThrow('partida ativa');
+  });
+  it('cancela antes e durante a busca', async () => {
+    const controller = new AbortController();
+    controller.abort();
+    await expect(engineMove({ moves: [] }, 'hard', controller.signal)).rejects.toThrow();
+    const pending = new AbortController();
+    const search = engineMove({ moves: [] }, 'hard', pending.signal);
+    setTimeout(() => pending.abort(), 0);
+    await expect(search).rejects.toThrow();
+  });
+  it('mantém a melhor iteração completa quando o prazo termina', async () => {
+    const expected = await engineMove({ moves: [] }, 'easy');
+    const clock = vi.spyOn(performance, 'now').mockReturnValueOnce(0).mockReturnValue(2000);
+    try {
+      expect(await engineMove({ moves: [] }, 'hard')).toEqual(expected);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+  it('considera empates automáticos na árvore sem tratar 50 movimentos como término', async () => {
+    for (const initialFen of [
+      '4k3/8/8/8/8/8/8/R3K3 w - - 149 80',
+      '4k3/8/8/8/8/8/8/R3K3 w - - 99 80',
+    ]) {
+      const position = { moves: [], initialFen };
+      const move = await engineMove(position, 'medium');
+      expect(legalMoves(position)).toEqual(expect.arrayContaining([expect.objectContaining(move)]));
+    }
+  });
+});

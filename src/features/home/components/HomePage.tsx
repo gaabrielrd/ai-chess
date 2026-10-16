@@ -18,7 +18,7 @@ export function HomePage() {
           <CircleDot className="icon" aria-hidden="true" />
           <div>
             <h2>Jogar localmente</h2>
-            <p>Escolha sua cor e jogue contra um oponente aleatório.</p>
+            <p>Escolha sua cor e enfrente o motor local em três dificuldades.</p>
             <span>Sem login · salvo neste navegador</span>
           </div>
           <ArrowRight className="icon" aria-hidden="true" />

@@ -118,3 +118,40 @@ test('escolhe promoção sem rede e preserva a escolha ao retomar', async ({ pag
   await page.reload();
   await expect(page.getByRole('button', { name: 'a8 cavalo branco', exact: true })).toBeVisible();
 });
+
+for (const [level, label] of [
+  ['easy', 'Fácil'],
+  ['medium', 'Médio'],
+  ['hard', 'Difícil'],
+]) {
+  test(`motor ${label} joga offline e preserva dificuldade ao retomar`, async ({
+    page,
+    context,
+  }) => {
+    const external: string[] = [];
+    page.on('request', (request) => {
+      if (!['127.0.0.1', 'localhost'].includes(new URL(request.url()).hostname))
+        external.push(request.url());
+    });
+    await page.addInitScript(() => {
+      Math.random = () => 0.8;
+    });
+    await page.goto('/local');
+    await page.getByLabel('Dificuldade').selectOption(level);
+    await page.getByRole('button', { name: 'Começar jogo local' }).click();
+    await expect(page.getByText(`Motor · ${label}`, { exact: true })).toBeVisible();
+    await context.setOffline(true);
+    await page.getByRole('button', { name: 'e2 peão branco', exact: true }).click();
+    await page.getByRole('button', { name: 'e4 vazia destino legal', exact: true }).click();
+    await expect(page.locator('aside [data-ply]')).toHaveCount(2);
+    await page.getByRole('link', { name: 'Voltar aos jogos locais' }).click();
+    await page.getByRole('link', { name: new RegExp(`Partida de.*${label}`) }).click();
+    await expect(page.getByText(`Motor · ${label}`, { exact: true })).toBeVisible();
+    await expect(page.locator('aside [data-ply]')).toHaveCount(2);
+    await context.setOffline(false);
+    await page.reload();
+    await expect(page.getByText(`Motor · ${label}`, { exact: true })).toBeVisible();
+    await expect(page.locator('aside [data-ply]')).toHaveCount(2);
+    expect(external).toEqual([]);
+  });
+}

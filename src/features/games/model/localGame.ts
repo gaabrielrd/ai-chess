@@ -10,24 +10,32 @@ import {
   type Position,
 } from '@/features/chess';
 
+import { DEFAULT_DIFFICULTY, LOCAL_DIFFICULTIES, type LocalDifficulty } from '@/features/ai-player';
+
 export interface LocalGame extends Position {
   id: string;
   human: Color;
+  difficulty: LocalDifficulty;
   revision: number;
   createdAt: string;
   updatedAt: string;
   lastMoveAt: string;
-  moves: (Ply & { san: string; source: 'human' | 'random'; at: string })[];
+  moves: (Ply & { san: string; source: 'human' | 'random' | 'engine'; at: string })[];
   outcome: Outcome | null;
   drawOffer: 'human' | 'computer' | null;
   message: string;
   computerOfferedAt: number | null;
 }
-export function newGame(color: 'w' | 'b' | 'random', random = Math.random): LocalGame {
+export function newGame(
+  color: 'w' | 'b' | 'random',
+  random = Math.random,
+  difficulty: LocalDifficulty = DEFAULT_DIFFICULTY,
+): LocalGame {
   const now = new Date().toISOString();
   return {
     id: crypto.randomUUID(),
     human: color === 'random' ? (random() < 0.5 ? 'w' : 'b') : color,
+    difficulty,
     revision: 0,
     computerOfferedAt: null,
     createdAt: now,
@@ -36,13 +44,17 @@ export function newGame(color: 'w' | 'b' | 'random', random = Math.random): Loca
     moves: [],
     outcome: null,
     drawOffer: null,
-    message: 'Modo local: o computador sorteia movimentos legais, sem modelo de IA.',
+    message: 'Modo local: motor de xadrez neste navegador, sem chamadas de IA.',
   };
 }
 function assertActive(game: LocalGame) {
   if (game.outcome) throw new Error('A partida já terminou.');
 }
-export function moveGame(game: LocalGame, move: Ply, source: 'human' | 'random'): LocalGame {
+export function moveGame(
+  game: LocalGame,
+  move: Ply,
+  source: 'human' | 'random' | 'engine',
+): LocalGame {
   assertActive(game);
   if (game.drawOffer) throw new Error('Responda à proposta de empate antes de jogar.');
   const humanTurn = replay(game).chess.turn() === game.human;
@@ -53,9 +65,11 @@ export function moveGame(game: LocalGame, move: Ply, source: 'human' | 'random')
     moves: [...game.moves, { ...play(game, move), source, at }],
     lastMoveAt: at,
     message:
-      source === 'random'
-        ? 'Movimento sorteado entre os legais. Nenhuma IA foi consultada.'
-        : 'Movimento salvo.',
+      source === 'engine'
+        ? `Motor local · ${LOCAL_DIFFICULTIES.find((level) => level.value === game.difficulty)!.label}. Nenhuma IA externa foi consultada.`
+        : source === 'random'
+          ? 'Movimento sorteado entre os legais. Nenhuma IA foi consultada.'
+          : 'Movimento salvo.',
   };
   return { ...next, outcome: automaticOutcome(next) };
 }
@@ -78,7 +92,7 @@ export function offerDraw(game: LocalGame, by: 'human' | 'computer'): LocalGame 
     computerOfferedAt: by === 'computer' ? game.moves.length : game.computerOfferedAt,
     message:
       by === 'human'
-        ? 'Aguardando resposta do oponente aleatório.'
+        ? 'Aguardando resposta do computador (decisão de empate aleatória).'
         : 'O computador oferece empate (decisão aleatória).',
   };
 }

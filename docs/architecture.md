@@ -213,13 +213,13 @@ Sem conexão, não confirmar gravações nem simular respostas da IA. Manter a �
 
 ### Modo local de testes aprovado
 
-Ampliação autorizada em 2026-10-16: modo explícito sem login, Firebase ou IA real, com armazenamento local versionado e oponente aleatório atrás de serviços. Reutiliza regras e tabuleiro, identifica a simulação no painel e isola dados locais dos remotos. A fonte de aleatoriedade é injetável nos testes. Não inicializar SDKs Firebase nesse modo nem usá-lo como fallback para falhas da integração. Essa exceção de uso offline não altera a autorização da versão conectada. Plano: [desenvolvimento completo](tasks/desenvolvimento-ai-chess.md).
+Ampliação autorizada em 2026-10-16: modo explícito sem login, Firebase ou IA real, com armazenamento local versionado e motor simples com três dificuldades atrás de serviços. Reutiliza regras e tabuleiro, identifica a simulação no painel e isola dados locais dos remotos. A fonte de aleatoriedade é injetável nos testes. Não inicializar SDKs Firebase nesse modo nem usá-lo como fallback para falhas da integração. Essa exceção de uso offline não altera a autorização da versão conectada. Plano: [desenvolvimento completo](tasks/desenvolvimento-ai-chess.md).
 
 ### Implementação do primeiro incremento
 
 As regras e o tabuleiro vivem em `chess`, com `chess.js` 1.4.0 para legalidade e
-camada própria para diferenciar empates reivindicáveis e automáticos. O adaptador
-aleatório fica em `ai-player`; o fluxo local, catálogo versionado e controles ficam
+camada própria para diferenciar empates reivindicáveis e automáticos. O motor
+local fica em `ai-player`; o fluxo local, catálogo versionado e controles ficam
 em `games`. As rotas `/local` e `/local/:gameId` permitem criar e retomar jogos.
 
 O catálogo `ai-chess:local:v1` guarda posições reconstruíveis pelo histórico,
@@ -343,6 +343,25 @@ geração. O cliente envia somente intenção e revisão. O histórico é recons
 e validado no servidor; comandos antigos e respostas de outra reserva não salvam.
 JSON e histórico também são conferidos no cliente antes de renderizar.
 
-O modo local permanece sem alterações de persistência ou adversário. A partida
+A partida
 remota compõe o CSS do layout existente e reutiliza ChessBoard, promoção e kit
 local. O frontend carrega SDKs Firebase sob demanda, sem inicializar no modo local.
+
+### Motor local com três dificuldades
+
+Solicitado em 2026-10-16; plano em [motor local](tasks/motor-local.md).
+`ai-player/services/localEngine.ts` usa a API pública de `chess` e chess.js já
+instalado, com minimax negamax, alfa-beta e avaliação de material/posição.
+Fácil busca 1 meio-lance, Médio 2 e Difícil 3. Aprofundamento iterativo mantém a
+última iteração completa ao atingir 10.000 nós ou 1,2 s; a primeira iteração
+sempre termina. Pausas a cada 64 nós e AbortSignal permitem cancelar buscas.
+Não há promessa de Elo ou latência rígida em máquinas lentas.
+
+`games` escolhe Médio por padrão e persiste o nível na criação, exibindo-o na
+lista e na partida. O catálogo mantém a chave `ai-chess:local:v1`, agora com
+envelope versão 2. A migração de versão 1 é em memória e só é gravada na próxima
+mutação válida, com revisão e Web Locks preservados. Registros antigos sem nível
+recebem Fácil; origens `random` do histórico permanecem e novos lances usam
+`engine`. Versões desconhecidas e níveis inválidos são recusados sem apagar dados.
+O hook cancela a busca ao sair, atualizar a posição ou encerrar a partida; a
+persistência ainda rejeita revisão antiga. A política de empate permanece igual.

@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { randomDrawDecision } from '@/features/ai-player';
+import { randomDrawDecision, engineMove } from '@/features/ai-player';
 import { LocalGamesPage } from '../components/LocalGamesPage';
 import { newGame, offerDraw, resign, type LocalGame } from '../model/localGame';
 import {
@@ -16,8 +16,7 @@ vi.mock('@/features/ai-player', async (original) => {
   return {
     ...actual,
     randomDrawDecision: vi.fn(() => false),
-    randomMove: (position: Parameters<typeof actual.randomMove>[0]) =>
-      actual.randomMove(position, () => 0.8),
+    engineMove: vi.fn(actual.engineMove),
   };
 });
 function repo() {
@@ -41,6 +40,7 @@ async function seed(game: LocalGame) {
 }
 beforeEach(() => {
   localStorage.clear();
+  vi.mocked(engineMove).mockClear();
   vi.mocked(randomDrawDecision).mockReset().mockReturnValue(false);
   Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
     configurable: true,
@@ -62,17 +62,52 @@ describe('jornada local', () => {
     const repository = repo();
     open(repository);
     expect(screen.getByText('Nenhum jogo local')).toBeInTheDocument();
+    expect(screen.getByLabelText('Dificuldade')).toHaveValue('medium');
+    await user.selectOptions(screen.getByLabelText('Dificuldade'), 'hard');
     await user.selectOptions(screen.getByLabelText('Sua cor'), 'random');
     await user.selectOptions(screen.getByLabelText('Sua cor'), 'w');
     await user.click(screen.getByRole('button', { name: 'Começar jogo local' }));
     await user.click(await screen.findByRole('button', { name: 'e2 peão branco' }));
     await user.click(screen.getByRole('button', { name: 'e4 vazia destino legal' }));
-    await waitFor(() => expect(repository.list()[0]?.moves).toHaveLength(2));
+    await waitFor(() => expect(repository.list()[0]?.moves).toHaveLength(2), { timeout: 5000 });
+    expect(repository.list()[0]?.difficulty).toBe('hard');
+    expect(screen.getByText('Motor · Difícil')).toBeInTheDocument();
     expect(
-      screen.getByText('Movimento sorteado entre os legais. Nenhuma IA foi consultada.'),
+      screen.getByText('Motor local · Difícil. Nenhuma IA externa foi consultada.'),
     ).toBeInTheDocument();
     await user.click(screen.getByRole('link', { name: 'Voltar aos jogos locais' }));
-    expect(await screen.findByRole('link', { name: /Partida de/ })).toBeInTheDocument();
+    const savedLink = await screen.findByRole('link', { name: /Partida de.*Difícil/ });
+    await user.click(savedLink);
+    expect(screen.getByText('Motor · Difícil')).toBeInTheDocument();
+    expect(repository.list()[0]?.moves).toHaveLength(2);
+  });
+  it('cancela busca ao sair sem persistir sua resposta', async () => {
+    const user = userEvent.setup();
+    let resolveMove!: (move: { from: 'e2'; to: 'e4' }) => void;
+    vi.mocked(engineMove).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveMove = resolve;
+        }),
+    );
+    const { repository, game } = await seed(newGame('b'));
+    open(repository, `/local/${game.id}`);
+    await waitFor(() => expect(engineMove).toHaveBeenCalled());
+    const signal = vi.mocked(engineMove).mock.calls[0]![2]!;
+    await user.click(screen.getByRole('link', { name: 'Voltar aos jogos locais' }));
+    expect(signal.aborted).toBe(true);
+    await act(async () => {
+      resolveMove({ from: 'e2', to: 'e4' });
+      await Promise.resolve();
+    });
+    expect(repository.list()[0]?.moves).toHaveLength(0);
+  });
+  it('mostra erro recuperável do motor sem mover peças', async () => {
+    vi.mocked(engineMove).mockRejectedValueOnce(new Error('Falha do motor local'));
+    const { repository, game } = await seed(newGame('b'));
+    open(repository, `/local/${game.id}`);
+    expect(await screen.findByText('Falha do motor local')).toBeInTheDocument();
+    expect(repository.list()[0]?.moves).toHaveLength(0);
   });
   it('confirma desistência e consulta resultado ao reabrir', async () => {
     const user = userEvent.setup();

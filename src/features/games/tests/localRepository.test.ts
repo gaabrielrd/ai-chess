@@ -29,6 +29,46 @@ describe('persistência local', () => {
     await repo.remove(second.id, second.revision);
     expect(repo.list()).toHaveLength(1);
   });
+  it('migra v1 sem perder histórico e grava v2 com dificuldade', async () => {
+    const moved = moveGame(
+      moveGame(newGame('w'), { from: 'e2', to: 'e4' }, 'human'),
+      { from: 'e7', to: 'e5' },
+      'random',
+    );
+    const legacy = { ...moved } as Partial<typeof moved>;
+    delete legacy.difficulty;
+    localStorage.setItem(LOCAL_GAMES_KEY, JSON.stringify({ version: 1, games: [legacy] }));
+    const raw = localStorage.getItem(LOCAL_GAMES_KEY);
+    const repo = repository();
+    expect(repo.list()[0]).toMatchObject({ difficulty: 'easy', moves: moved.moves });
+    expect(localStorage.getItem(LOCAL_GAMES_KEY)).toBe(raw);
+    const saved = await repo.save(repo.list()[0]!, 0);
+    expect(saved.difficulty).toBe('easy');
+    expect(
+      (JSON.parse(localStorage.getItem(LOCAL_GAMES_KEY)!) as { version: number }).version,
+    ).toBe(2);
+    const reply = moveGame(
+      { ...newGame('b'), difficulty: 'hard' },
+      { from: 'e2', to: 'e4' },
+      'engine',
+    );
+    await repo.save(reply, null);
+    expect(
+      repository()
+        .list()
+        .find((g) => g.id === reply.id),
+    ).toMatchObject({ difficulty: 'hard', moves: [{ source: 'engine' }] });
+  });
+  it('rejeita dificuldade inválida e v2 sem dificuldade preservando dados', () => {
+    const missing: Partial<ReturnType<typeof newGame>> = { ...newGame('w') };
+    delete missing.difficulty;
+    for (const game of [missing, { ...newGame('w'), difficulty: 'expert' }]) {
+      const raw = JSON.stringify({ version: 2, games: [game] });
+      localStorage.setItem(LOCAL_GAMES_KEY, raw);
+      expect(() => repository().list()).toThrow('preservados');
+      expect(localStorage.getItem(LOCAL_GAMES_KEY)).toBe(raw);
+    }
+  });
   it('rejeita revisão antiga em gravação e exclusão', async () => {
     const repo = repository();
     const saved = await repo.save(newGame('w'), null);
@@ -37,7 +77,7 @@ describe('persistência local', () => {
     await repo.save(saved, saved.revision);
     await expect(repo.save(saved, saved.revision)).rejects.toThrow('outra aba');
   });
-  it.each(['{', '{"version":2,"games":[]}', '{"version":1,"games":[{}]}'])(
+  it.each(['{', '{"version":3,"games":[]}', '{"version":1,"games":[{}]}'])(
     'preserva dados inválidos %s',
     (raw) => {
       localStorage.setItem(LOCAL_GAMES_KEY, raw);

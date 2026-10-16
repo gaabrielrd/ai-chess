@@ -176,3 +176,12 @@ identificador, observação/cache/erro, histórico inválido, jogada humana, ret
 após expiração, recuperação explícita e ações de encerramento/empate. SDKs e
 serviços são simulados nos testes React. Uma partida real com a função publicada
 continua sendo validação separada, sem confundir esses testes com acesso real.
+
+## Motor local
+
+Os testes de `ai-player` verificam jogadas legais nas duas cores e três níveis,
+mates em um, promoção, fuga de xeque, captura refutada, posições encerradas,
+cancelamento e prazo da busca. Os de `games` cobrem migração do catálogo v1,
+nível inválido, origem `engine`, seleção/persistência/retomada e descarte de busca
+cancelada. O E2E confirma os três níveis, retomada, funcionamento sem rede e
+concorrência entre abas. Não estabelece Elo ou força de jogo certificada.

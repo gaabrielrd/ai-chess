@@ -77,7 +77,9 @@ export function StyleguidePage() {
         </Card>
         <Card title="Mensagens">
           <div className={styles.stack}>
-            <Alert title="Modo local">Oponente aleatório. Dados salvos neste navegador.</Alert>
+            <Alert title="Modo local">
+              Motor local com três dificuldades. Dados salvos neste navegador.
+            </Alert>
             <Alert variant="danger" title="Falha ao salvar">
               Sua posição foi preservada. Tente novamente.
             </Alert>

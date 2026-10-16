@@ -1,9 +1,10 @@
 import { replay, automaticOutcome } from '@/features/chess';
+import { LOCAL_DIFFICULTIES } from '@/features/ai-player';
 import type { LocalGame } from '../model/localGame';
 
 export const LOCAL_GAMES_KEY = 'ai-chess:local:v1';
 interface Catalog {
-  version: 1;
+  version: 2;
   games: LocalGame[];
 }
 const object = (value: unknown): value is Record<string, unknown> =>
@@ -25,6 +26,7 @@ function validate(value: unknown): value is LocalGame {
       value.computerOfferedAt === null ||
       (Number.isSafeInteger(value.computerOfferedAt) && Number(value.computerOfferedAt) >= 0)
     ) ||
+    !LOCAL_DIFFICULTIES.some((level) => level.value === value.difficulty) ||
     typeof value.message !== 'string' ||
     (value.drawOffer !== null && value.drawOffer !== 'human' && value.drawOffer !== 'computer') ||
     (value.initialFen !== undefined && typeof value.initialFen !== 'string')
@@ -36,7 +38,7 @@ function validate(value: unknown): value is LocalGame {
     for (const move of game.moves) {
       if (
         !object(move) ||
-        (move.source !== 'human' && move.source !== 'random') ||
+        (move.source !== 'human' && move.source !== 'random' && move.source !== 'engine') ||
         typeof move.at !== 'string' ||
         !Number.isFinite(Date.parse(move.at)) ||
         (chess.turn() === game.human) !== (move.source === 'human') ||
@@ -80,16 +82,26 @@ export function createLocalRepository(storage: Storage, lock: <T>(task: () => T)
         'Não foi possível ler os jogos. Verifique a permissão de armazenamento do navegador.',
       );
     }
-    if (raw === null) return { version: 1, games: [] };
+    if (raw === null) return { version: 2, games: [] };
     let data: unknown;
     try {
       data = JSON.parse(raw);
     } catch {
       throw new Error('Dados locais inválidos. Os dados originais foram preservados.');
     }
+    // Additive migration: preserve old histories and random move provenance.
+    if (object(data) && data.version === 1 && Array.isArray(data.games)) {
+      data = {
+        ...data,
+        version: 2,
+        games: data.games.map((game: unknown) =>
+          object(game) ? { ...game, difficulty: game.difficulty ?? 'easy' } : game,
+        ),
+      };
+    }
     if (
       !object(data) ||
-      data.version !== 1 ||
+      data.version !== 2 ||
       !Array.isArray(data.games) ||
       !data.games.every(validate) ||
       new Set(data.games.map((game) => game.id)).size !== data.games.length
@@ -120,7 +132,7 @@ export function createLocalRepository(storage: Storage, lock: <T>(task: () => T)
       const catalog = read();
       if (catalog.games.find((game) => game.id === id)?.revision !== expected)
         throw new Error('Esta partida mudou. Recarregue antes de excluir.');
-      write({ version: 1, games: catalog.games.filter((game) => game.id !== id) });
+      write({ version: 2, games: catalog.games.filter((game) => game.id !== id) });
     });
   }
   return { list, save, remove };

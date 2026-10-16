@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { Button, Card, Dialog, EmptyState, ErrorState, PageHeader, Select } from '@/shared/ui';
+import { DEFAULT_DIFFICULTY, LOCAL_DIFFICULTIES, type LocalDifficulty } from '@/features/ai-player';
 import { ChessBoard, canClaimDraw, claimableMoves, replay, type Ply } from '@/features/chess';
 import {
   newGame,
@@ -26,6 +27,7 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
   const navigate = useNavigate();
   const state = useLocalGames(repository, gameId);
   const [color, setColor] = useState<'w' | 'b' | 'random'>('w');
+  const [difficulty, setDifficulty] = useState<LocalDifficulty>(DEFAULT_DIFFICULTY);
   const [confirmation, setConfirmation] = useState<'resign' | LocalGame | null>(null);
   const [intended, setIntended] = useState<Ply | null>(null);
   const game = state.active;
@@ -38,7 +40,7 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
   }, [game?.id, game?.moves.length]);
 
   async function create() {
-    const saved = await state.save(newGame(color), null);
+    const saved = await state.save(newGame(color, Math.random, difficulty), null);
     if (saved) await navigate(`/local/${saved.id}`);
   }
   return (
@@ -46,7 +48,7 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
       {!gameId && (
         <PageHeader
           title="Suas partidas"
-          description="Modo local · oponente aleatório · salvo neste navegador"
+          description="Modo local · motor de xadrez · salvo neste navegador"
           actions={<Link to="/firebase">Acesso conectado</Link>}
         />
       )}
@@ -74,6 +76,12 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
                 ]}
                 onChange={(event) => setColor(event.target.value as typeof color)}
               />
+              <Select
+                label="Dificuldade"
+                value={difficulty}
+                options={[...LOCAL_DIFFICULTIES]}
+                onChange={(event) => setDifficulty(event.target.value as LocalDifficulty)}
+              />
               <Button
                 disabled={blocked}
                 onClick={() => {
@@ -96,7 +104,9 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
                   <li key={entry.id}>
                     <Link to={`/local/${entry.id}`}>
                       Partida de {new Date(entry.createdAt).toLocaleString('pt-BR')} —{' '}
-                      {entry.human === 'w' ? 'brancas' : 'pretas'} — {outcomeLabel(entry)}
+                      {entry.human === 'w' ? 'brancas' : 'pretas'} —{' '}
+                      {LOCAL_DIFFICULTIES.find((level) => level.value === entry.difficulty)!.label}{' '}
+                      — {outcomeLabel(entry)}
                     </Link>
                     <span>
                       Último movimento: {new Date(entry.lastMoveAt).toLocaleString('pt-BR')}
@@ -117,8 +127,8 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
           <details className={styles.modeHelp}>
             <summary>Sobre o modo local</summary>
             <p>
-              Jogos salvos apenas neste navegador. O computador sorteia movimentos legais e decisões
-              de empate; não há análise estratégica nem chamadas de IA.
+              Jogos salvos apenas neste navegador. O computador usa um motor simples com três
+              dificuldades. Decisões de empate são aleatórias; não há chamadas de IA externa.
             </p>
           </details>
         </div>
@@ -132,7 +142,10 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
                   <Bot className="icon" aria-hidden="true" />
                 </span>
                 <strong>Computador</strong>
-                <span>Oponente aleatório</span>
+                <span>
+                  Motor ·{' '}
+                  {LOCAL_DIFFICULTIES.find((level) => level.value === game.difficulty)!.label}
+                </span>
                 <span className={styles.colorTag}>{game.human === 'w' ? 'Pretas' : 'Brancas'}</span>
               </div>
               <ChessBoard
@@ -338,7 +351,7 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
                 <summary>Teclado e modo local</summary>
                 <p>
                   Use as setas para navegar, Enter para selecionar e Esc para cancelar. O computador
-                  sorteia movimentos legais; jogos ficam somente neste navegador.
+                  usa um motor local; jogos ficam somente neste navegador.
                 </p>
               </details>
             </aside>
