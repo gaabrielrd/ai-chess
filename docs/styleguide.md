@@ -207,3 +207,17 @@ suspende o cálculo, sem pausar relógios ou operações da partida.
 A altura da barra de avaliação usa `--transition-evaluation`: 800 ms com
 `ease-in-out`, para tornar a mudança de vantagem mais gradual. As demais
 transições mantêm a duração padrão. Movimento reduzido desativa esta animação.
+
+## Pré-movimentos
+
+Durante o turno adversário, o board permite planejar origens/destinos pela
+geometria, sem rotular esses destinos como legais. As peças mostram a projeção
+com números nos destinos, usando tokens existentes e os mesmos SVGs do jogo.
+A posição projetada não muda destaques de último lance, capturas ou avaliação.
+O painel exibe quantidade e sequência em coordenadas numa região compacta com
+rolagem e ação Limpar fila (Esc). role status anuncia a fila ou seu cancelamento.
+O painel continua com altura fixa e histórico rolável; o tabuleiro não diminui.
+
+Setas/Enter continuam funcionando com ambas as orientações. Esc limpa seleção e
+fila em qualquer foco da partida, também em diálogos, sem impedir fechamento ou
+retorno de foco. Promoção antecipada usa o Dialog existente, com escolha explícita.

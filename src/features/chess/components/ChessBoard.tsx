@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent } from 'react';
+import { useEffect, useState, type KeyboardEvent } from 'react';
 import { Button, Dialog } from '@/shared/ui';
 import {
   legalMoves,
@@ -9,6 +9,7 @@ import {
   type Position,
   type Square,
 } from '../model/position';
+import { projectPremoves, premoveDestinations, type Premove } from '../model/premove';
 import styles from './ChessBoard.module.css';
 import { Piece } from './Piece';
 
@@ -26,12 +27,41 @@ interface Props {
   human: Color;
   disabled: boolean;
   onMove: (move: Ply) => void;
+  premoves?: {
+    items: readonly Premove[];
+    enqueue: (move: Premove) => void;
+    clear: () => void;
+  };
 }
-export function ChessBoard({ position, human, disabled, onMove }: Props) {
-  const [selected, setSelected] = useState<Square | null>(null);
-  const [promotion, setPromotion] = useState<Ply | null>(null);
+export function ChessBoard({ position, human, disabled, onMove, premoves }: Props) {
+  const interactionKey = JSON.stringify([
+    position.initialFen,
+    position.moves.map(({ from, to, promotion }) => [from, to, promotion]),
+  ]);
+  const [selection, updateSelection] = useState<{ key: string; value: Square | null } | null>(null);
+  const [promotionState, updatePromotion] = useState<{
+    key: string;
+    value: (Ply & { pieceId?: string }) | null;
+  } | null>(null);
+  const selected = selection?.key === interactionKey ? selection.value : null;
+  const promotion = promotionState?.key === interactionKey ? promotionState.value : null;
+  const setSelected = (value: Square | null) => updateSelection({ key: interactionKey, value });
+  const setPromotion = (value: (Ply & { pieceId?: string }) | null) =>
+    updatePromotion({ key: interactionKey, value });
   const [focus, setFocus] = useState<Square>(human === 'w' ? 'a1' : 'h8');
   const { chess } = replay(position);
+  const planning = !!premoves && (chess.turn() !== human || premoves.items.length > 0);
+  const projected = projectPremoves(position, planning ? premoves?.items : []);
+  useEffect(() => {
+    const cancel = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        updateSelection(null);
+        updatePromotion(null);
+      }
+    };
+    window.addEventListener('keydown', cancel, true);
+    return () => window.removeEventListener('keydown', cancel, true);
+  }, []);
   const files = human === 'w' ? 'abcdefgh' : 'hgfedcba';
   const ranks = human === 'w' ? '87654321' : '12345678';
   const squares = [...ranks].flatMap((rank) =>
@@ -39,18 +69,35 @@ export function ChessBoard({ position, human, disabled, onMove }: Props) {
   );
   const lastMove = position.moves.at(-1);
   const inCheck = chess.isCheck();
-  const options = legalMoves(position).filter((move) => move.from === selected);
+  const source = selected ? projected.get(selected) : undefined;
+  const options: Ply[] = planning
+    ? selected && source?.color === human
+      ? premoveDestinations(selected, source).map((to) => ({
+          from: selected,
+          to,
+          ...(source.type === 'p' && to[1] === (human === 'w' ? '8' : '1')
+            ? { promotion: 'q' as const }
+            : {}),
+        }))
+      : []
+    : legalMoves(position).filter((move) => move.from === selected);
+  function dispatch(move: Ply & { pieceId?: string }) {
+    if (move.pieceId && premoves) premoves.enqueue({ ...move, pieceId: move.pieceId });
+    else onMove(move);
+    setSelected(null);
+  }
 
   function choose(square: Square) {
     if (disabled || promotion) return;
     const move = options.find((option) => option.to === square);
     if (move && selected) {
-      if (move.promotion) setPromotion({ from: selected, to: square });
+      if (move.promotion)
+        setPromotion({ from: selected, to: square, ...(planning ? { pieceId: source!.id } : {}) });
       else {
-        onMove({ from: selected, to: square });
+        dispatch({ from: selected, to: square, ...(planning ? { pieceId: source!.id } : {}) });
         setSelected(null);
       }
-    } else setSelected(chess.get(square)?.color === human ? square : null);
+    } else setSelected(projected.get(square)?.color === human ? square : null);
   }
   function navigate(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     const delta: Record<string, number> = {
@@ -81,7 +128,7 @@ export function ChessBoard({ position, human, disabled, onMove }: Props) {
     <div className={styles.frame}>
       <p id="board-help" className={styles.instructions}>
         Selecione a peça e o destino. Use as setas para navegar, Enter para selecionar e Esc para
-        cancelar.
+        cancelar. Durante a vez do adversário, selecione pré-movimentos; Esc limpa toda a fila.
       </p>
       <div
         className={styles.board}
@@ -90,7 +137,10 @@ export function ChessBoard({ position, human, disabled, onMove }: Props) {
         aria-describedby="board-help"
       >
         {squares.map((square, index) => {
-          const piece = chess.get(square);
+          const piece = projected.get(square);
+          const realPiece = chess.get(square);
+          const queued =
+            premoves?.items.flatMap((move, index) => (move.to === square ? [index + 1] : [])) ?? [];
           const destination = options.some((move) => move.to === square);
           const dark = ('abcdefgh'.indexOf(square[0]!) + Number(square[1])) % 2 === 1;
           return (
@@ -98,10 +148,10 @@ export function ChessBoard({ position, human, disabled, onMove }: Props) {
               key={square}
               id={`square-${square}`}
               type="button"
-              className={`${styles.square} ${dark ? styles.dark : styles.light} ${destination ? styles.destination : ''} ${lastMove && (lastMove.from === square || lastMove.to === square) ? styles.lastMove : ''} ${inCheck && piece?.type === 'k' && piece.color === chess.turn() ? styles.check : ''}`}
+              className={`${styles.square} ${dark ? styles.dark : styles.light} ${destination ? styles.destination : ''} ${lastMove && (lastMove.from === square || lastMove.to === square) ? styles.lastMove : ''} ${inCheck && realPiece?.type === 'k' && realPiece.color === chess.turn() ? styles.check : ''}`}
               tabIndex={square === focus ? 0 : -1}
               aria-pressed={selected === square}
-              aria-label={`${square}${piece ? ` ${names[piece.type]} ${piece.color === 'w' ? 'branco' : 'preto'}` : ' vazia'}${destination ? ' destino legal' : ''}`}
+              aria-label={`${square}${piece ? ` ${names[piece.type]} ${piece.color === 'w' ? 'branco' : 'preto'}` : ' vazia'}${destination ? (planning ? ' destino de pré-movimento' : ' destino legal') : ''}${queued.length ? ` pré-movimentos ${queued.join(', ')}` : ''}`}
               aria-disabled={disabled || !!promotion}
               onFocus={() => setFocus(square)}
               onClick={() => choose(square)}
@@ -110,6 +160,11 @@ export function ChessBoard({ position, human, disabled, onMove }: Props) {
               {piece && (
                 <span className={styles.piece}>
                   <Piece type={piece.type} color={piece.color} />
+                </span>
+              )}
+              {queued.length > 0 && (
+                <span className={styles.queued} aria-hidden="true">
+                  {queued.join(',')}
                 </span>
               )}
               {destination && <span aria-hidden="true" className={styles.destinationDot} />}
@@ -136,7 +191,7 @@ export function ChessBoard({ position, human, disabled, onMove }: Props) {
                 disabled={disabled}
                 variant="secondary"
                 onClick={() => {
-                  onMove({ ...promotion, promotion: piece });
+                  dispatch({ ...promotion, promotion: piece });
                   setPromotion(null);
                   setSelected(null);
                 }}

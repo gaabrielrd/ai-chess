@@ -1,3 +1,5 @@
+import { usePremoves } from '../hooks/usePremoves';
+import { PremoveQueue } from './PremoveQueue';
 import { PlayerClock } from './PlayerClock';
 import { EvaluationBar } from '@/features/ai-player';
 import { GameAiSettings } from './GameAiSettings';
@@ -52,6 +54,14 @@ export function RemoteGamePage({
   useEffect(() => {
     if (history.current) history.current.scrollTop = history.current.scrollHeight;
   }, [game?.moves.length]);
+  const premoves = usePremoves({
+    scope: `${ownerUid}:${id}`,
+    game: state.confirmedGame,
+    ready: state.synced && !state.busy && !state.loading,
+    failed: !!state.error,
+    suspended: !!confirm || settingsOpen,
+    submit: (move) => state.action('move', { move }),
+  });
   if (state.loading || (!game && !state.synced && !state.error))
     return <LoadingState label="Carregando partida salva" />;
   if (!game)
@@ -161,7 +171,8 @@ export function RemoteGamePage({
               key={game.id}
               position={game}
               human={game.human}
-              disabled={blocked || !!game.outcome || !humanTurn || !!game.drawOffer}
+              disabled={blocked || !!game.outcome || !!game.drawOffer}
+              premoves={premoves}
               onMove={(move) => {
                 void state.action('move', { move });
               }}
@@ -259,6 +270,7 @@ export function RemoteGamePage({
             </div>
             {/* eslint-enable jsx-a11y/no-noninteractive-tabindex */}
           </section>
+          <PremoveQueue {...premoves} />
           <section className={styles.controlSection} aria-label="Controles">
             <div className={styles.controls}>
               {incoming ? (

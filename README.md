@@ -67,6 +67,13 @@ Partidas antigas continuam sem relógio. No Firebase, o servidor decide a
 expiração; a exibição usa o relógio do dispositivo e pode divergir se ele estiver
 incorreto. Sem a página aberta, o resultado é gravado na próxima reconciliação.
 
+Durante a vez do adversário, selecione origem e destino para enfileirar
+pré-movimentos, inclusive recapturas antecipadas e sequências da mesma peça.
+Os números identificam a fila e as peças mostram sua posição projetada; histórico,
+capturas e avaliação continuam na posição real. Um item é executado por turno,
+somente se for legal; previsão inválida cancela a fila. Esc ou **Limpar fila**
+cancelam intenções ainda não enviadas. A fila não sobrevive à saída ou recarga.
+
 Selecione origem e destino com cliques ou use setas, Enter e Esc. Promoção exige
 escolha explícita; desistência e exclusão exigem confirmação. Jogos ficam somente
 neste navegador. O modo local não inicializa Firebase nem funciona como fallback

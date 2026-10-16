@@ -592,3 +592,21 @@ e2e sem variáveis locais e fixtures de transporte injetado. Seus testes usam
 o worker real nos modos local/Gemini, verificam profundidade e troca de posição
 e recusam erros ou recursos de UI/CSS/HMR no worker. O projeto chromium continua
 usando build/preview e as referências visuais existentes.
+
+### Pré-movimentos
+
+Conforme a [ADR 0027](decisions/0027-pre-movimentos-em-memoria.md), chess oferece
+projectPremoves e premoveDestinations: um mapa de peças projetadas e geometria
+para entrada de intenções. A identidade vem da casa inicial e acompanha movimentos
+legais, roque, en passant e promoção; outro ocupante não substitui a peça prevista.
+ChessBoard diferencia jogar agora de planejar, com destinos e sequência numerada.
+
+usePremoves em games coordena a fila local/remota em memória, por partida/conta.
+Reserva um item antes de enviá-lo e reconhece sua confirmação pelo histórico.
+No Gemini usa confirmedGame de useRemoteGame, separado de game provisório, e
+aguarda ready/synced. Os comandos existentes continuam validando prazo, revisão,
+propriedade e legalidade; não há alteração de contrato ou armazenamento.
+
+Diálogos, ofertas e visibilidade suspendem consumo. Esc cancela a fila em qualquer
+foco. Falhas, término, acesso perdido ou histórico divergente cancelam a sequência;
+metadados não consomem itens. A projeção não alimenta EvaluationBar nem capturas.

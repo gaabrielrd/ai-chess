@@ -377,3 +377,17 @@ e erro de armazenamento recuperável no próprio modal. Também verifica status 
 processamento separado do salvamento e exclusão pelo painel com retorno à biblioteca.
 Os E2E locais exercitam oferta enviada/recebida, Esc e retorno de foco, status nas
 faixas do tabuleiro, exclusão e layout nas três resoluções de computador.
+
+## Pré-movimentos
+
+premove.test.ts verifica projeção sem mutação da posição, geometria, identidade,
+en passant, roque e promoção. ChessBoard.test.tsx cobre sequência da mesma peça
+por clique/teclado, seleção cancelada e promoção antecipada sem emitir jogada.
+usePremoves.test.tsx cobre ordem por turnos, recaptura, fuga do rei, posição
+confirmada, duplicação, Esc, diálogo, visibilidade, oferta, erro e divergência.
+Os testes das páginas cobrem gravação local e confirmação remota com cache,
+listener repetido e HTTP pendente.
+
+e2e/premoves.spec.ts verifica fila Gemini nas três resoluções, consumo por turno,
+Esc dentro do modal com retorno de foco e fila local por teclado sem serviços
+externos. Fixtures simulam somente transporte; o board e regras são reais.

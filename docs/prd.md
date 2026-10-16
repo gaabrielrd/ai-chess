@@ -364,3 +364,18 @@ ou saída da tela, descartando respostas antigas. A busca vai de 1 a 64 meios-la
 ou até posição terminal/mate comprovado; não há garantia de atingir o limite nem
 de força certificada. Erros preservam a última estimativa e informam falha.
 Plano: [avaliação progressiva](tasks/avaliacao-progressiva.md).
+
+## Pré-movimentos (ampliação de 2026-10-16)
+
+Plano aprovado: [pré-movimentos](tasks/pre-movimentos.md). Nos modos local e
+Gemini, permitir enfileirar várias jogadas próprias durante o turno adversário,
+inclusive destinos ocupados, caminhos bloqueados e rei em casas atacadas na
+posição atual. As intenções são tentadas em ordem, uma por turno humano;
+legalidade é obrigatória na execução. Se o próximo item for ilegal, cancelar
+a sequência e explicar. Não aguardar indefinidamente por uma condição.
+
+Esc limpa seleção e toda a fila, inclusive em diálogos, preservando foco e
+fechamento. Não desfaz comandos já enviados. Promoção exige escolha antecipada.
+A fila é temporária e não altera histórico, avaliação ou peças capturadas.
+Relógios seguem correndo. Sem variantes condicionais, edição individual,
+persistência da fila ou novos gestos de arrastar.

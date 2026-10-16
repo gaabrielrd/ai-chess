@@ -1,3 +1,4 @@
+import { play, type Ply } from '@/features/chess';
 import { createClock, expireClock } from '@/features/games/model/timeControl';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router';
@@ -60,6 +61,15 @@ const service: RemoteGamesService = {
       const next = expireClock(game, Date.now());
       if (next !== game) game = { ...next, status: 'finished', revision: game.revision + 1 };
     }
+    if (command.action === 'move' && command.move) {
+      const move = play(game, command.move as Ply);
+      game = {
+        ...game,
+        revision: game.revision + 1,
+        moves: [...game.moves, { ...move, source: 'human', at }],
+        ai: { phase: 'idle', attempts: 0 },
+      };
+    }
     if (command.action === 'advance') return new Promise(() => {});
     if (command.action === 'configure')
       game = {
@@ -83,6 +93,16 @@ const service: RemoteGamesService = {
     return { id: game.id };
   },
 };
+window.addEventListener('game:opponent', (event) => {
+  const move = play(game, (event as CustomEvent<Ply>).detail);
+  game = {
+    ...game,
+    revision: game.revision + 1,
+    moves: [...game.moves, { ...move, source: 'ai', at }],
+    ai: { phase: 'idle', attempts: 0 },
+  };
+  emit?.();
+});
 window.addEventListener('game:respond', () => {
   game = {
     ...game,

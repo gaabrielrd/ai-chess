@@ -1,3 +1,5 @@
+import { usePremoves } from '../hooks/usePremoves';
+import { PremoveQueue } from './PremoveQueue';
 import { GamePreviewLink } from './GamePreviewLink';
 import { TimeControlSelect } from './TimeControlSelect';
 import { PlayerClock } from './PlayerClock';
@@ -74,6 +76,14 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
   const humanTurn = game ? position!.chess.turn() === game.human : false;
   const choices = game && !game.outcome && !game.drawOffer && humanTurn ? claimableMoves(game) : [];
   const blocked = state.busy || !!state.error;
+  const premoves = usePremoves({
+    scope: gameId ?? '',
+    game: gameId ? game : null,
+    ready: !state.busy,
+    failed: !!state.error,
+    suspended: !!confirmation || !!drawConfirmation || creating,
+    submit: async (move) => !!(await state.update((current) => moveGame(current, move, 'human'))),
+  });
   const history = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (history.current) history.current.scrollTop = history.current.scrollHeight;
@@ -319,7 +329,8 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
                   key={game.id}
                   position={game}
                   human={game.human}
-                  disabled={blocked || !!game.outcome || !humanTurn || !!game.drawOffer}
+                  disabled={blocked || !!game.outcome || !!game.drawOffer}
+                  premoves={premoves}
                   onMove={(move) => {
                     void state.update((current) => moveGame(current, move, 'human'));
                   }}
@@ -398,6 +409,7 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
                 </div>
                 {/* eslint-enable jsx-a11y/no-noninteractive-tabindex */}
               </section>
+              <PremoveQueue {...premoves} />
               <section className={styles.controlSection} aria-label="Controles">
                 <div className={styles.controls}>
                   {incoming ? (
