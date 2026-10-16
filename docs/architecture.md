@@ -197,7 +197,7 @@ Somente dados necessários à partida são enviados ao modelo. Lista de membros 
 
 ### Modelos e verificações de viabilidade
 
-Identificadores solicitados pelo usuário: `gemini-3.5-flash-lite`, `gemini-3.8-flash` e `gemini-4-argon`; o primeiro é o padrão desejado. Não foram confirmados na documentação oficial ou no projeto Firebase. A consulta ao domínio oficial retornou HTTP 403 no ambiente.
+Identificadores solicitados pelo usuário: `gemini-3.5-flash-lite`, `gemini-3.8-flash` e `gemini-4-argon`; o primeiro é o padrão desejado. A documentação oficial consultada em 2026-10-16 confirma os três identificadores. O acesso e as cotas no projeto Firebase ainda exigem teste real; a consulta inicial anterior havia retornado HTTP 403.
 
 Antes de disponibilizar o seletor, verificar os identificadores e níveis de raciocínio suportados no Gemini Developer API via Firebase AI Logic. Não inventar níveis nem tratar os identificadores como modelos já disponíveis. Ausência de suporte deve ser relatada como incompatibilidade, sem substituição automática. Esse teste de viabilidade, juntamente com autorização das chamadas, precede a implementação do agente.
 
@@ -268,3 +268,24 @@ HTTP 403 do ambiente. A política restrita permanece sem expansão.
 A inspeção do SDK mostra suporte ao envio de token de autenticação nas chamadas
 de IA; isso não comprova avaliação da lista de membros pelo serviço. A
 verificação desse contrato, dos modelos e do projeto remoto continua bloqueada.
+
+### Preparação local de AI Logic
+
+`npm run dev:ai` usa modo Vite `ai-local`, porta fixa 5174 e bind localhost.
+`npm run ai:check` verifica configuração pública, SDK e toolchain sem realizar
+inferência ou consultar recursos remotos. As variáveis novas são lidas somente
+por `shared/config/env.ts`; App Check é opcional no modo normal e configurado por
+chave pública de site do reCAPTCHA Enterprise. Debug exige DEV, modo ai-local e hostname loopback; em
+produção ou outro modo a configuração é recusada.
+
+`shared/services/firebaseAppCheck.ts` inicializa o provider antes dos demais
+serviços da rota conectada, uma vez por app. A flag de debug não é um token:
+o próprio SDK gera o token no navegador para registro manual no console.
+O modo local de jogo continua sem inicializar Firebase. Nenhuma chamada
+getAI/generateContent foi liberada antes da autorização de membros no backend.
+
+A documentação oficial consultada em 2026-10-16 agora confirma os três modelos
+solicitados; acesso e cotas no projeto permanecem pendentes. App Check e login
+não comprovam aprovação. Hooks novos são preview, têm escopo de projeto e não
+cobrem streaming/Live. A proteção efetiva precisa ser desenhada e validada antes
+de expor a geração. Procedimento e fontes: [ambiente IA local](ai-local.md).

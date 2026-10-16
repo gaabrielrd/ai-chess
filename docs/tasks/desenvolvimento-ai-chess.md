@@ -54,3 +54,13 @@ autorizado para usar o Firebase 13. A validação remota está bloqueada: Firest
 Authentication e AI Logic retornam HTTP 403 na política de rede atual. Regras,
 índices, persistência de jogos, autorização efetiva da IA e suporte dos modelos
 ainda não foram validados. Nenhuma permissão foi ampliada e não houve deploy.
+
+### Atualização — ambiente local IA
+
+Os três identificadores agora constam da documentação oficial. O ambiente tem
+configuração pública local, App Check Enterprise com debug restrito, comando
+`dev:ai` em localhost:5174 e diagnóstico `ai:check`. Consulte o
+[passo a passo](../ai-local.md). A geração de tokens/registro no console e a
+validação real de autenticação, membros e modelos permanecem pendentes. A porta
+5173 estava ocupada e seu servidor foi preservado. Nenhum serviço remoto foi
+alterado ou publicado.

@@ -82,6 +82,8 @@ O E2E cobre a partida em 1280 × 720, 1366 × 768 e 1440 × 900. Detalhes em
 
 | Comando                                         | O que faz                                                           |
 | ----------------------------------------------- | ------------------------------------------------------------------- |
+| `npm run dev:ai`                                | Iniciar localhost:5174 com configuração ai-local e App Check debug  |
+| `npm run ai:check`                              | Verificar configuração e SDK sem chamar IA                          |
 | `npm run dev`                                   | Sobe o servidor de desenvolvimento com recarga automática           |
 | `npm run build`                                 | Gera a versão de produção                                           |
 | `npm run lint`                                  | Verifica problemas de código com ESLint                             |
@@ -160,6 +162,16 @@ projeto compartilhado `timekeeper-d9a0a`. Não inicializa a database `(default)`
 Analytics, Realtime Database ou Storage. O site de destino informado é
 `roda-chess`; nenhuma publicação faz parte desta entrega.
 
+## Preparar testes com IA
+
+O [passo a passo local](docs/ai-local.md) orienta configurar o app Web, AI Logic,
+App Check e login. Use `npm run ai:check` para listar pendências e `npm run dev:ai`
+para abrir o ambiente `ai-local` em localhost:5174. O SDK já está instalado;
+a configuração de debug fica somente em `.env.ai-local.local`.
+
+O diagnóstico não faz chamadas de IA. A geração e as partidas conectadas continuam
+aguardando configuração real e autorização de membros no backend.
+
 ## Limitações conhecidas
 
 - O produto é voltado ao computador; sem interface mobile ou tema claro.
@@ -169,7 +181,7 @@ Analytics, Realtime Database ou Storage. O site de destino informado é
   `ownerUid`, ordenados por `lastMoveAt`. Não grava jogos nem aprova membros.
 - Regras de backend, índice composto e autorização das chamadas de IA precisam
   de validação real; testes com SDK simulado não comprovam essas permissões.
-- Os modelos solicitados e as opções de raciocínio não têm suporte confirmado.
+- Os três modelos solicitados constam da documentação oficial; acesso no projeto e opções de raciocínio ainda precisam de teste real.
   O ambiente retornou HTTP 403 nos serviços Firebase durante a investigação
   inicial. A aplicação não oferece opções inventadas nem substituição silenciosa.
 - Em janelas com altura inferior a 620 px, a partida permite rolagem para manter

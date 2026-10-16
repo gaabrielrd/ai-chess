@@ -116,3 +116,13 @@ binários de navegador implicitamente.
 2. Rode em modo contínuo (`npm run test:watch`) e ajuste até passar.
 3. Se um teste falha após uma mudança de comportamento intencional, atualize o teste para o novo comportamento esperado.
 4. Se a falha for inesperada, corrija o código, não o teste.
+
+## Ambiente IA local
+
+Os testes de configuração cobrem debug somente em desenvolvimento ai-local,
+configuração parcial e flags inválidas. Os testes de App Check simulam o SDK e
+verificam opt-in, inicialização única, provider e recusa de debug fora de
+localhost. Os testes do diagnóstico verificam campos, projeto e toolchain sem
+rede. Esses testes não comprovam atestação real, login, aprovação ou inferência.
+`npm run ai:check` retorna pendências enquanto a configuração do console não for
+fornecida; não integra o validate, pois este continua independente de credenciais.

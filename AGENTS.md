@@ -72,6 +72,8 @@
 ## Segurança
 
 - Nunca faça commit de segredos.
+- Use App Check Enterprise; permita debug somente em DEV, modo ai-local e hostname loopback.
+- Mantenha tokens de debug no navegador e fora de código, variáveis VITE_ e logs versionados.
 
 ## Armazenamento e APIs
 

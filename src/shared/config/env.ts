@@ -23,6 +23,7 @@ export interface FirebaseSettings {
 
 export interface Env {
   readonly firebase: FirebaseSettings | null;
+  readonly appCheck: { siteKey: string; debug: boolean } | null;
   /** Modo do Vite: `development`, `production` ou um modo customizado. */
   readonly mode: string;
   readonly isProduction: boolean;
@@ -92,6 +93,17 @@ export function createEnv(raw: ImportMetaEnv): Env {
   }
   const firebase = hasFirebase ? (firebaseValues as FirebaseSettings) : null;
 
+  const siteKey = readOptional(raw, 'VITE_FIREBASE_APPCHECK_SITE_KEY');
+  const debugValue = readOptional(raw, 'VITE_FIREBASE_APPCHECK_DEBUG');
+  const debug = debugValue === 'true';
+  if (debugValue !== undefined && debugValue !== 'true' && debugValue !== 'false')
+    problems.push('VITE_FIREBASE_APPCHECK_DEBUG deve ser true ou false.');
+  if (debug && (raw.MODE !== 'ai-local' || !raw.DEV || raw.PROD))
+    problems.push('App Check debug é permitido somente em desenvolvimento no modo ai-local.');
+  if (debug && !siteKey) problems.push('App Check debug exige VITE_FIREBASE_APPCHECK_SITE_KEY.');
+  if (siteKey && !firebase)
+    problems.push('App Check exige a configuração pública completa do Firebase.');
+
   if (problems.length > 0) throw new EnvValidationError(problems);
 
   return {
@@ -99,6 +111,7 @@ export function createEnv(raw: ImportMetaEnv): Env {
     isProduction: raw.PROD,
     apiUrl,
     firebase,
+    appCheck: siteKey ? { siteKey, debug } : null,
   };
 }
 

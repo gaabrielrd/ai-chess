@@ -29,3 +29,6 @@ Thumbs.db
 # IDEs
 .vscode/
 .idea/
+
+# Logs locais da CLI Firebase podem conter dados de autenticação.
+firebase-debug*.log

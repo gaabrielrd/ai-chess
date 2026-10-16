@@ -1,0 +1,139 @@
+# Preparar Firebase AI Logic localmente
+
+Objetivo desta etapa: configurar localhost, App Check e acesso ao projeto para
+validar a integração. Não habilita partidas contra modelos. O modo `/local`
+continua isolado, sem Firebase nem fallback de IA.
+
+## 1. Habilitar AI Logic no projeto correto
+
+Abra o [console do projeto](https://console.firebase.google.com/project/timekeeper-d9a0a/overview).
+Em **AI Services → AI Logic**, conclua **Começar**, selecionando **Gemini Developer API**.
+Use o app Web existente. O SDK já está instalado: `firebase` 13.0.0 inclui
+`firebase/ai`; não é necessário instalar outro pacote nem colocar uma chave
+Gemini no frontend. Não habilite Analytics ou outros serviços sem necessidade.
+
+O [guia oficial Web](https://firebase.google.com/docs/ai-logic/get-started?platform=web)
+descreve a configuração do projeto e a inicialização do SDK. O ambiente continua
+com Node 24 e npm 10.6.0.
+
+## 2. Copiar a configuração pública do app
+
+Em **Configurações do projeto → Geral → Seus apps → app Web → Configuração do SDK**,
+copie os quatro campos para `.env.local`:
+
+```dotenv
+VITE_FIREBASE_API_KEY=valor-apiKey-do-firebaseConfig
+VITE_FIREBASE_AUTH_DOMAIN=timekeeper-d9a0a.firebaseapp.com
+VITE_FIREBASE_PROJECT_ID=timekeeper-d9a0a
+VITE_FIREBASE_APP_ID=valor-appId-do-firebaseConfig
+```
+
+Use os valores efetivos do app cadastrado. Esses campos são públicos e não
+substituem autenticação ou autorização. `.env.local` é ignorado pelo Git. Não
+copie credenciais de servidor nem a chave Gemini para variáveis VITE_.
+
+## 3. Registrar o App Check
+
+Em **Security → App Check → Apps**, selecione o mesmo app Web e confira o provider.
+O provider confirmado para este app é reCAPTCHA Enterprise: a chave **pública do site** vai no
+ambiente local. A chave **secreta** reCAPTCHA, quando exigida pelo registro, fica
+somente no console, nunca no código ou no frontend.
+
+Confira o [provider reCAPTCHA](https://firebase.google.com/docs/app-check/web/recaptcha-enterprise-provider).
+O código usa `ReCaptchaEnterpriseProvider`; provider e chave precisam corresponder ao registro do console.
+
+Copie `.env.ai-local.example` para `.env.ai-local.local` e preencha:
+
+```dotenv
+VITE_FIREBASE_APPCHECK_SITE_KEY=chave-publica-do-site
+VITE_FIREBASE_APPCHECK_DEBUG=true
+```
+
+A chave fornecida na conversa foi salva somente no arquivo local ignorado.
+Não adicione localhost aos domínios reCAPTCHA para contornar a atestação;
+o procedimento local usa o provider de debug.
+
+## 4. Verificar e iniciar
+
+```bash
+npm run ai:check
+npm run dev:ai
+```
+
+`ai:check` verifica configuração, SDK e toolchain sem chamar modelos, imprimir
+valores ou alterar recursos remotos. Retorna código 1 enquanto houver campos
+pendentes. Código 0 significa configuração local preenchida, não acesso remoto
+comprovado.
+
+Abra [localhost](http://localhost:5174/firebase). `dev:ai` usa a porta fixa 5174,
+modo Vite `ai-local` e bind em localhost. A aplicação recusa debug em produção,
+em outro modo Vite ou em hostname externo. O comando normal `npm run dev`
+não carrega `.env.ai-local.local`.
+
+## 5. Registrar o token de debug
+
+Com `/firebase` aberto, abra o console do navegador. O SDK imprime o token App Check
+de debug. No Firebase, vá a **App Check → Apps → menu do app → Gerenciar tokens de
+depuração** e registre esse token com um nome que identifique seu computador.
+Recarregue a página.
+
+O token de debug é diferente da chave pública fornecida. Não o coloque no código,
+em arquivos versionados, em variáveis VITE_ ou na conversa. O SDK o mantém no
+navegador. Veja o [procedimento de debug](https://firebase.google.com/docs/app-check/web/debug-provider).
+
+## 6. Validar sessão e aprovação
+
+No console, confira o provedor Google em Authentication e `localhost` nos domínios
+autorizados. Isso é configuração de Authentication, distinta dos domínios reCAPTCHA.
+Depois use **Entrar com Google** na página `/firebase`.
+
+A aplicação consulta aprovação em `members/<e-mail em minúsculas>` e jogos por
+`ownerUid`, exclusivamente na database **ai-chess**. A aprovação deve ser
+administrada pelo proprietário no console. As regras do backend precisam permitir
+somente leitura autorizada; não use regras abertas ou a database `(default)` para
+fazer o teste passar. A criação/escrita de partidas remotas continua fora desta etapa.
+
+## 7. Preparar o teste de geração
+
+A [lista oficial de modelos](https://firebase.google.com/docs/ai-logic/models)
+consultada em 2026-10-16 confirma `gemini-3.5-flash-lite`, `gemini-3.8-flash` e
+`gemini-4-argon`. Os dois primeiros não exigem Blaze com Gemini Developer API;
+Argon exige Blaze. Isso não confirma disponibilidade, cotas ou faturamento no
+projeto específico. Não trocamos modelos automaticamente.
+
+Antes da chamada real, precisa existir autorização de membros na fronteira
+confiável. App Check atesta o app; não avalia `members`. O
+[modo de usuários autenticados](https://firebase.google.com/docs/ai-logic/auth-mode)
+exige login, mas não restringe por membro aprovado. Mudanças nesse modo são do
+projeto inteiro, inclusive outros apps.
+
+Os [hooks de AI Logic](https://firebase.google.com/docs/ai-logic/pre-and-post-request-scripts)
+podem bloquear requisições por dados de autenticação, mas são preview, exigem
+Functions/Blaze, têm alcance global no projeto e não interceptam streaming/Live.
+Assim, não basta instalar um hook para afirmar que todas as chamadas estão
+protegidas. O desenho precisa preservar os outros apps do projeto compartilhado.
+Nenhum hook, permissão, regra ou enforcement remoto foi modificado nesta etapa.
+
+Com configuração e autorização verificadas, o próximo incremento será uma chamada
+controlada pelo adaptador `ai-player`, usando `getAI` com `GoogleAIBackend` e
+`getGenerativeModel`, seguida de validação independente da resposta de xadrez.
+Pensamento/raciocínio só será oferecido após confirmar as opções por modelo;
+o [guia oficial](https://firebase.google.com/docs/ai-logic/thinking) informa diferenças
+entre modelos. Esta preparação não oferece um seletor fictício nem chama IA no boot.
+
+## Diagnóstico de falhas
+
+| Sinal                       | Verificação                                                                                  |
+| --------------------------- | -------------------------------------------------------------------------------------------- |
+| Firebase incompleto         | Preencher os quatro campos reais do app e reiniciar Vite                                     |
+| App Check debug exige chave | Preencher a chave pública no arquivo ai-local                                                |
+| App Check rejeitado         | Conferir app, provider e token debug registrado no console                                   |
+| Login cancelado/bloqueado   | Conferir Google e domínio autorizado em Authentication                                       |
+| Acesso não autorizado       | Conferir membro e regras da database ai-chess                                                |
+| 403 ou erro de rede         | Distinguir rede, APIs desabilitadas, App Check, regras e permissões; não desativar proteções |
+| Modelo indisponível         | Manter o erro explícito; não fazer fallback para outro modelo ou oponente local              |
+
+A consulta da configuração pela CLI neste ambiente falhou com rede/DNS e registros
+HTTP 403, inclusive na tentativa com acesso ampliado ao terminal. Isso não prova
+que o projeto esteja mal configurado. Logs `firebase-debug*.log` são ignorados;
+saídas de autenticação da CLI não devem ser impressas nem versionadas.

@@ -129,7 +129,7 @@ Visitantes não aprovados, jogadores em celular e pessoas procurando partidas co
 - **RN-06:** troca de configuração não altera movimentos anteriores nem uma chamada já iniciada. Respostas para uma revisão superada não podem ser aplicadas.
 - **RN-07:** empate por afogamento e posição morta encerra automaticamente; repetição tripla e regra dos 50 movimentos permitem reivindicação pela parte elegível; repetição quíntupla e 75 movimentos encerram automaticamente, respeitada a precedência do mate. Empate acordado exige aceitação explícita.
 - **RN-08:** exclusão remove a partida do acesso pelo aplicativo, incluindo histórico e explicações associados; não promete apagar imediatamente backups internos do provedor.
-- **RN-09:** os identificadores de modelos foram escolhidos pelo usuário e não tiveram suporte confirmado. A implementação deve verificar disponibilidade e níveis de raciocínio antes de oferecê-los como utilizáveis.
+- **RN-09:** os identificadores escolhidos pelo usuário constam da documentação oficial consultada em 2026-10-16; o acesso no projeto e as opções de raciocínio precisam de validação real. A implementação deve verificar disponibilidade e níveis de raciocínio antes de oferecê-los como utilizáveis.
 
 ## 7. Dados e arquivos
 
@@ -153,7 +153,7 @@ Importação, exportação e upload de arquivos não fazem parte da primeira ver
 | Armazenamento e autorização Firebase                      | Jogos privados e lista de aprovação           | Não confirmar operações não persistidas; bloquear acesso não autorizado |
 | Firebase AI Logic via `firebase/ai`, Gemini Developer API | Jogada, explicação e decisões de empate da IA | Preservar posição, respeitar tentativas e informar indisponibilidade    |
 
-Modelos solicitados: `gemini-3.5-flash-lite`, `gemini-3.8-flash` e `gemini-4-argon`. Modelo inicial: `gemini-3.5-flash-lite`, com raciocínio padrão. Não há lista de níveis inventada ou garantia de suporte. O projeto Firebase existente foi informado pelo usuário, mas não foi inspecionado. A consulta à documentação oficial foi bloqueada por HTTP 403 no ambiente; a compatibilidade e a proteção efetiva das chamadas de IA são verificações obrigatórias da integração, não funcionalidades já implementadas.
+Modelos solicitados: `gemini-3.5-flash-lite`, `gemini-3.8-flash` e `gemini-4-argon`. Modelo inicial: `gemini-3.5-flash-lite`, com raciocínio padrão. Os três identificadores foram confirmados na documentação oficial em 2026-10-16. Não há lista de níveis inventada nem garantia de acesso no projeto. A configuração pública e o provider App Check Enterprise foram fornecidos; geração real, cotas, regras e proteção de membros continuam pendentes de verificação.
 
 ## 9. Interface e estados
 

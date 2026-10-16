@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   getAuth: vi.fn(() => 'auth'),
   getFirestore: vi.fn(() => 'db'),
 }));
+vi.mock('../firebaseAppCheck', () => ({ initializeFirebaseAppCheck: vi.fn() }));
 vi.mock('@/shared/config', () => ({ env: mocks.env }));
 vi.mock('firebase/app', () => ({ getApps: mocks.getApps, initializeApp: mocks.initializeApp }));
 vi.mock('firebase/auth', () => ({ getAuth: mocks.getAuth }));
