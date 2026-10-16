@@ -7,7 +7,7 @@ vi.mock('firebase/functions', () => ({
   getFunctions: mocks.getFunctions,
   httpsCallable: () => mocks.call,
 }));
-import { aiProbeError, testAiConnection } from '../services/backendProbe';
+import { aiProbeError, testAiConnection, loadAiCatalog } from '../services/backendProbe';
 beforeEach(() => vi.clearAllMocks());
 
 it('envia somente o teste fixo ao backend e aceita abertura legal', async () => {
@@ -21,11 +21,12 @@ it('envia somente o teste fixo ao backend e aceita abertura legal', async () => 
   });
   expect(await testAiConnection()).toEqual({
     model: 'gemini-3.5-flash-lite',
+    thinking: 'default',
     san: 'e4',
     explanation: 'Controla o centro.',
   });
   expect(mocks.getFunctions).toHaveBeenCalledWith('app', 'us-central1');
-  expect(mocks.call).toHaveBeenCalledWith({});
+  expect(mocks.call).toHaveBeenCalledWith({ model: 'gemini-3.5-flash-lite', thinking: 'default' });
 });
 
 it('recusa resultado incompatível antes de mostrar sucesso', async () => {
@@ -58,4 +59,30 @@ it('explica erros sem revelar mensagens internas nem fazer fallback', () => {
   ])
     expect(aiProbeError({ code: `functions/${code}`, message: 'segredo' })).toContain(message);
   expect(aiProbeError(new Error('segredo'))).not.toContain('segredo');
+});
+
+it('aceita o modelo e nível escolhidos e rejeita uma resposta de outra configuração', async () => {
+  const pair = { model: 'gemini-4-argon', thinking: 'high' as const };
+  const result = { ...pair, move: { from: 'e2', to: 'e4' }, san: 'e4', explanation: 'Centro.' };
+  mocks.call.mockResolvedValue({ data: result });
+  expect(await testAiConnection(pair)).toEqual({ ...pair, san: 'e4', explanation: 'Centro.' });
+  expect(mocks.call).toHaveBeenCalledWith(pair);
+  mocks.call.mockResolvedValue({ data: { ...result, thinking: 'low' } });
+  await expect(testAiConnection(pair)).rejects.toThrow('Resposta de teste inválida');
+});
+
+it('valida catálogo completo sem aceitar duplicatas ou pares não suportados', async () => {
+  const { INITIAL_CAPABILITIES } = await import('../model/aiConfiguration');
+  mocks.call.mockResolvedValue({ data: { configurations: INITIAL_CAPABILITIES } });
+  expect(await loadAiCatalog()).toEqual(INITIAL_CAPABILITIES);
+  expect(mocks.call).toHaveBeenCalledWith({ action: 'catalog' });
+  for (const configurations of [
+    [],
+    INITIAL_CAPABILITIES.slice(1),
+    [...INITIAL_CAPABILITIES.slice(1), INITIAL_CAPABILITIES[1]],
+    INITIAL_CAPABILITIES.map((item) => ({ ...item, available: 'yes' })),
+  ]) {
+    mocks.call.mockResolvedValue({ data: { configurations } });
+    await expect(loadAiCatalog()).rejects.toThrow('Catálogo');
+  }
 });

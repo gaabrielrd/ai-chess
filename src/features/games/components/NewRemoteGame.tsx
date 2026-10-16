@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { AiConfigurationFields, DEFAULT_AI, useAiCatalog } from '@/features/ai-player';
 import { Button, Card, ErrorState, Select } from '@/shared/ui';
 import {
   createRemoteGamesService,
@@ -10,6 +11,8 @@ import styles from './NewRemoteGame.module.css';
 
 export function NewRemoteGame({ service: provided }: { service?: RemoteGamesService }) {
   const [service] = useState(() => provided ?? createRemoteGamesService());
+  const [config, setConfig] = useState(DEFAULT_AI);
+  const { ready } = useAiCatalog();
   const [color, setColor] = useState<'w' | 'b' | 'random'>('w');
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('');
@@ -23,7 +26,12 @@ export function NewRemoteGame({ service: provided }: { service?: RemoteGamesServ
     setError('');
     pending.current ??= crypto.randomUUID();
     try {
-      const result = await service.command({ action: 'create', id: pending.current, color });
+      const result = await service.command({
+        action: 'create',
+        id: pending.current,
+        color,
+        ...config,
+      });
       pending.current = null;
       await navigate(`/firebase/${result.id}`);
     } catch (failure) {
@@ -36,7 +44,15 @@ export function NewRemoteGame({ service: provided }: { service?: RemoteGamesServ
   return (
     <Card title="Nova partida contra IA">
       <div className={styles.content}>
-        <p>Gemini 3.5 Flash-Lite · raciocínio padrão · salvo na sua conta</p>
+        <p>Escolha uma combinação validada em Teste de IA. A partida fica salva na sua conta.</p>
+        <AiConfigurationFields
+          value={config}
+          disabled={busy}
+          onChange={(value) => {
+            setConfig(value);
+            pending.current = null;
+          }}
+        />
         <Select
           label="Sua cor"
           value={color}
@@ -52,7 +68,7 @@ export function NewRemoteGame({ service: provided }: { service?: RemoteGamesServ
           }}
         />
         <Button
-          disabled={busy}
+          disabled={busy || !ready}
           onClick={() => {
             void create();
           }}

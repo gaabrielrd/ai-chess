@@ -6,6 +6,7 @@ export function remoteFixture(values: Partial<RemoteGame> = {}): RemoteGame {
     ownerUid: 'alice',
     human: 'w',
     revision: 0,
+    settingsRevision: 0,
     createdAt: '2026-10-16T00:00:00Z',
     updatedAt: '2026-10-16T00:00:00Z',
     lastMoveAt: '2026-10-16T00:00:00Z',

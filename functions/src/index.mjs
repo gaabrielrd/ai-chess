@@ -7,6 +7,7 @@ import { createProbe } from './probe.mjs';
 import { authorizeMember } from './access.mjs';
 import { createGameService } from './games.mjs';
 import { firestoreGameStore } from './gameStore.mjs';
+import { firestoreModelStore } from './modelStore.mjs';
 import { geminiGenerate } from './gemini.mjs';
 
 const geminiKey = defineSecret('AI_CHESS_GEMINI_API_KEY');
@@ -32,6 +33,7 @@ export const aiChessGame = onCall(
     };
     return createGameService({
       store: firestoreGameStore(db),
+      checkConfiguration: (actor, config) => firestoreModelStore(db).require(actor, config),
       authorize: (value) => authorizeMember(value, access),
       generate: (value) => geminiGenerate(geminiKey.value(), value),
     })(request);
@@ -54,12 +56,15 @@ export const aiChessProbe = onCall(
     const db = getFirestore(app, 'ai-chess');
     const auth = getAuth(app);
     return createProbe({
+      models: firestoreModelStore(db),
       getUser: (uid) => auth.getUser(uid),
       isApproved: async (email) =>
         (await db.collection('members').doc(email).get()).data()?.approved === true,
-      generate: ({ prompt, legal }) =>
+      generate: ({ prompt, legal, model, thinking }) =>
         geminiGenerate(geminiKey.value(), {
           prompt,
+          model,
+          thinking,
           schema: {
             type: 'object',
             properties: {

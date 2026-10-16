@@ -45,6 +45,7 @@ test('teste autorizado devolve uma abertura legal com explicação e revalida ap
     san: 'e4',
     explanation: 'Ocupa o centro e libera o bispo.',
     model: 'gemini-3.5-flash-lite',
+    thinking: 'default',
   });
   assert.equal(service.calls, 1);
   assert.deepEqual(service.emails, ['alice@example.com', 'alice@example.com']);

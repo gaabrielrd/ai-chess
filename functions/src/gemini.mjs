@@ -1,17 +1,27 @@
 import { GoogleGenAI } from '@google/genai';
-export const GAME_MODEL = 'gemini-3.5-flash-lite';
+import { configuration } from './models.mjs';
 
-export function geminiGenerate(apiKey, { prompt, schema }) {
-  const client = new GoogleGenAI({ apiKey });
+export function geminiGenerate(
+  apiKey,
+  { prompt, schema, model, thinking },
+  client = new GoogleGenAI({ apiKey }),
+) {
+  const config = configuration(model, thinking);
   return client.models
     .generateContent({
-      model: GAME_MODEL,
+      model: config.model,
       contents: prompt,
       config: {
         httpOptions: { timeout: 60000, retryOptions: { attempts: 1 } },
         maxOutputTokens: 4096,
         responseMimeType: 'application/json',
         responseJsonSchema: schema,
+        thinkingConfig: {
+          includeThoughts: false,
+          ...(config.thinking !== 'default'
+            ? { thinkingLevel: config.thinking.toUpperCase() }
+            : {}),
+        },
       },
     })
     .then((response) => response.text);

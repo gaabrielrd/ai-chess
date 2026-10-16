@@ -1,0 +1,69 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { after, test } from 'node:test';
+import { initializeApp, deleteApp } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
+import { firestoreModelStore } from '../../functions/src/modelStore.mjs';
+import { createProbe, WEB_APP_ID } from '../../functions/src/probe.mjs';
+
+assert.equal(process.env.FIRESTORE_EMULATOR_HOST, '127.0.0.1:8085');
+const app = initializeApp({ projectId: 'demo-ai-chess' }, 'models-test');
+const db = getFirestore(app, 'ai-chess');
+const models = firestoreModelStore(db);
+after(async () => {
+  await db.terminate();
+  await deleteApp(app);
+});
+
+test('validações são privadas por membro, atômicas e preservam seus outros campos', async () => {
+  const actor = { uid: randomUUID(), email: `models-${randomUUID()}@example.com` };
+  const other = { uid: randomUUID(), email: `models-${randomUUID()}@example.com` };
+  await db.collection('members').doc(actor.email).set({ approved: true, name: 'Preservado' });
+  await db.collection('members').doc(other.email).set({ approved: true });
+  const first = { model: 'gemini-3.8-flash', thinking: 'low' },
+    second = { model: 'gemini-4-argon', thinking: 'high' };
+  await assert.rejects(models.require(actor, first), { code: 'failed-precondition' });
+  await Promise.all([models.save(actor, first), models.save(actor, second)]);
+  await models.require(actor, first);
+  await models.require(actor, second);
+  assert.equal((await models.list(actor)).filter((item) => item.validatedAt).length, 2);
+  await assert.rejects(models.require(other, first), { code: 'failed-precondition' });
+  assert.equal((await db.collection('members').doc(actor.email).get()).data().name, 'Preservado');
+  await db.collection('members').doc(actor.email).update({ approved: false });
+  for (const operation of [
+    () => models.list(actor),
+    () => models.require(actor, first),
+    () => models.save(actor, first),
+  ])
+    await assert.rejects(operation(), { code: 'permission-denied' });
+});
+
+test('revogação durante teste impede liberar combinação mesmo após abertura legal', async () => {
+  const uid = randomUUID(),
+    email = `models-${randomUUID()}@example.com`;
+  const ref = db.collection('members').doc(email);
+  await ref.set({ approved: true });
+  const run = createProbe({
+    models,
+    getUser: async () => ({
+      email,
+      emailVerified: true,
+      disabled: false,
+      providerData: [{ providerId: 'google.com' }],
+    }),
+    isApproved: async () => (await ref.get()).data()?.approved === true,
+    generate: async () => {
+      await ref.update({ approved: false });
+      return JSON.stringify({ move: 'e2e4', explanation: 'Centro.' });
+    },
+  });
+  await assert.rejects(
+    run({
+      auth: { uid, token: { firebase: { sign_in_provider: 'google.com' } } },
+      app: { appId: WEB_APP_ID },
+      data: { model: 'gemini-4-argon', thinking: 'high' },
+    }),
+    { code: 'permission-denied' },
+  );
+  assert.equal((await ref.get()).data().aiValidations, undefined);
+});

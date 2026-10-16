@@ -325,11 +325,12 @@ integra test/validate. O frontend chama aiChessProbe por firebase/functions,
 carregado sob demanda no serviço ai-player. Nenhum SDK administrativo ou secret
 entra no navegador. O modo local não inicializa Firebase.
 
-A função testa apenas uma abertura legal com o modelo padrão. App Check,
+A função testa uma abertura legal com um par do catálogo fechado. App Check,
 identidade Google ativa/verificada e aprovação atual em ai-chess são exigidos
 antes da geração e revalidados antes da resposta. JSON e xadrez são validados no
 servidor e a abertura é conferida novamente no cliente. Sem gravação de jogos,
-retry automático ou opções de raciocínio ainda não testadas.
+retry automático ou liberação de pares sem teste válido. As evidências de teste
+são privadas por membro, conforme a ADR 0020.
 
 ### Partidas conectadas
 
@@ -395,3 +396,17 @@ consultas periódicas. Revisões anteriores são ignoradas. Uma revisão nova li
 a espera da operação antiga mesmo que sua chamada HTTP ainda esteja aberta.
 Esse caminho só lê Firestore e preserva autorização, legalidade, revisões e
 idempotência no backend; não exige nova publicação de funções ou regras.
+
+### Catálogo de modelos e configuração por chamada
+
+A [ADR 0020](decisions/0020-catalogo-validado-e-configuracao-da-ia.md) define o catálogo
+fechado de três modelos e níveis documentados. aiChessProbe consulta o catálogo
+sem gerar ou testa um par com abertura fixa, revalida acesso e grava evidência
+privada em members/<email>.aiValidations. Criação/configuração exigem validação
+no backend para novos pares; o padrão já validado continua compatível.
+
+ai-player exporta o provider, seletores, tipos e rótulos públicos. access monta o
+provider somente após aprovação. games seleciona pares validados e persiste a
+escolha com settingsRevision independente da posição. A chamada ativa guarda o
+par original e o histórico guarda o par efetivamente utilizado, preservando
+alterações feitas enquanto a geração ocorre. O modo local permanece isolado.

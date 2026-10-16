@@ -1,3 +1,5 @@
+import { aiLabel, AI_MODELS, THINKING_LABELS } from '@/features/ai-player';
+import { GameAiSettings } from './GameAiSettings';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ArrowLeft, Bot, Flag, Handshake, Trash2, UserRound } from 'lucide-react';
@@ -76,7 +78,10 @@ export function RemoteGamePage({
               <Bot className="icon" aria-hidden="true" />
             </span>
             <strong>Gemini</strong>
-            <span>3.5 Flash-Lite</span>
+            <span>
+              {AI_MODELS.find((item) => item.model === game.model)?.label.replace('Gemini ', '') ??
+                game.model}
+            </span>
             <span className={styles.colorTag}>{game.human === 'w' ? 'Pretas' : 'Brancas'}</span>
           </div>
           <ChessBoard
@@ -109,7 +114,9 @@ export function RemoteGamePage({
           </div>
           <section className={styles.status} aria-label="Status">
             <div aria-live="polite" role="status" aria-label="Estado da partida">
-              <span className={styles.eyebrow}>{result} · raciocínio padrão</span>
+              <span className={styles.eyebrow}>
+                {result} · {THINKING_LABELS[game.thinking]}
+              </span>
               <h2>{status}</h2>
               {chess.isCheck() && !game.outcome && <p>Xeque!</p>}
               <p className={styles.message}>{game.ai.error ?? game.message}</p>
@@ -133,6 +140,13 @@ export function RemoteGamePage({
               </p>
             )}
           </section>
+          <GameAiSettings
+            game={game}
+            disabled={blocked}
+            onSave={(config) =>
+              state.action('configure', { ...config, settingsRevision: game.settingsRevision ?? 0 })
+            }
+          />
           <section className={styles.historySection} aria-label="Histórico de movimentos">
             <div className={styles.historyTitle}>
               <h3>Movimentos</h3>
@@ -184,7 +198,11 @@ export function RemoteGamePage({
                   <details className={styles.help} key={index}>
                     <summary>IA · {move.san}</summary>
                     <p>{move.explanation}</p>
-                    <p>{move.model} · raciocínio padrão</p>
+                    <p>
+                      {move.model && move.thinking
+                        ? aiLabel({ model: move.model, thinking: move.thinking })
+                        : ''}
+                    </p>
                   </details>
                 ))}
             </div>

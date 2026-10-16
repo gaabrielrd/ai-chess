@@ -1,0 +1,8 @@
+.settings {
+  composes: help from './LocalGamesPage.module.css';
+  flex-shrink: 0;
+}
+.settings[open] {
+  max-height: 40vh;
+  overflow-y: auto;
+}

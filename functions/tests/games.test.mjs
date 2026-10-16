@@ -12,6 +12,7 @@ function setup(
       offerDraw: false,
       explanation: 'Controla uma casa.',
     }),
+  options = {},
 ) {
   let game = null;
   let clock = 1000000;
@@ -19,6 +20,7 @@ function setup(
   const service = createGameService({
     authorize: async () => ({ uid: 'alice', email: 'alice@example.com' }),
     generate,
+    ...options,
     now: () => clock,
     store: {
       transact: async (_actor, _id, change) => {
@@ -254,4 +256,90 @@ test('campos arbitrários são negados e exclusão é idempotente', async () => 
   await app.run('delete');
   await app.run('delete');
   assert.equal(app.game, null);
+});
+
+test('bloqueia combinações não validadas e rejeita nível incompatível antes de gerar', async () => {
+  const app = setup();
+  await assert.rejects(
+    app.run('create', { color: 'w', model: 'gemini-3.8-flash', thinking: 'low' }),
+    { code: 'failed-precondition' },
+  );
+  await assert.rejects(
+    app.run('create', { color: 'w', model: 'gemini-4-argon', thinking: 'minimal' }),
+    { code: 'invalid-argument' },
+  );
+  await app.run('create', { color: 'w' });
+  await assert.rejects(
+    app.run('configure', { settingsRevision: 0, model: 'gemini-4-argon', thinking: 'high' }),
+    { code: 'failed-precondition' },
+  );
+  assert.equal(app.game.model, 'gemini-3.5-flash-lite');
+});
+
+test('configuração tem revisão própria, persiste e recusa concorrência sem mover peças', async () => {
+  const app = setup(undefined, { checkConfiguration: async () => {} });
+  await app.run('create', { color: 'w', model: 'gemini-3.8-flash', thinking: 'medium' });
+  await app.run('configure', { settingsRevision: 0, model: 'gemini-4-argon', thinking: 'high' });
+  assert.equal(app.game.revision, 0);
+  assert.equal(app.game.settingsRevision, 1);
+  assert.equal(app.game.moves.length, 0);
+  assert.equal(app.game.model, 'gemini-4-argon');
+  await assert.rejects(
+    app.run('configure', {
+      commandId: commandId + '2',
+      settingsRevision: 0,
+      model: 'gemini-3.8-flash',
+      thinking: 'low',
+    }),
+    { code: 'aborted' },
+  );
+  await app.run('configure', { settingsRevision: 0, model: 'gemini-4-argon', thinking: 'high' });
+  assert.equal(app.game.settingsRevision, 1);
+});
+
+test('troca durante geração vale na próxima chamada e preserva a configuração de cada lance', async () => {
+  let release, started;
+  const calls = [];
+  const ready = new Promise((resolve) => {
+    started = resolve;
+  });
+  const app = setup(
+    (config) => {
+      calls.push({ model: config.model, thinking: config.thinking });
+      if (calls.length === 1) {
+        started();
+        return new Promise((resolve) => {
+          release = resolve;
+        });
+      }
+      return Promise.resolve(
+        JSON.stringify({ move: 'g1f3', offerDraw: false, explanation: 'Desenvolve.' }),
+      );
+    },
+    { checkConfiguration: async () => {} },
+  );
+  await app.run('create', { color: 'b' });
+  const first = app.run('advance');
+  await ready;
+  const lease = app.game.ai.token;
+  await app.run('configure', { settingsRevision: 0, model: 'gemini-4-argon', thinking: 'high' });
+  assert.equal(app.game.ai.token, lease);
+  assert.equal(app.game.ai.model, 'gemini-3.5-flash-lite');
+  assert.equal(app.game.revision, 0);
+  release(JSON.stringify({ move: 'e2e4', offerDraw: false, explanation: 'Centro.' }));
+  await first;
+  assert.equal(app.game.model, 'gemini-4-argon');
+  assert.equal(app.game.thinking, 'high');
+  assert.equal(app.game.settingsRevision, 1);
+  assert.equal(app.game.commands.includes(commandId), true);
+  assert.equal(app.game.moves[0].model, 'gemini-3.5-flash-lite');
+  assert.equal(app.game.moves[0].thinking, 'default');
+  await app.run('move', { commandId: commandId + '2', move: { from: 'e7', to: 'e5' } });
+  await app.run('advance');
+  assert.equal(app.game.moves[2].model, 'gemini-4-argon');
+  assert.equal(app.game.moves[2].thinking, 'high');
+  assert.deepEqual(calls, [
+    { model: 'gemini-3.5-flash-lite', thinking: 'default' },
+    { model: 'gemini-4-argon', thinking: 'high' },
+  ]);
 });

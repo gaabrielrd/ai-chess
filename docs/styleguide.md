@@ -47,6 +47,11 @@ acessível, além de tooltip com jogador/cor em vantagem; carregamento, falha e
 resultados encerrados têm estados próprios. A barra não reduz as dimensões
 contratadas do tabuleiro nas três resoluções de referência.
 
+Nas partidas conectadas, Configurar IA é uma seção recolhível do painel. Ao
+abrir, tem rolagem própria e altura máxima de 40vh, preservando o espaço do
+tabuleiro. Os seletores usam o kit local e distinguem configuração da próxima
+chamada e da chamada em andamento.
+
 Seleção, destinos legais, último lance e xeque possuem tratamentos diferentes.
 Brancas e pretas usam SVGs locais com preenchimento e contorno contrastantes;
 a leitura não depende de caracteres Unicode ou da fonte instalada.

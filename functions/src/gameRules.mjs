@@ -1,6 +1,6 @@
 import { Chess } from 'chess.js';
 import { HttpsError } from 'firebase-functions/v2/https';
-import { GAME_MODEL } from './gemini.mjs';
+import { GAME_MODEL } from './models.mjs';
 
 export function invalid(message) {
   return new HttpsError('failed-precondition', message);
@@ -50,7 +50,9 @@ export function appendMove(game, move, source, at, explanation = '') {
     source,
     at,
     ...(played.promotion ? { promotion: played.promotion } : {}),
-    ...(source === 'ai' ? { explanation, model: GAME_MODEL, thinking: 'default' } : {}),
+    ...(source === 'ai'
+      ? { explanation, model: game.model ?? GAME_MODEL, thinking: game.thinking ?? 'default' }
+      : {}),
   };
   const next = {
     ...game,
@@ -66,6 +68,8 @@ export function aiRequest(game) {
   const { chess } = gamePosition(game);
   const draw = game.drawOffer === 'human';
   return {
+    model: game.model ?? GAME_MODEL,
+    thinking: game.thinking ?? 'default',
     prompt: `Você joga xadrez contra um humano. FEN: ${chess.fen()}\nHistórico PGN: ${chess.pgn()}\n${draw ? 'O humano ofereceu empate. Decida aceitar ou recusar, sem jogar.' : `Escolha um movimento legal em UCI (promoção obrigatória quando aplicável). ${game.computerOfferedAt === game.moves.length ? 'Não ofereça empate novamente neste turno.' : 'Você pode propor empate em vez de executar o movimento.'}`}\nResponda somente JSON com uma explicação curta em português (até 400 caracteres). Não inclua raciocínio interno.`,
     schema: draw
       ? {

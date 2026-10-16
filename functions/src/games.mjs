@@ -1,7 +1,7 @@
 import { HttpsError } from 'firebase-functions/v2/https';
 import { randomUUID } from 'node:crypto';
 import { appendMove, canClaim, gamePosition, invalid, aiRequest, parseTurn } from './gameRules.mjs';
-import { GAME_MODEL } from './gemini.mjs';
+import { configuration, requireValidated } from './models.mjs';
 
 const LEASE_MS = 270000;
 function finish(game, at) {
@@ -24,7 +24,8 @@ function validate(data) {
   )
     throw new HttpsError('invalid-argument', 'Identificador inválido.');
   const fields = {
-    create: ['action', 'id', 'color'],
+    create: ['action', 'id', 'color', 'model', 'thinking'],
+    configure: ['action', 'id', 'revision', 'commandId', 'settingsRevision', 'model', 'thinking'],
     move: ['action', 'id', 'revision', 'commandId', 'move'],
     advance: ['action', 'id', 'revision'],
     resign: ['action', 'id', 'revision', 'commandId'],
@@ -35,6 +36,13 @@ function validate(data) {
   }[data.action];
   if (!Array.isArray(fields) || Object.keys(data).some((key) => !fields.includes(key)))
     throw new HttpsError('invalid-argument', 'Comando inválido.');
+  if (data.action === 'create' || data.action === 'configure')
+    configuration(data.model, data.thinking);
+  if (
+    data.action === 'configure' &&
+    (!Number.isSafeInteger(data.settingsRevision) || data.settingsRevision < 0)
+  )
+    throw new HttpsError('invalid-argument', 'Revisão de configuração inválida.');
   if (data.action === 'create') {
     if (!['w', 'b', 'random'].includes(data.color))
       throw new HttpsError('invalid-argument', 'Cor inválida.');
@@ -86,11 +94,18 @@ export function createGameService({
   now = Date.now,
   uuid = randomUUID,
   random = Math.random,
+  checkConfiguration = async (_actor, config) => {
+    requireValidated({}, config);
+  },
 }) {
   return async (request) => {
     const actor = await authorize(request);
     const data = request.data;
     validate(data);
+    const requested = ['create', 'configure'].includes(data.action)
+      ? configuration(data.model, data.thinking)
+      : null;
+    if (requested) await checkConfiguration(actor, requested);
     const at = () => new Date(now()).toISOString();
     if (data.action === 'create')
       return store.transact(actor, data.id, (game) => {
@@ -111,8 +126,8 @@ export function createGameService({
           computerOfferedAt: null,
           ai: { phase: 'idle', attempts: 0 },
           commands: [],
-          model: GAME_MODEL,
-          thinking: 'default',
+          ...requested,
+          settingsRevision: 0,
           message: 'Partida criada. Movimentos são salvos no Firebase.',
         };
         return { write: created, value: { id: created.id } };
@@ -122,6 +137,21 @@ export function createGameService({
         if (data.action === 'delete' && !game) return { value: { id: data.id } };
         requireGame(game);
         if (game.commands.includes(data.commandId)) return { value: { id: game.id } };
+        if (data.action === 'configure') {
+          if (game.outcome) throw invalid('A partida já terminou.');
+          if ((game.settingsRevision ?? 0) !== data.settingsRevision)
+            throw new HttpsError('aborted', 'A configuração mudou em outra aba.');
+          return {
+            write: {
+              ...game,
+              ...requested,
+              settingsRevision: (game.settingsRevision ?? 0) + 1,
+              updatedAt: at(),
+              commands: [...game.commands.slice(-15), data.commandId],
+            },
+            value: { id: game.id },
+          };
+        }
         requireRevision(game, data.revision);
         if (data.action === 'delete') return { write: null, value: { id: game.id } };
         if (game.outcome) throw invalid('A partida já terminou.');
@@ -179,7 +209,13 @@ export function createGameService({
         return { value: { busy: true } };
       const next = {
         ...game,
-        ai: { phase: 'thinking', token, leaseUntil: now() + LEASE_MS, attempts: 0 },
+        ai: {
+          phase: 'thinking',
+          token,
+          leaseUntil: now() + LEASE_MS,
+          attempts: 0,
+          ...configuration(game.model, game.thinking),
+        },
       };
       return { write: next, value: { game: next } };
     });
@@ -197,7 +233,13 @@ export function createGameService({
           game.ai.leaseUntil <= now()
         )
           throw new HttpsError('aborted', 'Resposta antiga descartada. A partida já mudou.');
-        const next = change(game);
+        const next = {
+          ...change(game),
+          model: game.model,
+          thinking: game.thinking,
+          settingsRevision: game.settingsRevision ?? 0,
+          commands: game.commands,
+        };
         return { write: next, value: { id: data.id } };
       });
     };

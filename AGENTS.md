@@ -55,7 +55,8 @@
 - O escopo aprovado está em `docs/prd.md`; as fronteiras planejadas estão na seção `Decisões do produto` de `docs/architecture.md`.
 - A ADR 0015 autoriza autenticação real e backend Firebase para este produto, preservando as demais regras do template.
 - Aprovação de membros e propriedade dos jogos devem ser verificadas no backend; proteger também chamadas de IA, sem depender de bloqueios visuais.
-- Confirmar suporte dos modelos e opções de raciocínio na integração antes de oferecê-los; não inventar disponibilidade nem substituir modelos silenciosamente.
+- Confirmar suporte dos modelos e opções de raciocínio na integração antes de oferecê-los; exigir evidência do backend por combinação para novos pares, sem substituir modelos silenciosamente (ADR 0020).
+- Mantenha settingsRevision independente da posição: mudanças de configuração valem na próxima chamada; preserve o par da reserva ativa e os metadados históricos de cada lance.
 - Validar movimentos independentemente do modelo e impedir duplicação de jogadas na persistência/retomada.
 - O modo local é explícito, usa dados isolados no navegador e motor local com três dificuldades; nunca inicializa Firebase nem funciona como fallback silencioso de falhas da IA.
 

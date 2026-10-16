@@ -4,19 +4,31 @@ import { expect, it, vi } from 'vitest';
 import { AiConnectionTest } from '../components/AiConnectionTest';
 
 it('só chama após clique, mostra carregamento e apresenta a jogada validada', async () => {
-  let finish!: (value: { model: string; san: string; explanation: string }) => void;
+  let finish!: (value: {
+    model: string;
+    thinking: 'default';
+    san: string;
+    explanation: string;
+  }) => void;
   const run = vi.fn(
     () =>
-      new Promise<{ model: string; san: string; explanation: string }>((resolve) => {
-        finish = resolve;
-      }),
+      new Promise<{ model: string; thinking: 'default'; san: string; explanation: string }>(
+        (resolve) => {
+          finish = resolve;
+        },
+      ),
   );
   render(<AiConnectionTest run={run} />);
   expect(run).not.toHaveBeenCalled();
   await userEvent.click(screen.getByRole('button', { name: 'Testar modelo' }));
   expect(screen.getByRole('button', { name: 'Testar modelo' })).toBeDisabled();
   expect(screen.getByText('Consultando Gemini e validando a jogada')).toBeInTheDocument();
-  finish({ model: 'gemini-3.5-flash-lite', san: 'e4', explanation: 'Controla o centro.' });
+  finish({
+    model: 'gemini-3.5-flash-lite',
+    thinking: 'default',
+    san: 'e4',
+    explanation: 'Controla o centro.',
+  });
   expect(await screen.findByText('Conexão validada')).toBeInTheDocument();
   expect(screen.getByText('Controla o centro.')).toBeInTheDocument();
   expect(run).toHaveBeenCalledTimes(1);

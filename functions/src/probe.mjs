@@ -1,11 +1,11 @@
 import { Chess } from 'chess.js';
 import { HttpsError } from 'firebase-functions/v2/https';
 
-export const PROBE_MODEL = 'gemini-3.5-flash-lite';
+import { configuration } from './models.mjs';
 export { WEB_APP_ID } from './access.mjs';
 import { authorizeMember, accessDenied as denied } from './access.mjs';
 
-export function parseOpening(text) {
+export function parseOpening(text, config = configuration()) {
   if (typeof text !== 'string' || text.length > 8192) throw new Error('Resposta inválida.');
   const value = JSON.parse(text);
   if (
@@ -26,7 +26,7 @@ export function parseOpening(text) {
     move: { from: move.from, to: move.to },
     san: move.san,
     explanation: value.explanation.trim(),
-    model: PROBE_MODEL,
+    ...config,
   };
 }
 
@@ -39,17 +39,32 @@ export function openingPrompt() {
 }
 
 // Dependencies are injected so denial paths can prove that no model call occurs.
-export function createProbe({ getUser, isApproved, generate }) {
+export function createProbe({ getUser, isApproved, generate, models }) {
   return async (request) => {
     const actor = await authorizeMember(request, { getUser, isApproved });
     const data = request.data;
-    if (!data || typeof data !== 'object' || Array.isArray(data) || Object.keys(data).length) {
-      throw new HttpsError('invalid-argument', 'O teste não recebe posição, prompt ou modelo.');
+    if (
+      !data ||
+      typeof data !== 'object' ||
+      Array.isArray(data) ||
+      Object.keys(data).some((key) => !['action', 'model', 'thinking'].includes(key)) ||
+      (data.action !== undefined && !['catalog', 'test'].includes(data.action))
+    ) {
+      throw new HttpsError(
+        'invalid-argument',
+        'O teste aceita apenas modelo e raciocínio do catálogo.',
+      );
     }
+    if (data.action === 'catalog') {
+      if (Object.keys(data).length !== 1 || !models)
+        throw new HttpsError('invalid-argument', 'Consulta inválida.');
+      return { configurations: await models.list(actor) };
+    }
+    const config = configuration(data.model, data.thinking);
     let result;
     try {
-      const text = await generate(openingPrompt());
-      result = parseOpening(text);
+      const text = await generate({ ...openingPrompt(), ...config });
+      result = parseOpening(text, config);
     } catch (error) {
       if (error?.status === 404 || error?.status === 403) {
         throw new HttpsError(
@@ -57,6 +72,11 @@ export function createProbe({ getUser, isApproved, generate }) {
           'Modelo indisponível ou sem acesso no projeto. Nenhum outro modelo foi usado.',
         );
       }
+      if (error?.status === 400 || error?.status === 401)
+        throw new HttpsError(
+          'failed-precondition',
+          'Configuração recusada pelo provedor. Esta combinação não foi liberada.',
+        );
       if (error?.status === 429)
         throw new HttpsError(
           'resource-exhausted',
@@ -70,6 +90,7 @@ export function createProbe({ getUser, isApproved, generate }) {
     // Revocation while the model is running must not release its response.
     const current = await authorizeMember(request, { getUser, isApproved });
     if (current.email !== actor.email) throw denied();
+    if (models) await models.save(current, config);
     return result;
   };
 }

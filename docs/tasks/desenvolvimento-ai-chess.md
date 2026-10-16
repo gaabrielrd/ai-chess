@@ -74,3 +74,13 @@ teste preparados: App Check, conta Google ativa/verificada, aprovação antes/de
 uma abertura legal com modelo padrão e sem gravação. Testes locais usam dependências
 injetadas; secret, publicação e confirmação real do modelo continuam pendentes.
 Veja a [ADR 0018](../decisions/0018-geracao-gemini-no-backend.md).
+
+## Incremento de modelos/raciocínio — 2026-10-16
+
+Catálogo documentado, teste individual com evidência privada no backend e seleção
+por chamada implementados. O padrão anteriormente validado continua disponível;
+os outros 12 pares ficam como candidatos até teste real. A revisão de configuração
+não invalida a chamada ativa. Publicação seletiva das duas funções e evidências
+reais de cada par continuam pendentes; não marcar a validação real como concluída
+com base nos testes simulados. Ver [plano](modelos-raciocinio.md) e
+[ADR 0020](../decisions/0020-catalogo-validado-e-configuracao-da-ia.md).

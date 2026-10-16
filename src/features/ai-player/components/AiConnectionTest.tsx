@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { DEFAULT_AI, aiLabel, type AiConfiguration } from '../model/aiConfiguration';
+import { AiConfigurationFields } from './AiCatalog';
+import { useAiCatalog } from '../model/aiCatalogContext';
 import { Alert, Button, Card, LoadingState } from '@/shared/ui';
 import { aiProbeError, testAiConnection, type AiProbeResult } from '../services/backendProbe';
 import styles from './AiConnectionTest.module.css';
@@ -6,8 +9,13 @@ import styles from './AiConnectionTest.module.css';
 export function AiConnectionTest({
   run = testAiConnection,
 }: {
-  run?: () => Promise<AiProbeResult>;
+  run?: (config: AiConfiguration) => Promise<AiProbeResult>;
 }) {
+  const [config, setConfig] = useState(DEFAULT_AI);
+  const catalog = useAiCatalog();
+  const selected = catalog.configurations.find(
+    (item) => item.model === config.model && item.thinking === config.thinking,
+  );
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<AiProbeResult | null>(null);
   const [error, setError] = useState('');
@@ -16,7 +24,8 @@ export function AiConnectionTest({
     setResult(null);
     setError('');
     try {
-      setResult(await run());
+      setResult(await run(config));
+      await catalog.reload();
     } catch (failure) {
       setError(aiProbeError(failure));
     } finally {
@@ -27,8 +36,25 @@ export function AiConnectionTest({
     <Card title="Teste de IA">
       <div className={styles.content}>
         <p>
-          Gemini 3.5 Flash-Lite · raciocínio padrão. Envia a posição inicial e valida uma jogada de
-          abertura. Não cria uma partida.
+          Teste uma combinação por vez. Envia a posição inicial, valida uma abertura e libera a
+          combinação para sua conta. Não cria uma partida. Cada teste faz uma chamada de IA.
+        </p>
+        <AiConfigurationFields
+          candidates
+          value={config}
+          disabled={busy}
+          onChange={(value) => {
+            setConfig(value);
+            setResult(null);
+            setError('');
+          }}
+        />
+        <p>
+          {selected?.validatedAt
+            ? `Teste aprovado em ${new Date(selected.validatedAt).toLocaleString('pt-BR')}`
+            : selected?.available
+              ? 'Configuração padrão previamente validada no projeto.'
+              : 'Aguardando teste nesta conta.'}
         </p>
         <Button
           disabled={busy}
@@ -47,7 +73,7 @@ export function AiConnectionTest({
         {result && (
           <Alert title="Conexão validada">
             <p>
-              {result.model} · {result.san}
+              {aiLabel(result)} · {result.san}
             </p>
             <p>{result.explanation}</p>
           </Alert>

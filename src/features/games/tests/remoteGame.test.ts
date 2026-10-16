@@ -43,13 +43,25 @@ it('recusa outra conta, dados incompatíveis, movimento ilegal e metadados adult
     { ...base, revision: -1 },
     { ...base, moves: {} },
     { ...base, model: 'outro' },
-    { ...base, thinking: 'high' },
+    { ...base, thinking: 'unsupported' },
+    { ...base, model: 'gemini-4-argon', thinking: 'minimal' },
+    { ...base, settingsRevision: -1 },
     { ...base, createdAt: 'invalid' },
     { ...base, message: 'x'.repeat(501) },
     { ...base, outcome: { winner: 'x', reason: '??' } },
     { ...base, status: 'finished' },
     { ...base, ai: { phase: 'thinking', attempts: 1 } },
     { ...base, ai: { phase: 'idle', attempts: 4 } },
+    {
+      ...base,
+      ai: {
+        phase: 'thinking',
+        attempts: 1,
+        leaseUntil: 1000,
+        model: 'gemini-4-argon',
+        thinking: 'minimal',
+      },
+    },
     { ...base, drawOffer: 'x' },
     { ...base, computerOfferedAt: -1 },
     { ...base, moves: [{ from: 'e2', to: 'e5', san: 'e5', source: 'human' }] },
@@ -68,4 +80,38 @@ it('recusa outra conta, dados incompatíveis, movimento ilegal e metadados adult
       'alice',
     ),
   ).toThrow();
+});
+
+it('retoma configuração nova preservando metadados históricos e migra revisão ausente', () => {
+  const old = remoteFixture({ settingsRevision: undefined });
+  expect(parseRemoteGame(old, old.id, old.ownerUid).settingsRevision).toBe(0);
+  const game = remoteFixture({
+    human: 'b',
+    model: 'gemini-4-argon',
+    thinking: 'high',
+    settingsRevision: 2,
+    moves: [
+      {
+        from: 'e2',
+        to: 'e4',
+        san: 'e4',
+        source: 'ai',
+        at: old.createdAt,
+        model: old.model,
+        thinking: old.thinking,
+        explanation: 'Centro.',
+      },
+    ],
+    ai: {
+      phase: 'thinking',
+      attempts: 1,
+      leaseUntil: Date.now() + 1000,
+      model: 'gemini-3.8-flash',
+      thinking: 'low',
+    },
+  });
+  const restored = parseRemoteGame(game, game.id, game.ownerUid);
+  expect(restored.model).toBe('gemini-4-argon');
+  expect(restored.moves[0]?.model).toBe(old.model);
+  expect(restored.ai.thinking).toBe('low');
 });

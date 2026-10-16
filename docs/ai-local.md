@@ -203,8 +203,9 @@ Firestore não publica código de Functions. Consulte [secrets de Functions](htt
    função independentemente dos modos globais de AI Logic.
 5. O sucesso mostra **Conexão validada**, modelo, abertura e explicação curta em
    português. O servidor verifica a jogada com chess.js. Não cria partida nem
-   grava movimentos. O teste usa somente gemini-3.5-flash-lite com raciocínio
-   padrão: sem seletor de opções ainda não testadas e sem exibir raciocínio interno.
+   grava movimentos. O padrão é gemini-3.5-flash-lite com raciocínio padrão;
+   o catálogo atualizado permite testar outros pares conforme a seção final.
+   Pensamentos internos não são solicitados nem exibidos.
 6. Falhas ficam explícitas. Cada clique faz uma tentativa; não há retry ou troca
    automática de modelo. O secret ausente, modelo indisponível, quota ou IAM
    precisam ser resolvidos antes de continuar. Não registre chaves ou prompts nos logs.
@@ -261,3 +262,43 @@ A consulta da configuração pela CLI neste ambiente falhou com rede/DNS e regis
 HTTP 403, inclusive na tentativa com acesso ampliado ao terminal. Isso não prova
 que o projeto esteja mal configurado. Logs `firebase-debug*.log` são ignorados;
 saídas de autenticação da CLI não devem ser impressas nem versionadas.
+
+## Validar e escolher outros modelos
+
+Atualize **as duas funções** para usar o catálogo e a configuração por chamada:
+
+```bash
+firebase deploy --only functions:ai-chess:aiChessProbe,functions:ai-chess:aiChessGame --project timekeeper-d9a0a
+```
+
+Reutilize AI_CHESS_GEMINI_API_KEY; não crie outra credencial. O runtime de
+aiChessProbe agora grava a evidência de teste no membro aprovado, exclusivamente
+na database ai-chess. Se o runtime não possuir essa permissão, o teste falha sem
+liberar o par; permissões não são ampliadas automaticamente pelo aplicativo.
+
+Em /firebase, a seção **Teste de IA** permite escolher o candidato e um nível
+suportado. Clique **Testar modelo**. Cada clique faz uma chamada de abertura e
+pode ser cobrado. Após JSON, legalidade, identidade e aprovação serem verificados,
+o par é liberado para sua conta e o catálogo mostra a data do teste. Não basta
+preencher um booleano no navegador. Não modifique aiValidations manualmente.
+
+| Modelo                | Raciocínio oferecido para teste              |
+| --------------------- | -------------------------------------------- |
+| Gemini 3.5 Flash-Lite | Padrão do modelo, Mínimo, Baixo, Médio, Alto |
+| Gemini 3.8 Flash      | Padrão do modelo, Baixo, Médio, Alto         |
+| Gemini 4 Argon        | Padrão do modelo, Baixo, Médio, Alto         |
+
+O padrão já validado Flash-Lite/default permanece disponível para jogos antigos e
+novos. Os demais pares somente aparecem na escolha para jogo após sucesso real.
+Não confunda testes locais simulados com a validação no projeto.
+
+Na criação, escolha modelo/raciocínio validados e sua cor. Durante a partida,
+abra **Configurar IA** no painel, escolha um par e use **Aplicar na próxima
+chamada**. Se houver uma chamada em andamento, ela mantém a configuração original,
+visível no painel. O histórico registra o par usado em cada lance. Após mudar
+uma configuração que falhou, use **Tentar novamente** quando indicado.
+
+403/404, cota, resposta inválida e prazo estourado não causam substituição de
+modelo. O teste não libera um par falho; as partidas existentes permanecem salvas.
+A evidência de sucesso não garante disponibilidade futura. O servidor mantém os
+limites de 60 segundos e 4.096 tokens por chamada; níveis altos podem excedê-los.

@@ -195,3 +195,18 @@ Os testes de sincronização conectada simulam listener atrasado, resposta HTTP
 perdida, lance recusado, gravação pendente, cache com revisão antiga, consulta
 periódica da resposta da IA e retorno à janela. A confirmação libera a espera
 antes de a chamada HTTP terminar; nenhuma consulta gera outra jogada humana.
+
+## Catálogo e escolha de IA
+
+Os testes de modelos com gerador simulado percorrem os 13 pares documentados,
+verificam paridade frontend/backend, nível incompatível, evidência inválida,
+catálogo sem inferência, envio exato de thinkingLevel e ausência de fallback.
+Não comprovam acesso real a esses pares. Os testes de jogo cobrem bloqueio de par
+não validado, revisão de configuração, concorrência e troca durante geração sem
+perder a escolha nova ou os metadados históricos.
+
+AiCatalog.test.tsx cobre teste por clique, desbloqueio do par exato para criação,
+catálogo indisponível e recuperação. A tela de jogo testa mudança durante geração
+e retomada de histórico com modelos diferentes. O gate test:rules executa também
+scripts/firebase/models.test.mjs: evidências concorrentes preservadas, isolamento
+por membro e revogação durante abertura legal, sem chamar o provedor real.

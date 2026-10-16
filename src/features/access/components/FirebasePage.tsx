@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import styles from './FirebasePage.module.css';
-import { AiConnectionTest } from '@/features/ai-player';
+import { AiConnectionTest, AiCatalogProvider } from '@/features/ai-player';
 import { NewRemoteGame, RemoteGamePage } from '@/features/games';
 import { Alert, Button, Card, EmptyState, ErrorState, LoadingState, PageHeader } from '@/shared/ui';
 import {
@@ -47,11 +47,13 @@ function ConnectedPage({ service }: { service: FirebaseAccess }) {
   }
   if (gameId && access.phase === 'approved')
     return (
-      <RemoteGamePage
-        key={`${access.member.uid}:${gameId}`}
-        id={gameId}
-        ownerUid={access.member.uid}
-      />
+      <AiCatalogProvider>
+        <RemoteGamePage
+          key={`${access.member.uid}:${gameId}`}
+          id={gameId}
+          ownerUid={access.member.uid}
+        />
+      </AiCatalogProvider>
     );
   return (
     <div className={styles.page}>
@@ -94,8 +96,10 @@ function ConnectedPage({ service }: { service: FirebaseAccess }) {
       {access.phase === 'approved' && (
         <>
           <p>Conectado como {access.member.email}</p>
-          <NewRemoteGame key={`new:${access.member.uid}`} />
-          <AiConnectionTest key={access.member.uid} />
+          <AiCatalogProvider key={access.member.uid}>
+            <NewRemoteGame key={`new:${access.member.uid}`} />
+            <AiConnectionTest key={access.member.uid} />
+          </AiCatalogProvider>
           <Card title="Seus jogos">
             {games === null && !error ? (
               <LoadingState label="Carregando seus jogos" />
@@ -122,8 +126,8 @@ function ConnectedPage({ service }: { service: FirebaseAccess }) {
         </>
       )}
       <Alert title="Partidas privadas com IA">
-        Crie ou retome uma partida com Gemini 3.5 Flash-Lite. As funções do jogo precisam estar
-        publicadas no backend.
+        Crie ou retome uma partida com uma configuração validada de Gemini. As funções do jogo
+        precisam estar publicadas no backend.
       </Alert>
     </div>
   );

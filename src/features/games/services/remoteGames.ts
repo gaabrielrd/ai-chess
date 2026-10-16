@@ -2,8 +2,19 @@ import { parseRemoteGame, type RemoteGame } from '../model/remoteGame';
 
 export interface GameCommand {
   action:
-    'create' | 'move' | 'advance' | 'resign' | 'delete' | 'offerDraw' | 'answerDraw' | 'claim';
+    | 'configure'
+    | 'create'
+    | 'move'
+    | 'advance'
+    | 'resign'
+    | 'delete'
+    | 'offerDraw'
+    | 'answerDraw'
+    | 'claim';
   id: string;
+  model?: string;
+  thinking?: import('@/features/ai-player').Thinking;
+  settingsRevision?: number;
   color?: 'w' | 'b' | 'random';
   revision?: number;
   commandId?: string;

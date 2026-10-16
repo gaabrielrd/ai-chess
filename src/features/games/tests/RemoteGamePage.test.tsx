@@ -6,6 +6,7 @@ import { RemoteGamePage } from '../components/RemoteGamePage';
 import type { RemoteGamesService } from '../services/remoteGames';
 import type { RemoteGame } from '../model/remoteGame';
 import { remoteFixture } from './remoteFixture';
+import { AiCatalogProvider, AI_MODELS, type AiCapability } from '@/features/ai-player';
 import { replay } from '@/features/chess';
 import type { RemotePly } from '../model/remoteGame';
 
@@ -23,14 +24,22 @@ beforeEach(() => {
     }),
   };
 });
-function open(game = remoteFixture()) {
+function open(game = remoteFixture(), capabilities?: AiCapability[]) {
   vi.mocked(service.read).mockResolvedValue(game);
   const result = render(
     <MemoryRouter initialEntries={['/firebase/game']}>
       <Routes>
         <Route
           path="/firebase/game"
-          element={<RemoteGamePage id={game.id} ownerUid="alice" service={service} />}
+          element={
+            capabilities ? (
+              <AiCatalogProvider load={() => Promise.resolve(capabilities)}>
+                <RemoteGamePage id={game.id} ownerUid="alice" service={service} />
+              </AiCatalogProvider>
+            ) : (
+              <RemoteGamePage id={game.id} ownerUid="alice" service={service} />
+            )
+          }
         />
         <Route path="/firebase" element={<p>Biblioteca</p>} />
       </Routes>
@@ -381,4 +390,67 @@ it('permite o próximo turno mesmo com a chamada antiga aberta e ignora sua falh
   expect(screen.getByRole('button', { name: 'e5 peão preto' })).toBeInTheDocument();
   act(() => emit({ ...next, ai: { phase: 'error', attempts: 3, error: 'Modelo falhou.' } }, true));
   expect(screen.getByRole('button', { name: 'Tentar novamente' })).toBeEnabled();
+});
+
+it('configura a próxima IA durante geração e mantém o histórico do modelo anterior', async () => {
+  const game = remoteFixture({
+    human: 'b',
+    ai: {
+      phase: 'thinking',
+      attempts: 1,
+      leaseUntil: Date.now() + 270000,
+      model: 'gemini-3.5-flash-lite',
+      thinking: 'default',
+    },
+  });
+  const capabilities = AI_MODELS.flatMap(({ model, levels }) =>
+    levels.map((thinking) => ({ model, thinking, available: true, validatedAt: game.createdAt })),
+  );
+  open(game, capabilities);
+  await waitFor(() => expect(screen.getByLabelText('Modelo da IA')).toBeEnabled());
+  const user = userEvent.setup();
+  await user.click(screen.getByText('Configurar IA'));
+  await user.selectOptions(screen.getByLabelText('Modelo da IA'), 'gemini-4-argon');
+  await user.selectOptions(screen.getByLabelText('Raciocínio da IA'), 'high');
+  const next = { ...game, model: 'gemini-4-argon', thinking: 'high' as const, settingsRevision: 1 };
+  vi.mocked(service.read).mockResolvedValue(next);
+  await user.click(screen.getByRole('button', { name: 'Aplicar na próxima chamada' }));
+  expect(service.command).toHaveBeenCalledWith(
+    expect.objectContaining({
+      action: 'configure',
+      model: 'gemini-4-argon',
+      thinking: 'high',
+      settingsRevision: 0,
+      revision: 0,
+    }),
+  );
+  await waitFor(() =>
+    expect(screen.getByText(/Próxima chamada: Gemini 4 Argon/)).toBeInTheDocument(),
+  );
+  expect(screen.getByText(/Em andamento: Gemini 3.5 Flash-Lite/)).toBeInTheDocument();
+  act(() => emit(game, false));
+  expect(screen.getByText(/Próxima chamada: Gemini 4 Argon/)).toBeInTheDocument();
+  act(() =>
+    emit(
+      {
+        ...next,
+        revision: 1,
+        ai: { phase: 'idle', attempts: 0 },
+        moves: [
+          {
+            from: 'e2',
+            to: 'e4',
+            san: 'e4',
+            source: 'ai',
+            at: game.createdAt,
+            model: game.model,
+            thinking: game.thinking,
+            explanation: 'Centro.',
+          },
+        ],
+      },
+      true,
+    ),
+  );
+  expect(screen.getByText('Gemini 3.5 Flash-Lite · Padrão do modelo')).toBeInTheDocument();
 });

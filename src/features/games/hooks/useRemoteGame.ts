@@ -7,7 +7,7 @@ import {
   type RemoteGamesService,
 } from '../services/remoteGames';
 
-type Operation = { revision: number };
+type Operation = { revision: number; settingsRevision?: number };
 type PendingMove = { revision: number; game: RemoteGame };
 
 export function useRemoteGame(service: RemoteGamesService, id: string, ownerUid: string) {
@@ -28,7 +28,13 @@ export function useRemoteGame(service: RemoteGamesService, id: string, ownerUid:
   const accept = useCallback((value: RemoteGame | null, confirmed: boolean) => {
     if (!active.current) return;
     // A delayed cache/listener event cannot undo a newer confirmed position.
-    if (value && latest.current && value.revision < latest.current.revision) return;
+    if (
+      value &&
+      latest.current &&
+      (value.revision < latest.current.revision ||
+        (value.settingsRevision ?? 0) < (latest.current.settingsRevision ?? 0))
+    )
+      return;
     if (confirmed && value && latest.current && value.revision > latest.current.revision)
       setError('');
     latest.current = value;
@@ -39,7 +45,13 @@ export function useRemoteGame(service: RemoteGamesService, id: string, ownerUid:
     setPending((current) =>
       !value || (current && value.revision > current.revision) ? null : current,
     );
-    if (!value || (mutating.current && value.revision > mutating.current.revision)) {
+    if (
+      !value ||
+      (mutating.current &&
+        (mutating.current.settingsRevision !== undefined
+          ? (value.settingsRevision ?? 0) > mutating.current.settingsRevision
+          : value.revision > mutating.current.revision))
+    ) {
       mutating.current = null;
       setBusy(false);
       setPending(null);
@@ -83,7 +95,10 @@ export function useRemoteGame(service: RemoteGamesService, id: string, ownerUid:
       const ai = command.action === 'advance';
       const slot = ai ? advancing : mutating;
       if (slot.current) return false;
-      const operation = { revision: command.revision ?? 0 };
+      const operation = {
+        revision: command.revision ?? 0,
+        ...(command.action === 'configure' ? { settingsRevision: command.settingsRevision } : {}),
+      };
       slot.current = operation;
       if (ai) setWaiting(true);
       else setBusy(true);

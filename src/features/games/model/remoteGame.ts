@@ -1,3 +1,4 @@
+import { isAiConfiguration, type Thinking } from '@/features/ai-player';
 import { replay, type Color, type Outcome, type Ply } from '@/features/chess';
 
 export interface RemotePly extends Ply {
@@ -6,7 +7,7 @@ export interface RemotePly extends Ply {
   at: string;
   explanation?: string;
   model?: string;
-  thinking?: 'default';
+  thinking?: Thinking;
 }
 export interface RemoteGame {
   version: 1;
@@ -19,7 +20,8 @@ export interface RemoteGame {
   updatedAt: string;
   status: 'active' | 'finished';
   model: string;
-  thinking: 'default';
+  thinking: Thinking;
+  settingsRevision?: number;
   moves: RemotePly[];
   outcome: Outcome | null;
   message: string;
@@ -30,6 +32,8 @@ export interface RemoteGame {
     attempts: number;
     leaseUntil?: number;
     error?: string;
+    model?: string;
+    thinking?: Thinking;
   };
 }
 function record(value: unknown): Record<string, unknown> {
@@ -58,8 +62,11 @@ export function parseRemoteGame(value: unknown, id: string, ownerUid: string): R
     !Number.isSafeInteger(data.revision) ||
     Number(data.revision) < 0 ||
     !Array.isArray(data.moves) ||
-    data.model !== 'gemini-3.5-flash-lite' ||
-    data.thinking !== 'default' ||
+    !isAiConfiguration(data.model, data.thinking) ||
+    (data.settingsRevision !== undefined &&
+      (!Number.isSafeInteger(data.settingsRevision) || Number(data.settingsRevision) < 0)) ||
+    ((ai.model !== undefined || ai.thinking !== undefined) &&
+      !isAiConfiguration(ai.model, ai.thinking)) ||
     typeof ai.phase !== 'string' ||
     !['idle', 'thinking', 'error'].includes(ai.phase) ||
     !Number.isInteger(ai.attempts) ||
@@ -92,9 +99,7 @@ export function parseRemoteGame(value: unknown, id: string, ownerUid: string): R
     chess.move(legal);
     if (
       move.source === 'ai' &&
-      (move.model !== data.model ||
-        move.thinking !== 'default' ||
-        !text(move.explanation, 400).trim())
+      (!isAiConfiguration(move.model, move.thinking) || !text(move.explanation, 400).trim())
     )
       throw new Error('Resposta da IA incompatível.');
     return {
@@ -107,8 +112,8 @@ export function parseRemoteGame(value: unknown, id: string, ownerUid: string): R
       ...(move.source === 'ai'
         ? {
             explanation: text(move.explanation, 400),
-            model: data.model as string,
-            thinking: 'default' as const,
+            model: move.model as string,
+            thinking: move.thinking as Thinking,
           }
         : {}),
     };
@@ -137,13 +142,17 @@ export function parseRemoteGame(value: unknown, id: string, ownerUid: string): R
     updatedAt: date(data.updatedAt),
     status: outcome ? 'finished' : 'active',
     moves,
-    model: data.model,
-    thinking: 'default',
+    model: data.model as string,
+    thinking: data.thinking,
+    settingsRevision: Number(data.settingsRevision ?? 0),
     outcome,
     drawOffer: data.drawOffer,
     computerOfferedAt: data.computerOfferedAt as number | null,
     message: text(data.message),
     ai: {
+      ...(isAiConfiguration(ai.model, ai.thinking)
+        ? { model: ai.model as string, thinking: ai.thinking }
+        : {}),
       phase: ai.phase as RemoteGame['ai']['phase'],
       attempts: Number(ai.attempts),
       ...(ai.phase === 'thinking' ? { leaseUntil: Number(ai.leaseUntil) } : {}),

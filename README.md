@@ -8,7 +8,7 @@ compactos. O modo local funciona sem login ou conexão com modelos.
 
 Jogar xadrez clássico, salvar partidas e retomá-las. O modo local usa um oponente
 com três dificuldades: Fácil, Médio e Difícil. O modo Firebase integra login Google, membros
-aprovados e partidas privadas contra Gemini 3.5 Flash-Lite, após publicar as
+aprovados e partidas privadas contra Gemini, com modelo e raciocínio validados, após publicar as
 funções de backend e configurar o secret conforme o guia local.
 O [PRD](docs/prd.md) descreve o produto e os limites aprovados.
 
@@ -22,7 +22,7 @@ O [PRD](docs/prd.md) descreve o produto e os limites aprovados.
 
 - Multiplayer, relógio, desfazer movimentos ou análise pós-jogo.
 - Aplicativo móvel ou operação em serviços de alta criticidade.
-- Comparação com outros modelos e níveis de raciocínio ainda não validados.
+- Uso de combinações de modelo/raciocínio antes de validá-las em Teste de IA.
 
 ## Pré-requisitos
 
@@ -183,7 +183,11 @@ a configuração de debug fica somente em `.env.ai-local.local`.
 
 O diagnóstico não faz chamadas de IA. Após configurar o secret e publicar a função
 aiChessProbe, o botão **Testar modelo** em /firebase valida uma abertura com
-Gemini 3.5 Flash-Lite. A geração ocorre no backend, conforme a
+o modelo e raciocínio escolhidos. O catálogo inclui Gemini 3.5 Flash-Lite,
+3.8 Flash e 4 Argon, apenas nos níveis documentados. Cada combinação aprovada
+fica liberada para sua conta. O padrão Flash-Lite/default já foi validado.
+Na criação ou em **Configurar IA** na partida, escolha um par validado; a
+configuração vale para a próxima chamada e fica registrada por lance. A geração ocorre no backend, conforme a
 [ADR 0018](docs/decisions/0018-geracao-gemini-no-backend.md). Partidas conectadas
 completas usam aiChessGame: criação, retomada, jogadas, empate, desistência e
 exclusão. Publique essa função conforme o guia antes de usar a nova interface.
@@ -199,8 +203,9 @@ exclusão. Publique essa função conforme o guia antes de usar a nova interface
 - Regras de leitura e índice composto estão versionados; `npm run test:rules`
   verifica as permissões no emulador. Publicação remota, índice pronto e
   autorização das chamadas de IA ainda precisam de validação no projeto real.
-- Os três modelos solicitados constam da documentação oficial; acesso no projeto e opções de raciocínio ainda precisam de teste real.
-  O ambiente retornou HTTP 403 nos serviços Firebase durante a investigação
-  inicial. A aplicação não oferece opções inventadas nem substituição silenciosa.
+- Os três modelos e seus níveis constam da documentação oficial. Novos pares
+  exigem teste real na conta antes de uso; a data de sucesso não garante
+  disponibilidade futura. A aplicação não substitui modelos silenciosamente.
+  Publicar as duas funções atualizadas é necessário para usar o novo catálogo.
 - Em janelas com altura inferior a 620 px, a partida permite rolagem para manter
   o tabuleiro legível. Em partidas longas, o histórico tem rolagem própria.
