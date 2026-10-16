@@ -10,11 +10,11 @@ Preservar React, TypeScript, Vite e styleguide. Separar regras de xadrez, armaze
 
 ## Sequência de entregas
 
-- [ ] Atualizar contratos de produto e registrar este plano.
-- [ ] Implementar domínio de xadrez e contrato de partida/oponente; avaliar chess.js para legalidade, complementando condições de empate quando necessário.
-- [ ] Construir tabuleiro por clique e teclado, orientação pela cor, promoção e painel à direita.
-- [ ] Implementar modo local: lista, criação, persistência versionada, retomada, exclusão, desistência e empates; oponente sorteia entre movimentos legais.
-- [ ] Testar modo local, concorrência, falhas de armazenamento e jornada no Chromium.
+- [x] Atualizar contratos de produto e registrar este plano.
+- [x] Implementar domínio de xadrez e contrato de partida/oponente; avaliar chess.js para legalidade, complementando condições de empate quando necessário.
+- [x] Construir tabuleiro por clique e teclado, orientação pela cor, promoção e painel à direita.
+- [x] Implementar modo local: lista, criação, persistência versionada, retomada, exclusão, desistência e empates; oponente sorteia entre movimentos legais.
+- [x] Testar modo local, concorrência, falhas de armazenamento e jornada no Chromium.
 - [ ] Confirmar modelos, raciocínio e autorização de chamadas no Firebase AI Logic antes da integração real.
 - [ ] Integrar login Google, aprovação administrada no console e revogação.
 - [ ] Integrar persistência privada Firebase (proposta: Firestore), regras, índices e operações concorrentes.
@@ -24,13 +24,13 @@ Preservar React, TypeScript, Vite e styleguide. Separar regras de xadrez, armaze
 
 ## Modo local: critérios de aceite
 
-- [ ] Criar partida com brancas, pretas ou aleatório, jogar sem credenciais ou rede externa e retomar após recarregar.
-- [ ] O computador sempre escolhe movimento legal; fonte aleatória substituível em testes.
-- [ ] Identificar claramente oponente aleatório, sem justificativas fictícias de IA.
-- [ ] Mesmas regras clássicas, promoção, desistência e empates; política aleatória de oferta/resposta de empate documentada.
-- [ ] Persistência confirma gravações; corrupção/conflito não apaga dados silenciosamente.
-- [ ] Não acessar Firebase nem oferecer um bypass de autorização na versão conectada.
-- [ ] npm run validate e E2E Chromium passam, mantendo limites de cobertura.
+- [x] Criar partida com brancas, pretas ou aleatório, jogar sem credenciais ou rede externa e retomar após recarregar.
+- [x] O computador sempre escolhe movimento legal; fonte aleatória substituível em testes.
+- [x] Identificar claramente oponente aleatório, sem justificativas fictícias de IA.
+- [x] Mesmas regras clássicas, promoção, desistência e empates; política aleatória de oferta/resposta de empate documentada.
+- [x] Persistência confirma gravações; corrupção/conflito não apaga dados silenciosamente.
+- [x] Não acessar Firebase nem oferecer um bypass de autorização na versão conectada.
+- [x] npm run validate e E2E Chromium passam, mantendo limites de cobertura.
 
 ## Suposições
 
@@ -43,3 +43,7 @@ Mobile, multiplayer humano, relógio, desfazer movimentos, painel administrativo
 ## Riscos e bloqueios
 
 Os modelos solicitados não tiveram suporte confirmado. A documentação oficial retornou HTTP 403. O projeto Firebase do usuário não foi identificado/configurado no checkout. Regras Firestore não autorizam automaticamente chamadas AI Logic: é obrigatório demonstrar a fronteira de autorização. Não substituir SDK/provedor/modelos silenciosamente. Um bloqueio da integração remota não impede concluir a versão local.
+
+## Situação atual
+
+Modo local entregue e validado; detalhes na [evidência](../entregas/2026-10-16-modo-local-ai-chess.md). Continuação remota bloqueada pela ausência de configuração pública do app Web Firebase. Foram conferidos nomes de variáveis e arquivos, sem ler ou expor segredos. A disponibilidade de modelos e a autorização de chamadas permanecem verificações obrigatórias antes da integração real.

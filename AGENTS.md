@@ -59,6 +59,7 @@
 - Aprovação de membros e propriedade dos jogos devem ser verificadas no backend; proteger também chamadas de IA, sem depender de bloqueios visuais.
 - Confirmar suporte dos modelos e opções de raciocínio na integração antes de oferecê-los; não inventar disponibilidade nem substituir modelos silenciosamente.
 - Validar movimentos independentemente do modelo e impedir duplicação de jogadas na persistência/retomada.
+- O modo local é explícito, usa dados isolados no navegador e oponente aleatório; nunca inicializa Firebase nem funciona como fallback silencioso de falhas da IA.
 
 ## Dependências
 

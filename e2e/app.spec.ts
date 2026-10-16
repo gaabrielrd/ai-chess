@@ -1,16 +1,120 @@
 import { expect, test } from '@playwright/test';
 
-test('executa o fluxo principal e preserva a rota de fallback', async ({ page }) => {
+test('joga localmente, retoma e encerra sem acessar serviços externos', async ({ page }) => {
+  const external: string[] = [];
+  page.on('request', (request) => {
+    if (!new URL(request.url()).hostname.match(/^(127\.0\.0\.1|localhost)$/))
+      external.push(request.url());
+  });
+  // Aleatoriedade estável: oponente não oferece empate e recusa propostas.
+  await page.addInitScript(() => {
+    Math.random = () => 0.8;
+  });
   await page.goto('/');
+  await page.getByRole('link', { name: 'Jogar localmente' }).click();
+  await expect(page.getByText('Nenhum jogo local')).toBeVisible();
+  await page.getByRole('button', { name: 'Começar jogo local' }).click();
+  await page.getByRole('button', { name: 'e2 peão branco', exact: true }).click();
+  await page.getByRole('button', { name: /e4 vazia destino legal/ }).click();
+  await expect(page.locator('aside ol li')).toHaveCount(2);
+  await page.reload();
+  await expect(page.locator('aside ol li')).toHaveCount(2);
+  await expect(page.getByRole('status', { name: 'Estado da partida' })).toContainText('Sua vez');
+  await page.getByRole('button', { name: 'Oferecer empate' }).click();
+  await expect(page.getByRole('status', { name: 'Estado da partida' })).toContainText(
+    'Empate recusado',
+  );
+  await page.getByRole('button', { name: 'Desistir', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirmar', exact: true }).click();
+  await expect(page.getByRole('status', { name: 'Estado da partida' })).toContainText(
+    'Desistência',
+  );
+  await page.getByRole('link', { name: 'Voltar aos jogos locais' }).click();
+  await expect(page.getByRole('link', { name: /Partida de/ })).toHaveCount(1);
+  await page.getByRole('button', { name: /Excluir partida/ }).click();
+  await page.getByRole('button', { name: 'Confirmar', exact: true }).click();
+  await expect(page.getByText('Nenhum jogo local')).toBeVisible();
+  expect(external).toEqual([]);
+});
 
-  await page.getByRole('textbox', { name: 'Título da nota' }).fill('Nota pelo navegador');
-  await page.getByRole('button', { name: 'Adicionar' }).click();
-  await expect(page.getByText('Nota pelo navegador')).toBeVisible();
-
-  await page.getByRole('button', { name: 'Remover nota: Nota pelo navegador' }).click();
-  await expect(page.getByText('Nota pelo navegador')).toBeHidden();
-  await expect(page.getByText(/Nenhuma nota ainda/)).toBeVisible();
-
+test('pretas aguardam o primeiro lance e tabuleiro funciona por teclado', async ({ page }) => {
+  await page.addInitScript(() => {
+    Math.random = () => 0.8;
+  });
+  await page.goto('/local');
+  await page.getByLabel('Sua cor').selectOption('b');
+  await page.getByRole('button', { name: 'Começar jogo local' }).click();
+  await expect(page.locator('aside ol li')).toHaveCount(1);
+  await page.getByRole('button', { name: 'e7 peão preto', exact: true }).focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('aside ol li')).toHaveCount(3);
   await page.goto('/rota-que-nao-existe');
   await expect(page.getByRole('heading', { name: /pagina nao encontrada/i })).toBeVisible();
+});
+
+test('sincroniza a posição entre abas sem duplicar resposta do computador', async ({
+  page,
+  context,
+}) => {
+  await context.addInitScript(() => {
+    Math.random = () => 0.8;
+  });
+  await page.goto('/local');
+  await page.getByRole('button', { name: 'Começar jogo local' }).click();
+  await expect(page.getByRole('group', { name: 'Tabuleiro de xadrez' })).toBeVisible();
+  const other = await context.newPage();
+  await other.goto(page.url());
+  await expect(other.getByRole('status', { name: 'Estado da partida' })).toContainText('Sua vez');
+  await page.getByRole('button', { name: 'e2 peão branco', exact: true }).click();
+  await page.getByRole('button', { name: 'e4 vazia destino legal', exact: true }).click();
+  await expect(page.locator('aside ol li')).toHaveCount(2);
+  await expect(other.locator('aside ol li')).toHaveCount(2);
+  // As duas abas podem iniciar o turno do computador; somente uma revisão é aceita.
+  await other.reload();
+  await expect(other.locator('aside ol li')).toHaveCount(2);
+  await other.close();
+});
+
+test('escolhe promoção sem rede e preserva a escolha ao retomar', async ({ page, context }) => {
+  await page.goto('/local');
+  await page.evaluate(() => {
+    const now = new Date().toISOString();
+    localStorage.setItem(
+      'ai-chess:local:v1',
+      JSON.stringify({
+        version: 1,
+        games: [
+          {
+            id: 'promocao',
+            human: 'w',
+            revision: 0,
+            moves: [],
+            initialFen: '4k3/P7/8/8/8/8/8/4K3 w - - 0 1',
+            createdAt: now,
+            updatedAt: now,
+            lastMoveAt: now,
+            outcome: null,
+            drawOffer: null,
+            computerOfferedAt: null,
+            message: 'Posição de teste de promoção',
+          },
+        ],
+      }),
+    );
+  });
+  await page.goto('/local/promocao');
+  await context.setOffline(true);
+  await page.getByRole('button', { name: 'a7 peão branco', exact: true }).click();
+  await page.getByRole('button', { name: 'a8 vazia destino legal', exact: true }).click();
+  await page.getByRole('button', { name: 'cavalo', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'a8 cavalo branco', exact: true })).toBeVisible();
+  await expect(page.getByRole('status', { name: 'Estado da partida' })).toContainText(
+    'Material insuficiente',
+  );
+  await context.setOffline(false);
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'a8 cavalo branco', exact: true })).toBeVisible();
 });

@@ -8,7 +8,7 @@ import { CircleCheck, Home, Palette } from 'lucide-react';
 import { Link, Outlet } from 'react-router';
 import styles from './App.module.css';
 
-const PROJECT_NAME = 'Web Project Template';
+const PROJECT_NAME = 'AI Chess';
 
 export function App() {
   return (
@@ -20,7 +20,8 @@ export function App() {
           <h1>{PROJECT_NAME}</h1>
         </div>
         <p className={styles.status}>
-          <CircleCheck className="icon" aria-hidden="true" />O template está funcionando.
+          <CircleCheck className="icon" aria-hidden="true" />
+          Modo local disponível.
         </p>
         <nav className={styles.nav} aria-label="Navegação principal">
           <Link to="/">

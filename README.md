@@ -1,15 +1,32 @@
-# web-project-template
+# AI Chess
 
-Template de projeto front-end em React + TypeScript + Vite, pensado para pessoas que constroem interfaces com a ajuda de agentes de código. Vem com organização de pastas, padrões de qualidade e instruções para agentes já prontos.
+Aplicação de xadrez clássico em React + TypeScript + Vite. O modo local está disponível: jogue contra movimentos aleatórios legais, sem login, Firebase ou modelo de IA. A integração remota permanece planejada.
 
 ## Produto aprovado neste repositório
 
 O escopo do AI Chess está aprovado no [PRD](docs/prd.md), com decisões em
 [arquitetura](docs/architecture.md) e na [ADR 0015](docs/decisions/0015-firebase-ai-chess.md).
-O código continua sendo a demonstração do template; Firebase, autenticação e
-xadrez ainda não foram implementados. A exceção aprovada para esse produto
+As regras de xadrez e o modo local estão implementados. Firebase, autenticação e
+modelos de IA ainda não foram conectados. A exceção aprovada para esse produto
 permite autenticação real e backend Firebase. Os limites genéricos do template
 abaixo permanecem como referência da base original.
+
+## Usar o modo local
+
+Com Node 22 e npm 10.6.0, execute `npm ci` e `npm run dev`. Na página inicial,
+selecione **Jogar localmente**, escolha sua cor e comece. A rota é `/local`.
+Nenhuma variável de ambiente é necessária. Use Chromium atualizado com Web Locks
+para gravações seguras entre abas. Os jogos ficam somente neste navegador.
+
+O tabuleiro aceita cliques ou setas com Enter e Esc. Promoção exige escolha da
+peça; desistência e exclusão exigem confirmação. O computador sorteia movimentos
+legais, com 10% de chance de oferecer empate por turno e 50% de aceitar ofertas.
+As decisões são simuladas, sem explicação estratégica de IA. A versão conectada
+não muda automaticamente para esse modo quando falha.
+
+A referência visual continua em `/styleguide`; a demonstração de notas permanece
+no código e em seus testes, sem ocupar a página inicial. As seções abaixo também
+preservam a documentação da base do template.
 
 ## Objetivo
 

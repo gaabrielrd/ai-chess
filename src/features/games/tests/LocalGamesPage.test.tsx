@@ -1,0 +1,213 @@
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { randomDrawDecision } from '@/features/ai-player';
+import { LocalGamesPage } from '../components/LocalGamesPage';
+import { newGame, offerDraw, resign, type LocalGame } from '../model/localGame';
+import {
+  createLocalRepository,
+  LOCAL_GAMES_KEY,
+  type LocalRepository,
+} from '../services/localRepository';
+
+vi.mock('@/features/ai-player', async (original) => {
+  const actual = await original<typeof import('@/features/ai-player')>();
+  return {
+    ...actual,
+    randomDrawDecision: vi.fn(() => false),
+    randomMove: (position: Parameters<typeof actual.randomMove>[0]) =>
+      actual.randomMove(position, () => 0.8),
+  };
+});
+function repo() {
+  return createLocalRepository(localStorage, (task) => Promise.resolve().then(task));
+}
+function open(repository: LocalRepository, path = '/local') {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="/local" element={<LocalGamesPage repository={repository} />} />
+        <Route path="/local/:gameId" element={<LocalGamesPage repository={repository} />} />
+        <Route path="/" element={<p>Início</p>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+async function seed(game: LocalGame) {
+  const repository = repo();
+  const saved = await repository.save(game, null);
+  return { repository, game: saved };
+}
+beforeEach(() => {
+  localStorage.clear();
+  vi.mocked(randomDrawDecision).mockReset().mockReturnValue(false);
+  Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
+    configurable: true,
+    value: function (this: HTMLDialogElement) {
+      this.open = true;
+    },
+  });
+  Object.defineProperty(HTMLDialogElement.prototype, 'close', {
+    configurable: true,
+    value: function (this: HTMLDialogElement) {
+      this.open = false;
+    },
+  });
+});
+
+describe('jornada local', () => {
+  it('cria, joga, recebe resposta, mantém histórico e volta à lista', async () => {
+    const user = userEvent.setup();
+    const repository = repo();
+    open(repository);
+    expect(screen.getByText('Nenhum jogo local')).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Sua cor'), 'random');
+    await user.selectOptions(screen.getByLabelText('Sua cor'), 'w');
+    await user.click(screen.getByRole('button', { name: 'Começar jogo local' }));
+    await user.click(await screen.findByRole('button', { name: 'e2 peão branco' }));
+    await user.click(screen.getByRole('button', { name: 'e4 vazia destino legal' }));
+    await waitFor(() => expect(repository.list()[0]?.moves).toHaveLength(2));
+    expect(
+      screen.getByText('Movimento sorteado entre os legais. Nenhuma IA foi consultada.'),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'Voltar aos jogos locais' }));
+    expect(await screen.findByRole('link', { name: /Partida de/ })).toBeInTheDocument();
+  });
+  it('confirma desistência e consulta resultado ao reabrir', async () => {
+    const user = userEvent.setup();
+    const { repository, game } = await seed(newGame('w'));
+    open(repository, `/local/${game.id}`);
+    await user.click(screen.getByRole('button', { name: 'Desistir' }));
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(repository.list()[0]?.outcome).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Desistir' }));
+    await user.click(screen.getByRole('button', { name: 'Confirmar' }));
+    await waitFor(() =>
+      expect(screen.getByRole('status', { name: 'Estado da partida' })).toHaveTextContent(
+        'Desistência',
+      ),
+    );
+    expect(screen.getByRole('button', { name: 'Desistir' })).toBeDisabled();
+  });
+  it('exclui somente após confirmação', async () => {
+    const user = userEvent.setup();
+    const { repository } = await seed(resign(newGame('w')));
+    open(repository);
+    await user.click(screen.getByRole('button', { name: /Excluir partida/ }));
+    await user.click(screen.getByRole('button', { name: 'Confirmar' }));
+    expect(await screen.findByText('Nenhum jogo local')).toBeInTheDocument();
+    expect(repository.list()).toHaveLength(0);
+  });
+  it('recebe recusa e aceitação do oponente às propostas do humano', async () => {
+    const user = userEvent.setup();
+    const { repository, game } = await seed(newGame('w'));
+    open(repository, `/local/${game.id}`);
+    await user.click(screen.getByRole('button', { name: 'Oferecer empate' }));
+    await waitFor(() =>
+      expect(screen.getByRole('status', { name: 'Estado da partida' })).toHaveTextContent(
+        'Empate recusado',
+      ),
+    );
+    expect(repository.list()[0]?.moves).toHaveLength(0);
+    vi.mocked(randomDrawDecision).mockReturnValue(true);
+    await user.click(screen.getByRole('button', { name: 'Oferecer empate' }));
+    await waitFor(() =>
+      expect(screen.getByRole('status', { name: 'Estado da partida' })).toHaveTextContent(
+        'Empate acordado',
+      ),
+    );
+  });
+  it('recebe proposta do computador, recusa e ele joga sem repetir a oferta', async () => {
+    const user = userEvent.setup();
+    const { repository, game } = await seed(newGame('b'));
+    vi.mocked(randomDrawDecision).mockReturnValue(true);
+    open(repository, `/local/${game.id}`);
+    await user.click(await screen.findByRole('button', { name: 'Recusar empate' }));
+    await waitFor(() => expect(repository.list()[0]?.moves).toHaveLength(1));
+    expect(screen.queryByRole('button', { name: 'Aceitar empate' })).not.toBeInTheDocument();
+  });
+  it('aceita proposta do computador persistida e encerra', async () => {
+    const user = userEvent.setup();
+    const { repository, game } = await seed(offerDraw(newGame('b'), 'computer'));
+    open(repository, `/local/${game.id}`);
+    await user.click(screen.getByRole('button', { name: 'Aceitar empate' }));
+    await waitFor(() => expect(repository.list()[0]?.outcome?.reason).toBe('Empate acordado'));
+  });
+  it('reivindica empate atual e com lance declarado', async () => {
+    const user = userEvent.setup();
+    const current = await seed({
+      ...newGame('w'),
+      initialFen: '4k3/8/8/8/8/8/8/R3K3 w - - 100 80',
+    });
+    const view = open(current.repository, `/local/${current.game.id}`);
+    await user.click(screen.getByRole('button', { name: 'Reivindicar empate' }));
+    await waitFor(() =>
+      expect(current.repository.list()[0]?.outcome?.reason).toBe('Empate reivindicado'),
+    );
+    view.unmount();
+    localStorage.clear();
+    const next = await seed({ ...newGame('w'), initialFen: '4k3/8/8/8/8/8/8/R3K3 w - - 99 80' });
+    open(next.repository, `/local/${next.game.id}`);
+    const select = screen.getByLabelText('Lance declarado para reivindicar empate');
+    const option = within(select).getAllByRole('option')[1] as HTMLOptionElement;
+    await user.selectOptions(select, option.value);
+    await user.click(screen.getByRole('button', { name: 'Reivindicar com lance declarado' }));
+    await waitFor(() => expect(next.repository.list()[0]?.outcome).not.toBeNull());
+  });
+  it('computador reivindica empate em vez de jogar', async () => {
+    const { repository, game } = await seed({
+      ...newGame('b'),
+      initialFen: '4k3/8/8/8/8/8/8/R3K3 w - - 100 80',
+    });
+    open(repository, `/local/${game.id}`);
+    await waitFor(() => expect(repository.list()[0]?.outcome?.reason).toBe('Empate reivindicado'));
+  });
+  it('restaura alterações de outra aba e mostra xeque', async () => {
+    const { repository, game } = await seed(newGame('w'));
+    open(repository, `/local/${game.id}`);
+    await act(async () => {
+      await repository.save(
+        { ...game, initialFen: '4k3/8/8/8/8/8/4r3/4K3 w - - 0 1' },
+        game.revision,
+      );
+      window.dispatchEvent(new StorageEvent('storage', { key: LOCAL_GAMES_KEY }));
+    });
+    expect(screen.getByText('Xeque!')).toBeInTheDocument();
+    fireEvent(window, new StorageEvent('storage', { key: 'irrelevante' }));
+    fireEvent(window, new StorageEvent('storage', { key: null }));
+  });
+  it('preserva dados corrompidos e permite recuperar após correção externa', async () => {
+    const user = userEvent.setup();
+    localStorage.setItem(LOCAL_GAMES_KEY, '{');
+    open(repo());
+    expect(screen.getByText(/Dados locais inválidos/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Começar jogo local' })).toBeDisabled();
+    localStorage.removeItem(LOCAL_GAMES_KEY);
+    await user.click(screen.getByRole('button', { name: 'Recarregar jogos' }));
+    expect(screen.getByRole('button', { name: 'Começar jogo local' })).toBeEnabled();
+  });
+  it('mostra erro de gravação e não navega após criação falha', async () => {
+    const user = userEvent.setup();
+    const repository = repo();
+    vi.spyOn(repository, 'save').mockRejectedValue(new Error('Sem espaço'));
+    open(repository);
+    await user.click(screen.getByRole('button', { name: 'Começar jogo local' }));
+    expect(await screen.findByText('Sem espaço')).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Tabuleiro de xadrez' })).not.toBeInTheDocument();
+  });
+  it('não confirma exclusão que falha', async () => {
+    const user = userEvent.setup();
+    const { repository } = await seed(newGame('w'));
+    vi.spyOn(repository, 'remove').mockRejectedValue(new Error('Falha ao excluir'));
+    open(repository);
+    await user.click(screen.getByRole('button', { name: /Excluir partida/ }));
+    await user.click(screen.getByRole('button', { name: 'Confirmar' }));
+    expect(await screen.findByText('Falha ao excluir')).toBeInTheDocument();
+    expect(repository.list()).toHaveLength(1);
+  });
+  it('explica link para partida ausente', () => {
+    open(repo(), '/local/ausente');
+    expect(screen.getByText('Partida não encontrada')).toBeInTheDocument();
+  });
+});

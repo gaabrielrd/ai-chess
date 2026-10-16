@@ -145,7 +145,7 @@ O template começa simples de propósito. Adicione estrutura, bibliotecas ou cam
 
 ## Decisões do produto
 
-Escopo aprovado em 2026-10-16: [PRD do AI Chess](prd.md). Esta seção descreve a arquitetura pretendida; o código ainda é o template demonstrativo. A exceção aos limites originais está registrada na [ADR 0015](decisions/0015-firebase-ai-chess.md).
+Escopo aprovado em 2026-10-16: [PRD do AI Chess](prd.md). Esta seção descreve a arquitetura do produto. O modo local está implementado; Firebase e o adaptador de IA real permanecem planejados. A exceção aos limites originais está registrada na [ADR 0015](decisions/0015-firebase-ai-chess.md).
 
 ### Limite e interfaces
 
@@ -212,3 +212,26 @@ Sem conexão, não confirmar gravações nem simular respostas da IA. Manter a �
 ### Modo local de testes aprovado
 
 Ampliação autorizada em 2026-10-16: modo explícito sem login, Firebase ou IA real, com armazenamento local versionado e oponente aleatório atrás de serviços. Reutiliza regras e tabuleiro, identifica a simulação no painel e isola dados locais dos remotos. A fonte de aleatoriedade é injetável nos testes. Não inicializar SDKs Firebase nesse modo nem usá-lo como fallback para falhas da integração. Essa exceção de uso offline não altera a autorização da versão conectada. Plano: [desenvolvimento completo](tasks/desenvolvimento-ai-chess.md).
+
+### Implementação do primeiro incremento
+
+As regras e o tabuleiro vivem em `chess`, com `chess.js` 1.4.0 para legalidade e
+camada própria para diferenciar empates reivindicáveis e automáticos. O adaptador
+aleatório fica em `ai-player`; o fluxo local, catálogo versionado e controles ficam
+em `games`. As rotas `/local` e `/local/:gameId` permitem criar e retomar jogos.
+
+O catálogo `ai-chess:local:v1` guarda posições reconstruíveis pelo histórico,
+revisão e metadados. Gravações usam Web Locks e comparação de revisão; conflitos
+pedem recarregar, sem sobrescrever. Dados inválidos permanecem intactos. Eventos
+`storage` atualizam outras abas; cada resposta do computador exige uma revisão
+vigente. Sem Web Locks o modo recusa gravações e orienta usar Chromium atualizado.
+
+A negociação local oferece empate com probabilidade de 10% por turno do
+computador e aceita ofertas com probabilidade de 50%. Uma oferta recusada não se
+repete no mesmo turno do computador. Essas escolhas são simulações explícitas.
+Reivindicações por repetição ou 50 movimentos também permitem declarar o lance
+legal que produziria a condição, sem executá-lo após o encerramento.
+
+Não há SDK Firebase inicializado nem serviço externo usado no modo local. A
+configuração pública do app Web e a viabilidade/autorização da integração real
+continuam necessárias para o próximo incremento.

@@ -1,0 +1,106 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { newGame, moveGame } from '../model/localGame';
+import {
+  browserRepository,
+  createLocalRepository,
+  LOCAL_GAMES_KEY,
+} from '../services/localRepository';
+const unlocked = <T>(task: () => T) => Promise.resolve().then(task);
+const repository = () => createLocalRepository(localStorage, unlocked);
+beforeEach(() => localStorage.clear());
+
+describe('persistência local', () => {
+  it('cria, retoma, ordena por último movimento e exclui', async () => {
+    const repo = repository();
+    expect(repo.list()).toEqual([]);
+    const first = await repo.save({ ...newGame('w'), lastMoveAt: '2026-01-01T00:00:00Z' }, null);
+    const second = await repo.save({ ...newGame('b'), lastMoveAt: '2026-02-01T00:00:00Z' }, null);
+    expect(
+      repository()
+        .list()
+        .map((g) => g.id),
+    ).toEqual([second.id, first.id]);
+    const moved = await repo.save(
+      moveGame(first, { from: 'e2', to: 'e4' }, 'human'),
+      first.revision,
+    );
+    expect(moved.revision).toBe(1);
+    expect(repository().list()[0]?.moves[0]?.san).toBe('e4');
+    await repo.remove(second.id, second.revision);
+    expect(repo.list()).toHaveLength(1);
+  });
+  it('rejeita revisão antiga em gravação e exclusão', async () => {
+    const repo = repository();
+    const saved = await repo.save(newGame('w'), null);
+    await expect(repo.save(saved, null)).rejects.toThrow('outra aba');
+    await expect(repo.remove(saved.id, 9)).rejects.toThrow('mudou');
+    await repo.save(saved, saved.revision);
+    await expect(repo.save(saved, saved.revision)).rejects.toThrow('outra aba');
+  });
+  it.each(['{', '{"version":2,"games":[]}', '{"version":1,"games":[{}]}'])(
+    'preserva dados inválidos %s',
+    (raw) => {
+      localStorage.setItem(LOCAL_GAMES_KEY, raw);
+      expect(() => repository().list()).toThrow('preservados');
+      expect(localStorage.getItem(LOCAL_GAMES_KEY)).toBe(raw);
+    },
+  );
+  it('valida san, autoria, duplicatas, desfecho e formato antes de gravar', async () => {
+    const repo = repository();
+    await expect(
+      repo.save({ ...newGame('w'), revision: -1, human: 'z' as 'w' }, null),
+    ).rejects.toThrow();
+    const game = newGame('w');
+    const moved = moveGame(game, { from: 'e2', to: 'e4' }, 'human');
+    for (const bad of [
+      { ...moved, moves: [{ ...moved.moves[0]!, san: 'e5' }] },
+      { ...moved, moves: [{ ...moved.moves[0]!, source: 'random' }] },
+      { ...game, createdAt: 'bad' },
+      {
+        ...game,
+        moves: [{ from: 'e2', to: 'e5', source: 'human', san: 'e5', at: game.createdAt }],
+      },
+      { ...game, outcome: { winner: 'x', reason: 'bad' } },
+      { ...game, outcome: { winner: null, reason: 'empate' }, drawOffer: 'human' },
+      { ...game, initialFen: '7k/6Q1/6K1/8/8/8/8/8 b - - 0 1', outcome: null },
+    ]) {
+      localStorage.setItem(LOCAL_GAMES_KEY, JSON.stringify({ version: 1, games: [bad] }));
+      expect(() => repo.list()).toThrow('inválidos');
+    }
+    localStorage.setItem(LOCAL_GAMES_KEY, JSON.stringify({ version: 1, games: [game, game] }));
+    expect(() => repo.list()).toThrow();
+  });
+  it('não confirma sucesso quando o navegador recusa gravar', async () => {
+    const storage = {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error('Quota esgotada');
+      },
+    } as unknown as Storage;
+    await expect(createLocalRepository(storage, unlocked).save(newGame('w'), null)).rejects.toThrow(
+      'Não foi possível salvar',
+    );
+  });
+  it('explica bloqueio de leitura sem apagar dados', () => {
+    const storage = {
+      getItem: () => {
+        throw new Error('SecurityError');
+      },
+    } as unknown as Storage;
+    expect(() => createLocalRepository(storage, unlocked).list()).toThrow(
+      'permissão de armazenamento',
+    );
+  });
+  it('usa Web Locks e falha com segurança se não houver suporte', async () => {
+    vi.stubGlobal('navigator', {
+      locks: {
+        request: vi.fn((_name: string, action: () => unknown) => Promise.resolve(action())),
+      },
+    });
+    await browserRepository().save(newGame('w'), null);
+    expect(repository().list()).toHaveLength(1);
+    vi.stubGlobal('navigator', {});
+    await expect(browserRepository().save(newGame('w'), null)).rejects.toThrow('Chromium');
+    vi.unstubAllGlobals();
+  });
+});

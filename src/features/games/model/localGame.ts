@@ -1,0 +1,107 @@
+import {
+  automaticOutcome,
+  canClaimDraw,
+  claimableMoves,
+  play,
+  replay,
+  type Color,
+  type Outcome,
+  type Ply,
+  type Position,
+} from '@/features/chess';
+
+export interface LocalGame extends Position {
+  id: string;
+  human: Color;
+  revision: number;
+  createdAt: string;
+  updatedAt: string;
+  lastMoveAt: string;
+  moves: (Ply & { san: string; source: 'human' | 'random'; at: string })[];
+  outcome: Outcome | null;
+  drawOffer: 'human' | 'computer' | null;
+  message: string;
+  computerOfferedAt: number | null;
+}
+export function newGame(color: 'w' | 'b' | 'random', random = Math.random): LocalGame {
+  const now = new Date().toISOString();
+  return {
+    id: crypto.randomUUID(),
+    human: color === 'random' ? (random() < 0.5 ? 'w' : 'b') : color,
+    revision: 0,
+    computerOfferedAt: null,
+    createdAt: now,
+    updatedAt: now,
+    lastMoveAt: now,
+    moves: [],
+    outcome: null,
+    drawOffer: null,
+    message: 'Modo local: o computador sorteia movimentos legais, sem modelo de IA.',
+  };
+}
+function assertActive(game: LocalGame) {
+  if (game.outcome) throw new Error('A partida já terminou.');
+}
+export function moveGame(game: LocalGame, move: Ply, source: 'human' | 'random'): LocalGame {
+  assertActive(game);
+  if (game.drawOffer) throw new Error('Responda à proposta de empate antes de jogar.');
+  const humanTurn = replay(game).chess.turn() === game.human;
+  if ((source === 'human') !== humanTurn) throw new Error('Aguarde a sua vez.');
+  const at = new Date().toISOString();
+  const next = {
+    ...game,
+    moves: [...game.moves, { ...play(game, move), source, at }],
+    lastMoveAt: at,
+    message:
+      source === 'random'
+        ? 'Movimento sorteado entre os legais. Nenhuma IA foi consultada.'
+        : 'Movimento salvo.',
+  };
+  return { ...next, outcome: automaticOutcome(next) };
+}
+export function resign(game: LocalGame): LocalGame {
+  assertActive(game);
+  return {
+    ...game,
+    drawOffer: null,
+    outcome: { winner: game.human === 'w' ? 'b' : 'w', reason: 'Desistência' },
+  };
+}
+export function offerDraw(game: LocalGame, by: 'human' | 'computer'): LocalGame {
+  assertActive(game);
+  if (game.drawOffer) throw new Error('Já existe uma proposta de empate.');
+  const humanTurn = replay(game).chess.turn() === game.human;
+  if ((by === 'human') !== humanTurn) throw new Error('Ofereça empate na sua vez.');
+  return {
+    ...game,
+    drawOffer: by,
+    computerOfferedAt: by === 'computer' ? game.moves.length : game.computerOfferedAt,
+    message:
+      by === 'human'
+        ? 'Aguardando resposta do oponente aleatório.'
+        : 'O computador oferece empate (decisão aleatória).',
+  };
+}
+export function answerDraw(game: LocalGame, accepted: boolean): LocalGame {
+  assertActive(game);
+  if (!game.drawOffer) throw new Error('Não há proposta de empate.');
+  return {
+    ...game,
+    drawOffer: null,
+    outcome: accepted ? { winner: null, reason: 'Empate acordado' } : null,
+    message: accepted ? 'Empate aceito.' : 'Empate recusado. O turno permanece o mesmo.',
+  };
+}
+export function claimDraw(game: LocalGame, intended?: Ply): LocalGame {
+  assertActive(game);
+  if (game.drawOffer || !canClaimDraw(game, intended))
+    throw new Error('Não é possível reivindicar empate nesta posição.');
+  return {
+    ...game,
+    outcome: { winner: null, reason: 'Empate reivindicado' },
+    message: 'Empate por repetição ou regra dos 50 movimentos.',
+  };
+}
+export function computerCanClaim(game: LocalGame) {
+  return canClaimDraw(game) ? undefined : claimableMoves(game)[0];
+}
