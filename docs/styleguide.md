@@ -200,3 +200,7 @@ por nó, spinner novo nem alteração da geometria. A escala e as transições
 anteriores permanecem, inclusive movimento reduzido. Falhas preservam a última
 estimativa; resultado final prevalece sobre respostas do worker. Ocultar a aba
 suspende o cálculo, sem pausar relógios ou operações da partida.
+
+A altura da barra de avaliação usa `--transition-evaluation`: 800 ms com
+`ease-in-out`, para tornar a mudança de vantagem mais gradual. As demais
+transições mantêm a duração padrão. Movimento reduzido desativa esta animação.

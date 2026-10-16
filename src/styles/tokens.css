@@ -57,6 +57,7 @@
   --border-width: 1px;
   --focus-ring-width: 2px;
   --transition-base: 160ms ease;
+  --transition-evaluation: 800ms ease-in-out;
   --icon-size: 1.125rem;
   --icon-size-sm: 1rem;
   --glass-blur: 18px;

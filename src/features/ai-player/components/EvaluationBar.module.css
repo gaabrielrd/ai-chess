@@ -19,7 +19,7 @@
   bottom: 0;
   height: var(--white-share);
   background: var(--piece-white);
-  transition: height var(--transition-base);
+  transition: height var(--transition-evaluation);
 }
 .bar[data-white-at='top'] .white {
   bottom: auto;
