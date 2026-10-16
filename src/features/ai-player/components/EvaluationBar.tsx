@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import type { Color, Outcome, Position } from '@/features/chess';
-import { analyzePosition, type PositionEvaluation } from '../services/localEngine';
+import type { PositionEvaluation } from '../services/localEngine';
+import { evaluateInBackground } from '../services/progressiveEvaluation';
 import styles from './EvaluationBar.module.css';
 
 interface Props {
@@ -20,18 +21,33 @@ export function EvaluationBar({ position, human, outcome, opponentLabel = 'compu
     key: string;
     evaluation: PositionEvaluation | null;
     error: boolean;
-  }>({ key: '', evaluation: null, error: false });
+    depth: number;
+    deepening: boolean;
+  }>({ key: '', evaluation: null, error: false, depth: 0, deepening: false });
   useEffect(() => {
     if (finished) return;
     const controller = new AbortController();
     const snapshot = JSON.parse(positionKey) as Position;
-    void analyzePosition(snapshot, controller.signal)
-      .then((evaluation) => {
-        if (!controller.signal.aborted) setAnalysis({ key: positionKey, evaluation, error: false });
+    void evaluateInBackground(snapshot, controller.signal, ({ evaluation, depth }) => {
+      if (!controller.signal.aborted)
+        setAnalysis((previous) => {
+          if (previous.key === positionKey && depth < previous.depth) return previous;
+          return { key: positionKey, evaluation, depth, deepening: true, error: false };
+        });
+    })
+      .then(() => {
+        if (!controller.signal.aborted)
+          setAnalysis((previous) => ({ ...previous, deepening: false }));
       })
       .catch(() => {
         if (!controller.signal.aborted) {
-          setAnalysis((previous) => ({ ...previous, key: positionKey, error: true }));
+          setAnalysis((previous) => ({
+            ...previous,
+            key: positionKey,
+            depth: previous.key === positionKey ? previous.depth : 0,
+            deepening: false,
+            error: true,
+          }));
         }
       });
     return () => controller.abort();
@@ -72,6 +88,10 @@ export function EvaluationBar({ position, human, outcome, opponentLabel = 'compu
     if (loading) label += '; atualizando avaliação, valor da posição anterior';
     else if (error) label = 'Avaliação indisponível; exibindo última avaliação: ' + label;
   }
+  if (!outcome && !loading && evaluation && !error && analysis.depth > 0) {
+    label += `; profundidade ${analysis.depth} meios-lances`;
+    if (analysis.deepening) label += '; aprofundando análise';
+  }
   const whiteShare = 50 + score * 5;
   return (
     <figure
@@ -88,6 +108,8 @@ export function EvaluationBar({ position, human, outcome, opponentLabel = 'compu
         aria-valuenow={score}
         aria-valuetext={label}
         aria-busy={loading}
+        data-depth={!finished && !loading ? analysis.depth : 0}
+        data-deepening={!finished && !loading && analysis.deepening}
         data-white-at={human === 'w' ? 'bottom' : 'top'}
         style={{ '--white-share': `${whiteShare}%` } as CSSProperties}
       >

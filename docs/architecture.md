@@ -370,7 +370,9 @@ persistência ainda rejeita revisão antiga. A política de empate permanece igu
 ### Avaliação da posição local
 
 A [barra de avaliação](tasks/barra-avaliacao.md) reutiliza searchPosition do motor,
-com até dois meios-lances e o mesmo orçamento cooperativo. analyzePosition retorna
+em um worker dedicado, publicando profundidades completas de 1 a 64 meios-lances
+enquanto a posição permanece igual. analyzePosition preserva a API curta de até
+dois meios-lances para consumidores existentes. A conversão compartilhada retorna
 pontuação em peões na perspectiva das brancas, mate ou empate. EvaluationBar
 cancela buscas por AbortSignal e mantém o último valor durante a atualização; nenhuma
 avaliação é persistida ou usada para mover peças. Resultado encerrado prevalece
@@ -540,3 +542,30 @@ consulta remota. O HTML estático mantém o padrão até executar JavaScript.
 `Piece` utiliza o contexto de aparência tanto em ChessBoard como CapturedPieces,
 promoção e BoardPreview. Os vetores locais não usam fontes nem downloads.
 Decisão: [ADR 0024](decisions/0024-personalizacao-local.md).
+
+### Aprofundamento progressivo da avaliação
+
+Conforme o [plano](tasks/avaliacao-progressiva.md) e a
+[ADR 0025](decisions/0025-avaliacao-progressiva-worker.md), EvaluationBar usa o serviço
+progressiveEvaluation para criar um Web Worker por posição lógica. O worker
+reutiliza searchPosition com callbacks somente após iteração completa e orçamento
+estendido exclusivo da análise, até 64 meios-lances ou mate comprovado. A busca
+curta analyzePosition e o contrato de engineMove mantêm os limites anteriores.
+
+O entrypoint evaluation.worker.ts monta o protocolo de evaluationWorker.ts.
+Mensagens incluem início, suspensão por visibilidade, resultado com profundidade,
+conclusão e falha. O cancelamento termina o worker, remove os listeners e rejeita
+a operação; o componente também confere AbortSignal antes de aceitar respostas.
+Um nível parcial nunca chega à interface. Checkpoints cooperativos a cada 64 nós
+suspendem a mesma árvore em aba oculta; retornar à aba retoma, sem reconstruir a
+busca. Mensagem completa que já estava em trânsito é preservada pelo cliente.
+O contador de repetições descarta posições com contagem zero ao desfazer ramos,
+limitando esse mapa ao histórico e caminho ativo mesmo em buscas prolongadas.
+
+A primeira profundidade concluída libera aria-busy; data-deepening identifica a
+continuação e o tooltip/texto acessível informa o nível. A barra mantém a última
+pontuação durante níveis adicionais e enquanto recebe outra posição. Somente
+posição e término reiniciam a operação; tema/configuração/metadados não entram
+na chave. Resultado encerrado sempre prevalece. A análise não grava dados nem
+emite comandos, inclusive no modo Gemini. Sem suporte/falha de worker, a barra
+informa indisponibilidade e conserva a última estimativa, quando existente.

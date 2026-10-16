@@ -348,3 +348,17 @@ contraste de texto AA e geometria do board nas três resoluções. Posição, hi
 configuração da IA e relógios não são alterados pela personalização; abrir o
 modal não pausa a partida. Geração dentro do site, upload e catálogo remoto de
 assets ficam fora do escopo.
+
+## Avaliação progressiva (ampliação de 2026-10-16)
+
+A pedido do usuário, continuar a busca da avaliação enquanto a posição não muda,
+publicando somente profundidades completas e preservando a pontuação anterior.
+A profundidade em meios-lances fica disponível no tooltip/texto acessível. O
+cálculo é local, em Web Worker, tanto no modo local quanto Gemini, independente
+do nível do adversário e sem comandos, gravações ou chamadas à IA.
+
+Suspender com aba oculta e retomar a mesma busca. Cancelar em novo lance, término
+ou saída da tela, descartando respostas antigas. A busca vai de 1 a 64 meios-lances
+ou até posição terminal/mate comprovado; não há garantia de atingir o limite nem
+de força certificada. Erros preservam a última estimativa e informam falha.
+Plano: [avaliação progressiva](tasks/avaliacao-progressiva.md).

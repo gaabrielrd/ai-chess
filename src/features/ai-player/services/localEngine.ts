@@ -35,12 +35,24 @@ function ordered(moves: Move[]) {
   return moves.sort((a, b) => priority(b) - priority(a));
 }
 
+interface SearchResult {
+  move: Ply | null;
+  score: number;
+  depth: number;
+}
+interface SearchOptions {
+  maxDepth?: number;
+  unlimited?: boolean;
+  onIteration?: (result: SearchResult) => void;
+  checkpoint?: () => Promise<void>;
+}
 // Cooperative search yields between small batches; callers can cancel stale positions.
 async function searchPosition(
   position: Position,
   difficulty: LocalDifficulty,
   signal?: AbortSignal,
-): Promise<{ move: Ply | null; score: number }> {
+  options: SearchOptions = {},
+): Promise<SearchResult> {
   const { chess, repetitions } = replay(position);
   const counts = new Map<string, number>();
   const key = () => chess.fen().split(' ').slice(0, 4).join(' ');
@@ -54,7 +66,10 @@ async function searchPosition(
     counts.set(key(), (counts.get(key()) ?? 0) + 1);
   }
   function pop() {
-    counts.set(key(), counts.get(key())! - 1);
+    const positionKey = key();
+    const remaining = counts.get(positionKey)! - 1;
+    if (remaining === 0) counts.delete(positionKey);
+    else counts.set(positionKey, remaining);
     chess.undo();
   }
   const roots = ordered(chess.moves({ verbose: true }));
@@ -64,18 +79,21 @@ async function searchPosition(
     repetitions >= 5 ||
     Number(chess.fen().split(' ')[4]) >= 150
   )
-    return { move: null, score: chess.isCheckmate() ? -MATE : 0 };
+    return { move: null, score: chess.isCheckmate() ? -MATE : 0, depth: 0 };
   const deadline = performance.now() + 1200;
   let nodes = 0;
   let best: Ply = roots[0]!;
   let bestScore = 0;
+  let completedDepth = 0;
   async function checkpoint(depth: number) {
     signal?.throwIfAborted();
     if (++nodes % 64 === 0) {
       await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      await options.checkpoint?.();
       signal?.throwIfAborted();
     }
-    if (depth > 1 && (nodes > 10000 || performance.now() > deadline)) throw LIMIT;
+    if (!options.unlimited && depth > 1 && (nodes > 10000 || performance.now() > deadline))
+      throw LIMIT;
   }
   async function search(
     depth: number,
@@ -109,7 +127,7 @@ async function searchPosition(
     }
     return score;
   }
-  for (let depth = 1; depth <= depths[difficulty]; depth++) {
+  for (let depth = 1; depth <= (options.maxDepth ?? depths[difficulty]); depth++) {
     let score = -Infinity;
     let candidate = best;
     try {
@@ -128,6 +146,9 @@ async function searchPosition(
       }
       best = candidate;
       bestScore = score;
+      completedDepth = depth;
+      options.onIteration?.({ move: best, score: bestScore, depth });
+      if (options.unlimited && Math.abs(score) > MATE - 100) break;
     } catch (error) {
       if (error !== LIMIT) throw error;
       break;
@@ -141,6 +162,7 @@ async function searchPosition(
       ...(best.promotion ? { promotion: best.promotion } : {}),
     },
     score: bestScore,
+    depth: completedDepth,
   };
 }
 
@@ -168,14 +190,39 @@ export async function analyzePosition(
   const { chess } = replay(position);
   const result = await searchPosition(position, 'medium', signal);
   signal?.throwIfAborted();
-  const whiteScore = result.score * (chess.turn() === 'w' ? 1 : -1);
-  if (Math.abs(whiteScore) > MATE - 100) {
+  return positionEvaluation(result, chess.turn());
+}
+function positionEvaluation(result: SearchResult, turn: Color): PositionEvaluation {
+  const whiteScore = result.score * (turn === 'w' ? 1 : -1);
+  if (Math.abs(whiteScore) > MATE - 100)
     return {
       kind: 'mate',
       winner: whiteScore > 0 ? 'w' : 'b',
       moves: Math.ceil((MATE - Math.abs(whiteScore)) / 2),
     };
-  }
   if (!result.move) return { kind: 'draw' };
   return { kind: 'score', pawns: Math.round(whiteScore) / 100 };
+}
+export interface EvaluationProgress {
+  evaluation: PositionEvaluation;
+  depth: number;
+}
+// Only the dedicated evaluation worker uses the extended search. Game difficulty is unchanged.
+export async function deepenPosition(
+  position: Position,
+  onProgress: (progress: EvaluationProgress) => void,
+  signal?: AbortSignal,
+  checkpoint?: () => Promise<void>,
+): Promise<void> {
+  signal?.throwIfAborted();
+  const turn = replay(position).chess.turn();
+  const result = await searchPosition(position, 'medium', signal, {
+    maxDepth: 64,
+    unlimited: true,
+    checkpoint,
+    onIteration: (result) =>
+      onProgress({ evaluation: positionEvaluation(result, turn), depth: result.depth }),
+  });
+  signal?.throwIfAborted();
+  if (result.depth === 0) onProgress({ evaluation: positionEvaluation(result, turn), depth: 0 });
 }

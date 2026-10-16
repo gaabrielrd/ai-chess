@@ -323,3 +323,21 @@ administrativa com sessão injetada. As referências visuais incluem partida
 personalizada nas três resoluções; capturas do modal são inspecionadas. Os testes
 anteriores de layout e styleguide continuam ativos. O verificador de estilo testa
 a ausência de declarações obrigatórias nas paletas oferecidas.
+
+## Avaliação progressiva
+
+localEngine testa níveis completos consecutivos, cancelamento, preservação da
+posição e término por mate/empate. Os testes anteriores de engineMove preservam
+as três dificuldades e seu orçamento. evaluationWorker testa publicação,
+suspensão/retomada da mesma busca, início único e erro. progressiveEvaluation
+simula Worker para conferir mensagens, visibilidade, término, cancelamento,
+respostas antigas e falhas de criação/execução/decodificação.
+
+EvaluationBar cobre progresso crescente, descarte de nível antigo, preservação do
+valor, posição nova, resultado e erro. RemoteGamePage usa um worker simulado com
+a análise curta real na fronteira de navegador do jsdom; os testes Chromium usam
+o bundle do worker real. e2e/progressive-evaluation.spec.ts verifica profundidades
+acima de dois sem gravar movimentos, suspensão/retomada, continuidade do elemento,
+encerramento e reinício no modo Gemini. A simulação de visibilitychange é explícita
+porque abas automatizadas não garantem a mesma política de ocultação do navegador.
+A suíte anterior mantém continuidade, redução de movimento e geometria.

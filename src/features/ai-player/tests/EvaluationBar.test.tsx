@@ -2,14 +2,24 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EvaluationBar } from '../components/EvaluationBar';
 import { analyzePosition, type PositionEvaluation } from '../services/localEngine';
+import { evaluateInBackground } from '../services/progressiveEvaluation';
 
 vi.mock('../services/localEngine', async (original) => ({
   ...(await original<typeof import('../services/localEngine')>()),
   analyzePosition: vi.fn(),
 }));
+vi.mock('../services/progressiveEvaluation', () => ({
+  evaluateInBackground: vi.fn(),
+}));
 const initial = { moves: [] };
 beforeEach(() => {
   vi.mocked(analyzePosition).mockReset();
+  vi.mocked(evaluateInBackground)
+    .mockReset()
+    .mockImplementation(async (position, signal, next) => {
+      const evaluation = await analyzePosition(position, signal);
+      next({ evaluation, depth: 2 });
+    });
 });
 
 describe('barra de avaliação', () => {
@@ -205,4 +215,78 @@ it('prioriza encerramento e descarta resultado pendente no mesmo elemento', asyn
   });
   expect(meter).toHaveAttribute('aria-valuetext', 'Empate: Empate acordado');
   expect(meter).toHaveAttribute('aria-valuenow', '0');
+});
+
+it('publica apenas níveis completos na mesma barra e mantém valor durante aprofundamento', async () => {
+  let publish!: Parameters<typeof evaluateInBackground>[2];
+  let done!: () => void;
+  vi.mocked(evaluateInBackground).mockImplementation((_position, _signal, next) => {
+    publish = next;
+    return new Promise((resolve) => {
+      done = resolve;
+    });
+  });
+  render(<EvaluationBar position={initial} human="w" outcome={null} />);
+  const meter = screen.getByRole('meter');
+  act(() => publish({ evaluation: { kind: 'score', pawns: 1 }, depth: 2 }));
+  expect(meter).toHaveAttribute('aria-busy', 'false');
+  expect(meter).toHaveAttribute('data-depth', '2');
+  expect(meter).toHaveAttribute('data-deepening', 'true');
+  expect(meter.getAttribute('aria-valuetext')).toContain('aprofundando análise');
+  act(() => publish({ evaluation: { kind: 'score', pawns: 2 }, depth: 3 }));
+  expect(screen.getByRole('meter')).toBe(meter);
+  expect(meter).toHaveAttribute('aria-valuenow', '2');
+  expect(meter).toHaveAttribute('data-depth', '3');
+  act(() => publish({ evaluation: { kind: 'score', pawns: 9 }, depth: 2 }));
+  expect(meter).toHaveAttribute('aria-valuenow', '2');
+  await act(async () => {
+    done();
+    await Promise.resolve();
+  });
+  expect(meter).toHaveAttribute('data-deepening', 'false');
+});
+it('descarta progresso antigo após lance, encerramento e desmontagem', () => {
+  const callbacks: Parameters<typeof evaluateInBackground>[2][] = [];
+  const signals: AbortSignal[] = [];
+  vi.mocked(evaluateInBackground).mockImplementation((_position, signal, next) => {
+    callbacks.push(next);
+    signals.push(signal);
+    return new Promise(() => {});
+  });
+  const view = render(<EvaluationBar position={initial} human="w" outcome={null} />);
+  act(() => callbacks[0]!({ evaluation: { kind: 'score', pawns: 1 }, depth: 3 }));
+  const next = { moves: [{ from: 'e2', to: 'e4' }] } as const;
+  view.rerender(<EvaluationBar position={next} human="w" outcome={null} />);
+  expect(signals[0]!.aborted).toBe(true);
+  expect(screen.getByRole('meter').getAttribute('aria-valuetext')).toContain(
+    'valor da posição anterior',
+  );
+  expect(screen.getByRole('meter')).toHaveAttribute('data-depth', '0');
+  act(() => {
+    callbacks[1]!({ evaluation: { kind: 'score', pawns: -2 }, depth: 1 });
+    callbacks[0]!({ evaluation: { kind: 'score', pawns: 9 }, depth: 4 });
+  });
+  expect(screen.getByRole('meter')).toHaveAttribute('aria-valuenow', '-2');
+  view.rerender(
+    <EvaluationBar position={next} human="w" outcome={{ winner: null, reason: 'Empate' }} />,
+  );
+  expect(signals[1]!.aborted).toBe(true);
+  act(() => callbacks[1]!({ evaluation: { kind: 'score', pawns: 5 }, depth: 4 }));
+  expect(screen.getByRole('meter')).toHaveAttribute('aria-valuenow', '0');
+  view.unmount();
+});
+it('preserva última profundidade completa quando o worker falha', async () => {
+  vi.mocked(evaluateInBackground).mockImplementation((_position, _signal, next) => {
+    next({ evaluation: { kind: 'score', pawns: 2 }, depth: 3 });
+    return Promise.reject(new Error('worker'));
+  });
+  render(<EvaluationBar position={initial} human="w" outcome={null} />);
+  await waitFor(() =>
+    expect(screen.getByRole('meter').getAttribute('aria-valuetext')).toContain(
+      'exibindo última avaliação',
+    ),
+  );
+  expect(screen.getByRole('meter')).toHaveAttribute('aria-valuenow', '2');
+  expect(screen.getByRole('meter')).toHaveAttribute('data-depth', '3');
+  expect(screen.getByRole('meter')).toHaveAttribute('data-deepening', 'false');
 });

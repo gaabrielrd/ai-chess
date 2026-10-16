@@ -1,19 +1,51 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { RemoteGamePage } from '../components/RemoteGamePage';
 import type { RemoteGamesService } from '../services/remoteGames';
 import type { RemoteGame } from '../model/remoteGame';
 import { remoteFixture } from './remoteFixture';
-import { AiCatalogProvider, AI_MODELS, type AiCapability } from '@/features/ai-player';
+import {
+  AiCatalogProvider,
+  AI_MODELS,
+  analyzePosition,
+  type AiCapability,
+} from '@/features/ai-player';
 import { replay } from '@/features/chess';
 import type { RemotePly } from '../model/remoteGame';
 
 let emit: (game: RemoteGame | null, synced: boolean) => void;
 let fail: (error: unknown) => void;
 let service: RemoteGamesService;
+afterEach(() => vi.unstubAllGlobals());
 beforeEach(() => {
+  // jsdom has no worker runtime. Use the short real analyzer at this browser boundary;
+  // the dedicated service/worker tests and Chromium exercise the progressive lifecycle.
+  vi.stubGlobal(
+    'Worker',
+    class {
+      onmessage: ((event: MessageEvent) => void) | null = null;
+      private controller = new AbortController();
+      postMessage(request: { type: string; position: Parameters<typeof analyzePosition>[0] }) {
+        if (request.type !== 'start') return;
+        void analyzePosition(request.position, this.controller.signal)
+          .then((evaluation) => {
+            if (this.controller.signal.aborted) return;
+            this.onmessage?.(
+              new MessageEvent('message', {
+                data: { type: 'progress', progress: { evaluation, depth: 2 } },
+              }),
+            );
+            this.onmessage?.(new MessageEvent('message', { data: { type: 'done' } }));
+          })
+          .catch(() => {});
+      }
+      terminate() {
+        this.controller.abort();
+      }
+    },
+  );
   // jsdom has no top layer; actual popover positioning and Escape are covered in Chromium.
   HTMLElement.prototype.showPopover = function () {
     this.style.display = 'block';

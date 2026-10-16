@@ -52,8 +52,11 @@ com limite de 10.000 nós/1,2 s nas buscas adicionais e pausas cooperativas.
 Nas partidas locais e contra IA, a barra ao lado do tabuleiro estima a vantagem da posição em peões: valores
 positivos favorecem brancas e negativos favorecem pretas. A faixa clara acompanha
 a orientação das brancas. Passe o ponteiro sobre a barra para identificar quem
-está em vantagem. A análise local busca até dois meios-lances, independente da
-dificuldade; é uma estimativa limitada, não uma probabilidade de vitória.
+está em vantagem. A análise local aprofunda a árvore enquanto a posição não muda, em um Web Worker
+independente da dificuldade do adversário. A barra conserva o último nível
+completo e informa a profundidade no tooltip. A busca suspende em aba oculta e
+é cancelada após novo lance ou término. Continua sendo uma estimativa limitada,
+não uma probabilidade de vitória.
 
 Ao criar uma partida local ou Gemini, escolha o controle de tempo: sem relógio
 (padrão), Bullet, Blitz, Rapid ou Clássico. `3+2` significa três minutos por lado

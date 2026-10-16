@@ -121,3 +121,34 @@ describe('avaliação da posição', () => {
     await expect(result).rejects.toThrow();
   });
 });
+
+it('aprofunda níveis completos consecutivos sem alterar posição e cancela o próximo', async () => {
+  const { deepenPosition } = await import('../services/localEngine');
+  const position = { moves: [], initialFen: '8/8/8/8/8/4k3/7P/4K3 w - - 0 1' };
+  const before = JSON.stringify(position);
+  const controller = new AbortController();
+  const depths: number[] = [];
+  await expect(
+    deepenPosition(
+      position,
+      (progress) => {
+        depths.push(progress.depth);
+        if (progress.depth === 3) controller.abort();
+      },
+      controller.signal,
+    ),
+  ).rejects.toThrow();
+  expect(depths).toEqual([1, 2, 3]);
+  expect(JSON.stringify(position)).toBe(before);
+});
+it('encerra aprofundamento em empate ou mate comprovado', async () => {
+  const { deepenPosition } = await import('../services/localEngine');
+  const next = vi.fn();
+  await deepenPosition({ moves: [], initialFen: '7k/8/8/8/8/8/8/7K w - - 0 1' }, next);
+  expect(next).toHaveBeenLastCalledWith({ evaluation: { kind: 'draw' }, depth: 0 });
+  await deepenPosition({ moves: [], initialFen: '7k/5Q2/6K1/8/8/8/8/8 w - - 0 1' }, next);
+  expect(next).toHaveBeenLastCalledWith({
+    evaluation: { kind: 'mate', winner: 'w', moves: 1 },
+    depth: 1,
+  });
+});

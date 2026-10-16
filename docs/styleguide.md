@@ -186,3 +186,14 @@ Os relógios continuam correndo enquanto o modal estiver aberto.
 Peças Original, Geométrico e Clube usam os mesmos SVGs locais no board,
 capturas, promoção e prévias. Os dois novos conjuntos foram criados neste
 repositório; não exigem licença externa, biblioteca ou carregamento pela rede.
+
+## Profundidade da avaliação
+
+A barra publica cada profundidade concluída sem remontagem, piscada ou mudança
+de opacidade. aria-busy indica apenas espera pelo primeiro valor da posição;
+calcular níveis adicionais mantém a avaliação disponível. O tooltip e o texto
+acessível informam profundidade em meios-lances e aprofundamento. Não há anúncio
+por nó, spinner novo nem alteração da geometria. A escala e as transições
+anteriores permanecem, inclusive movimento reduzido. Falhas preservam a última
+estimativa; resultado final prevalece sobre respostas do worker. Ocultar a aba
+suspende o cálculo, sem pausar relógios ou operações da partida.
