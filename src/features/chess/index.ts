@@ -16,3 +16,6 @@ export { BoardPreview } from './components/BoardPreview';
 export { Piece } from './components/Piece';
 export { PieceAppearanceProvider } from './model/pieceAppearance';
 export type { PieceSet } from './model/pieceAppearance';
+
+export { projectPremoves, premoveDestinations } from './model/premove';
+export type { Premove } from './model/premove';

@@ -216,3 +216,21 @@ os destinos legais mantêm o destaque existente. O SVG flutuante é decorativo e
 usa o mesmo conjunto das demais peças. Soltura inválida e cancelamento restauram
 a origem imediatamente. Não há animação adicional nem mudança de geometria.
 Cliques, teclado e foco visível permanecem disponíveis. Promoção usa Dialog local.
+
+## Pré-movimentos
+
+Durante o turno adversário, clique, teclado e arraste permitem planejar pela
+geometria, sem rotular esses destinos como legais. As peças mostram a projeção
+com números nos destinos, usando tokens existentes e os mesmos SVGs do jogo.
+A posição projetada não muda destaques de último lance, capturas ou avaliação.
+O painel exibe quantidade e sequência em coordenadas numa região compacta com
+rolagem e ação Limpar fila (Esc). role status anuncia a fila ou seu cancelamento.
+O painel continua com altura fixa e histórico rolável; o tabuleiro não diminui.
+
+Setas/Enter continuam funcionando com ambas as orientações. Esc limpa seleção e
+fila em qualquer foco da partida, também em diálogos, sem impedir fechamento ou
+retorno de foco. Promoção antecipada usa o Dialog existente, com escolha explícita.
+
+O arraste de pré-movimentos mantém limiar, captura do ponteiro, origem oculta e
+peça flutuante existentes. Destinos são identificados como pré-movimentos, sem
+promessa de legalidade. Esc durante o arraste cancela o gesto e toda a fila.

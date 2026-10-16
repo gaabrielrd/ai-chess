@@ -374,5 +374,20 @@ do tabuleiro não joga. Esc, perda de foco, aba oculta, cancelamento do ponteiro
 mudança da posição, orientação ou bloqueio interrompem o arraste.
 Promoção exige escolha no diálogo existente. Cliques e teclado continuam
 funcionais; os relógios não pausam. Cada soltura válida solicita um único lance
-pelo fluxo de persistência existente. Suporte mobile e pré-movimentos não fazem
-parte desta ampliação.
+pelo fluxo de persistência existente. Suporte mobile permanece fora do escopo.
+A integração abaixo acrescenta o uso do arraste para pré-movimentos.
+
+## Pré-movimentos (ampliação de 2026-10-16)
+
+Plano aprovado: [pré-movimentos](tasks/pre-movimentos.md). Nos modos local e
+Gemini, permitir enfileirar várias jogadas próprias durante o turno adversário,
+inclusive destinos ocupados, caminhos bloqueados e rei em casas atacadas na
+posição atual. As intenções são tentadas em ordem, uma por turno humano;
+legalidade é obrigatória na execução. Se o próximo item for ilegal, cancelar
+a sequência e explicar. Não aguardar indefinidamente por uma condição.
+
+Esc limpa seleção e toda a fila, inclusive em diálogos, preservando foco e
+fechamento. Não desfaz comandos já enviados. Promoção exige escolha antecipada.
+A fila é temporária e não altera histórico, avaliação ou peças capturadas.
+Relógios seguem correndo. Sem variantes condicionais, edição individual,
+persistência da fila ou gestos diferentes do arraste existente.

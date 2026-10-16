@@ -239,6 +239,7 @@ export function useRemoteGame(service: RemoteGamesService, id: string, ownerUid:
   }, [saved, loading, needsAi, synced, error, busy, pending, waiting, leaseActive, execute, id]);
   return {
     clockNow,
+    confirmedGame: saved,
     game: pending && saved && saved.revision <= pending.revision ? pending.game : saved,
     loading,
     synced,

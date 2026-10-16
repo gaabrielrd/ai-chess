@@ -602,3 +602,27 @@ Posição lógica, orientação e bloqueios invalidam gestos antigos. O estado d
 ponteiro é transitório; a peça flutuante usa Piece e não é persistida. O callback
 onMove continua encaminhando a intenção para o fluxo local/remoto existente,
 com legalidade, promoção, revisões e relógios preservados. Não há dependência nova.
+
+### Pré-movimentos
+
+Conforme a [ADR 0027](decisions/0027-pre-movimentos-em-memoria.md), chess oferece
+projectPremoves e premoveDestinations: um mapa de peças projetadas e geometria
+para entrada de intenções. A identidade vem da casa inicial e acompanha movimentos
+legais, roque, en passant e promoção; outro ocupante não substitui a peça prevista.
+ChessBoard diferencia jogar agora de planejar, com destinos e sequência numerada.
+
+usePremoves em games coordena a fila local/remota em memória, por partida/conta.
+Reserva um item antes de enviá-lo e reconhece sua confirmação pelo histórico.
+No Gemini usa confirmedGame de useRemoteGame, separado de game provisório, e
+aguarda ready/synced. Os comandos existentes continuam validando prazo, revisão,
+propriedade e legalidade; não há alteração de contrato ou armazenamento.
+
+Diálogos, ofertas e visibilidade suspendem consumo. Esc cancela a fila em qualquer
+foco. Falhas, término, acesso perdido ou histórico divergente cancelam a sequência;
+metadados não consomem itens. A projeção não alimenta EvaluationBar nem capturas.
+
+Na integração com arraste, attemptMove recebe tanto clique/teclado quanto soltura:
+na vez humana consulta legalMoves; no planejamento consulta a geometria da peça
+projetada e envia para enqueue. A chave do gesto inclui a fila, cancelando arraste
+antigo ao limpar intenções ou mudar a projeção. A peça flutuante usa a mesma
+projeção do tabuleiro, permitindo arrastar novamente da casa futura.

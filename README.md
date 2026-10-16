@@ -67,9 +67,16 @@ Partidas antigas continuam sem relógio. No Firebase, o servidor decide a
 expiração; a exibição usa o relógio do dispositivo e pode divergir se ele estiver
 incorreto. Sem a página aberta, o resultado é gravado na próxima reconciliação.
 
-Arraste uma peça própria até uma casa legal, selecione origem e destino com cliques
-ou use setas, Enter e Esc. Soltar fora do tabuleiro ou em destino inválido cancela
-o arraste; Esc também cancela. Promoção exige
+Durante a vez do adversário, arraste ou selecione origem e destino para enfileirar
+pré-movimentos, inclusive recapturas antecipadas e sequências da mesma peça.
+Os números identificam a fila e as peças mostram sua posição projetada; histórico,
+capturas e avaliação continuam na posição real. Um item é executado por turno,
+somente se for legal; previsão inválida cancela a fila. Esc ou **Limpar fila**
+cancelam intenções ainda não enviadas. A fila não sobrevive à saída ou recarga.
+
+Na sua vez, arraste uma peça própria até uma casa legal, selecione origem e destino
+com cliques ou use setas, Enter e Esc. Soltar fora do tabuleiro ou em destino
+inválido cancela o arraste; Esc também cancela a fila. Promoção exige
 escolha explícita; desistência e exclusão exigem confirmação. Jogos ficam somente
 neste navegador. O modo local não inicializa Firebase nem funciona como fallback
 para falhas de IA. Decisões de empate são sorteadas: 10% de chance de oferta por

@@ -111,10 +111,78 @@ it('mostra o lance imediatamente e aguarda confirmação antes de iniciar a IA',
       true,
     ),
   );
+  // After confirmation the opponent's turn allows planning, without sending a move.
   expect(screen.getByRole('button', { name: 'e4 peão branco' })).toHaveAttribute(
     'aria-disabled',
-    'true',
+    'false',
   );
+});
+
+it('pré-movimento aguarda posição confirmada e não duplica com listener ou HTTP atrasado', async () => {
+  const user = userEvent.setup();
+  const game = remoteFixture({
+    human: 'b',
+    ai: { phase: 'thinking', attempts: 1, leaseUntil: Date.now() + 270000 },
+  });
+  open(game);
+  await user.click(screen.getByRole('button', { name: 'e7 peão preto' }));
+  await user.click(screen.getByRole('button', { name: 'e5 vazia destino de pré-movimento' }));
+  await user.click(screen.getByRole('button', { name: 'e5 peão preto pré-movimentos 1' }));
+  await user.click(screen.getByRole('button', { name: 'e4 vazia destino de pré-movimento' }));
+  expect(service.command).not.toHaveBeenCalled();
+  const next = {
+    ...game,
+    revision: 1,
+    ai: { phase: 'idle' as const, attempts: 0 },
+    moves: [
+      {
+        from: 'g1' as const,
+        to: 'f3' as const,
+        san: 'Nf3',
+        source: 'ai' as const,
+        at: game.createdAt,
+      },
+    ],
+  };
+  act(() => emit(next, false));
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  expect(service.command).not.toHaveBeenCalled();
+  vi.mocked(service.command).mockImplementation(() => new Promise(() => {}));
+  act(() => emit(next, true));
+  await waitFor(() =>
+    expect(service.command).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'move', revision: 1, move: { from: 'e7', to: 'e5' } }),
+    ),
+  );
+  act(() => emit(next, true));
+  expect(
+    vi.mocked(service.command).mock.calls.filter(([command]) => command.action === 'move'),
+  ).toHaveLength(1);
+  const saved = {
+    ...next,
+    revision: 2,
+    moves: [
+      ...next.moves,
+      {
+        from: 'e7' as const,
+        to: 'e5' as const,
+        san: 'e5',
+        source: 'human' as const,
+        at: game.createdAt,
+      },
+    ],
+  };
+  act(() => emit(saved, true));
+  await waitFor(() =>
+    expect(screen.getByRole('status', { name: 'Pré-movimentos' })).toHaveTextContent('1 na fila'),
+  );
+  act(() => emit(next, true));
+  expect(
+    vi.mocked(service.command).mock.calls.filter(([command]) => command.action === 'move'),
+  ).toHaveLength(1);
+  await user.click(screen.getByRole('link', { name: 'Voltar aos jogos' }));
+  await user.keyboard('{Escape}');
+  expect(screen.getByText('Biblioteca')).toBeInTheDocument();
 });
 
 it('não repete automaticamente um ciclo falho e permite tentar novamente', async () => {

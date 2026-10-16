@@ -59,6 +59,38 @@ beforeEach(() => {
 });
 
 describe('jornada local', () => {
+  it('enfileira várias jogadas de pretas e salva somente uma por turno', async () => {
+    const user = userEvent.setup();
+    let respond: ((move: { from: 'e2'; to: 'e4' }) => void) | undefined;
+    vi.mocked(engineMove).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          respond = resolve;
+        }),
+    );
+    vi.mocked(engineMove).mockImplementation(() => new Promise(() => {}));
+    const { repository, game } = await seed(newGame('b'));
+    open(repository, `/local/${game.id}`);
+    await user.click(screen.getByRole('button', { name: 'e7 peão preto' }));
+    await user.click(screen.getByRole('button', { name: 'e5 vazia destino de pré-movimento' }));
+    await user.click(screen.getByRole('button', { name: 'e5 peão preto pré-movimentos 1' }));
+    await user.click(screen.getByRole('button', { name: 'e4 vazia destino de pré-movimento' }));
+    expect(screen.getByRole('status', { name: 'Pré-movimentos' })).toHaveTextContent('2 na fila');
+    expect(repository.list()[0]!.moves).toHaveLength(0);
+    await waitFor(() => expect(respond).toBeDefined());
+    act(() => respond!({ from: 'e2', to: 'e4' }));
+    await waitFor(() => expect(repository.list()[0]!.moves).toHaveLength(2));
+    expect(repository.list()[0]!.moves[1]).toMatchObject({ from: 'e7', to: 'e5', source: 'human' });
+    expect(screen.getByRole('status', { name: 'Pré-movimentos' })).toHaveTextContent('1 na fila');
+    await user.click(screen.getByRole('button', { name: 'Limpar fila (Esc)' }));
+    expect(screen.getByRole('status', { name: 'Pré-movimentos' })).toHaveTextContent('limpa');
+    expect(repository.list()[0]!.moves).toHaveLength(2);
+    vi.mocked(engineMove).mockImplementation(
+      (await vi.importActual<typeof import('@/features/ai-player')>('@/features/ai-player'))
+        .engineMove,
+    );
+  });
+
   it('mostra a posição salva ao passar sobre um jogo sem alterar o armazenamento', async () => {
     const { repository } = await seed(moveGame(newGame('w'), { from: 'e2', to: 'e4' }, 'human'));
     open(repository);

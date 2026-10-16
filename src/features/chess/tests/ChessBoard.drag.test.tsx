@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import type { Premove } from '../model/premove';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ChessBoard } from '../components/ChessBoard';
@@ -174,5 +176,111 @@ describe('arraste de peças', () => {
     start(from);
     pointer(board(), 'pointerup', Number(x), Number(y));
     expect(onMove).toHaveBeenCalledExactlyOnceWith({ from, to });
+  });
+});
+
+describe('arraste com fila de pré-movimentos', () => {
+  function planning(position: Position, human: 'w' | 'b') {
+    const onMove = vi.fn();
+    const enqueue = vi.fn();
+    function Board() {
+      const [items, setItems] = useState<Premove[]>([]);
+      return (
+        <>
+          <ChessBoard
+            position={position}
+            human={human}
+            disabled={false}
+            onMove={onMove}
+            premoves={{
+              items,
+              enqueue: (move) => {
+                enqueue(move);
+                setItems((queue) => [...queue, move]);
+              },
+              clear: () => setItems([]),
+            }}
+          />
+          <button onClick={() => setItems([])}>Limpar fila de teste</button>
+        </>
+      );
+    }
+    render(<Board />);
+    vi.spyOn(board(), 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      width: 800,
+      height: 800,
+      right: 800,
+      bottom: 800,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+    function drop(from: string, to: string) {
+      start(from);
+      const files = human === 'w' ? 'abcdefgh' : 'hgfedcba';
+      const ranks = human === 'w' ? '87654321' : '12345678';
+      pointer(
+        board(),
+        'pointerup',
+        files.indexOf(to[0]!) * 100 + 50,
+        ranks.indexOf(to[1]!) * 100 + 50,
+      );
+      fireEvent.click(square(from), { detail: 1 });
+    }
+    return { onMove, enqueue, drop };
+  }
+  it.each(['w', 'b'] as const)(
+    'enfileira a mesma peça projetada por arraste na orientação %s',
+    (human) => {
+      const position: Position = { moves: human === 'w' ? [{ from: 'e2', to: 'e4' }] : [] };
+      const { enqueue, onMove, drop } = planning(position, human);
+      const [from, via, to] = human === 'w' ? ['g1', 'f3', 'g5'] : ['b8', 'c6', 'b4'];
+      drop(from, via);
+      expect(square(via)).toHaveAccessibleName(
+        `${via} cavalo ${human === 'w' ? 'branco' : 'preto'} pré-movimentos 1`,
+      );
+      drop(via, to);
+      expect(enqueue).toHaveBeenNthCalledWith(1, { from, to: via, pieceId: from });
+      expect(enqueue).toHaveBeenNthCalledWith(2, { from: via, to, pieceId: from });
+      expect(onMove).not.toHaveBeenCalled();
+      start(to);
+      fireEvent.click(screen.getByRole('button', { name: 'Limpar fila de teste' }));
+      pointer(board(), 'pointerup', 450, 450);
+      expect(enqueue).toHaveBeenCalledTimes(2);
+      expect(board()).toHaveAttribute('data-dragging', 'false');
+    },
+  );
+  it('enfileira recaptura sobre peça própria sem legalidade atual', () => {
+    const { enqueue, onMove, drop } = planning(
+      {
+        moves: [
+          { from: 'd2', to: 'd4' },
+          { from: 'e7', to: 'e5' },
+          { from: 'g1', to: 'f3' },
+        ],
+      },
+      'w',
+    );
+    drop('d1', 'd4');
+    expect(enqueue).toHaveBeenCalledExactlyOnceWith({ from: 'd1', to: 'd4', pieceId: 'd1' });
+    expect(onMove).not.toHaveBeenCalled();
+  });
+  it('mantém promoção antecipada explícita após soltar o peão', () => {
+    const { enqueue, onMove, drop } = planning(
+      { initialFen: '4k3/P7/8/8/8/8/8/4K3 b - - 0 1', moves: [] },
+      'w',
+    );
+    drop('a7', 'a8');
+    expect(enqueue).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'cavalo' }));
+    expect(enqueue).toHaveBeenCalledExactlyOnceWith({
+      from: 'a7',
+      to: 'a8',
+      pieceId: 'a7',
+      promotion: 'n',
+    });
+    expect(onMove).not.toHaveBeenCalled();
   });
 });

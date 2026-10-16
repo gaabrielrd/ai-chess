@@ -89,14 +89,15 @@ test('cancela destino inválido, saída e Esc e continua aceitando cliques e tec
   await expect(page.locator('aside [data-ply]')).toHaveCount(4);
 });
 
-test('arrasta em Gemini pelo comando existente e bloqueia durante a espera', async ({ page }) => {
+test('arrasta em Gemini pelo comando existente e enfileira durante a espera', async ({ page }) => {
   await page.goto('/e2e/fixtures/game.html');
   await drag(page, 'g1', 'f3');
   await expect(page.locator('#square-f3')).toHaveAccessibleName('f3 cavalo branco');
   await expect(page.locator('aside [data-ply]')).toHaveCount(3);
   await drag(page, 'd2', 'd4');
   await expect(page.locator('aside [data-ply]')).toHaveCount(3);
-  await expect(page.locator('#square-d2')).toHaveAccessibleName('d2 peão branco');
+  await expect(page.locator('#square-d4')).toHaveAccessibleName('d4 peão branco pré-movimentos 1');
+  await expect(page.getByRole('status', { name: 'Pré-movimentos' })).toContainText('1 na fila');
 });
 
 test('arraste de promoção exige escolha e preserva foco do diálogo', async ({ page }) => {
@@ -160,4 +161,54 @@ test('mostra peça flutuante e destinos sem mudar dimensões', async ({ page }) 
   await page.keyboard.press('Escape');
   await page.mouse.up();
   await expect(page.locator('#square-e2 svg')).toBeVisible();
+});
+
+test('arrasta pré-movimentos sucessivos em Gemini e executa um por turno', async ({ page }) => {
+  await page.goto('/e2e/fixtures/game.html?scenario=thinking');
+  await drag(page, 'b8', 'c6');
+  await drag(page, 'c6', 'b4');
+  await expect(page.getByRole('status', { name: 'Pré-movimentos' })).toContainText('2 na fila');
+  await expect(page.locator('aside [data-ply]')).toHaveCount(0);
+  await page.evaluate(() => window.dispatchEvent(new Event('game:respond')));
+  await expect(page.locator('aside [data-ply]')).toHaveCount(2);
+  await expect(page.getByRole('status', { name: 'Pré-movimentos' })).toContainText('1 na fila');
+  await page.evaluate(() =>
+    window.dispatchEvent(new CustomEvent('game:opponent', { detail: { from: 'e4', to: 'e5' } })),
+  );
+  await expect(page.locator('aside [data-ply]')).toHaveCount(4);
+  await expect(page.locator('#square-b4')).toHaveAccessibleName('b4 cavalo preto');
+});
+
+test('Esc durante arraste local limpa fila e gesto sem salvar intenções', async ({ page }) => {
+  await page.clock.install();
+  await page.addInitScript(() => {
+    Math.random = () => 0.8;
+  });
+  await page.goto('/local');
+  await page.getByRole('button', { name: 'Nova partida', exact: true }).click();
+  await page.getByLabel('Sua cor').selectOption('b');
+  await page.clock.pauseAt(new Date(Date.now() + 1000));
+  await page.getByRole('button', { name: 'Começar jogo local' }).click();
+  await drag(page, 'b8', 'c6');
+  await drag(page, 'c6', 'b4');
+  await expect(page.getByRole('status', { name: 'Pré-movimentos' })).toContainText('2 na fila');
+  const origin = await center(page, 'b4');
+  await page.mouse.move(origin.x, origin.y);
+  await page.mouse.down();
+  await page.mouse.move(origin.x + 15, origin.y - 15, { steps: 3 });
+  await expect(page.getByRole('group', { name: 'Tabuleiro de xadrez' })).toHaveAttribute(
+    'data-dragging',
+    'true',
+  );
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await expect(page.getByRole('group', { name: 'Tabuleiro de xadrez' })).toHaveAttribute(
+    'data-dragging',
+    'false',
+  );
+  await expect(page.locator('#square-b8')).toHaveAccessibleName('b8 cavalo preto');
+  await expect(page.getByRole('button', { name: 'Limpar fila (Esc)' })).toHaveCount(0);
+  await expect(page.locator('aside [data-ply]')).toHaveCount(0);
+  await page.clock.runFor(500);
+  await expect(page.locator('aside [data-ply]')).toHaveCount(1);
 });

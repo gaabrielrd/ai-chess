@@ -392,6 +392,25 @@ espera padrão de 1 s da Testing Library. As asserções permanecem iguais.
 `e2e/drag-to-move.spec.ts` usa mouse down/move/up em partidas locais nas duas
 orientações, retomada, cliques e teclado após cancelamento, promoção com Esc e
 retorno de foco, captura, en passant e roque. A fixture Gemini aplica movimentos
-legais pelo serviço injetado e comprova um único lance e bloqueio na espera.
+legais pelo serviço injetado e comprova um único lance e fila durante a espera.
 Os testes não acessam Firebase nem Gemini reais. A suíte de design preserva as
 três resoluções contratadas e as referências visuais existentes.
+
+## Pré-movimentos
+
+premove.test.ts verifica projeção sem mutação da posição, geometria, identidade,
+en passant, roque e promoção. ChessBoard.test.tsx cobre sequência da mesma peça
+por clique/teclado, seleção cancelada e promoção antecipada sem emitir jogada.
+usePremoves.test.tsx cobre ordem por turnos, recaptura, fuga do rei, posição
+confirmada, duplicação, Esc, diálogo, visibilidade, oferta, erro e divergência.
+Os testes das páginas cobrem gravação local e confirmação remota com cache,
+listener repetido e HTTP pendente.
+
+e2e/premoves.spec.ts verifica fila Gemini nas três resoluções, consumo por turno,
+Esc dentro do modal com retorno de foco e fila local por teclado sem serviços
+externos. Fixtures simulam somente transporte; o board e regras são reais.
+
+A integração com arraste cobre fila nas duas orientações, recaptura sobre peça
+própria, promoção antecipada e cancelamento do gesto quando a fila muda.
+O Chromium exercita arrastes sucessivos a partir da peça projetada e consumo por
+turno no Gemini, além de Esc durante arraste local limpando gesto e fila sem gravar.
