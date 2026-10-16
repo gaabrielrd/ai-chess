@@ -136,3 +136,64 @@ Os relógios continuam correndo ao abrir diálogos ou sair, conforme regra exist
    pré-movimentos, promoção, erro/recuperação e retomada após bloquear a tela.
 6. Com role administrativa, abrir filtro e confirmação de uma solicitação de teste.
    Registrar navegador, versão, aparelho e resultado sem usar dados alheios.
+
+## Publicação e integração na master — 2026-10-16
+
+O usuário autorizou publicar o Hosting e enviar a implementação à branch principal.
+A principal remota foi confirmada como master, em `3e308e0`, e a master local
+recebeu `f1aff69` por fast-forward. Nenhum conflito ou mudança de código adicional.
+
+### Build e publicação
+
+Build de produção de `f1aff69` com Node 24.18.0/npm 10.6.0, tipos e smoke HTTP
+aprovados. Cinco configurações públicas Firebase/App Check foram selecionadas
+no processo de build; projeto timekeeper-d9a0a conferido, chave Enterprise presente
+e debug explicitamente false. O build ignorou arquivos de ambiente adicionais;
+nenhum arquivo de configuração local foi alterado ou versionado.
+
+```bash
+firebase deploy --only hosting --project timekeeper-d9a0a --non-interactive
+```
+
+Saída real:
+
+```text
+Smoke test do bundle OK.
+i  hosting[roda-chess]: found 14 files in dist
+✔  hosting[roda-chess]: release complete
+✔  Deploy complete!
+Hosting URL: https://roda-chess.web.app
+```
+
+Publicado somente o site [roda-chess](https://roda-chess.web.app), sem funções,
+Firestore, índices ou mudanças de permissões. Este registro documental posterior
+não altera o bundle publicado.
+
+### Verificação de produção
+
+Todos os 14 arquivos foram consultados por HTTPS e comparados byte a byte com
+dist. As rotas /, /local, /firebase e /admin responderam HTTP 200 com o HTML
+correto. SHA256 de index.html:
+
+```text
+9a3fed44ec012af396a0295fe9c1c12325f47b6da957d3564f86854c08e9cc1f
+```
+
+Chromium isolado em 390 × 844, com emulação mobile e toque, criou partida local
+com relógio, jogou e2–e4, recebeu resposta do motor e retomou após recarregar,
+preservando os dois lances. A captura foi inspecionada. Saída real:
+
+```json
+{
+  "mobileViewport": "390x844",
+  "touchMove": true,
+  "resumed": true,
+  "noHorizontalOverflow": true,
+  "noExternalRequests": true,
+  "uncaughtErrors": []
+}
+```
+
+Verificação sem login real nem chamadas Gemini. Continuam pendentes testes em
+aparelhos físicos; a publicação não os substitui. O envio à master aciona o CI
+remoto, que é uma validação separada dos resultados locais registrados acima.
