@@ -2,7 +2,15 @@ import { replay, type Color, type Position } from '../model/position';
 import { Piece } from './Piece';
 import styles from './BoardPreview.module.css';
 
-export function BoardPreview({ position, human }: { position: Position; human: Color }) {
+export function BoardPreview({
+  position,
+  human,
+  showHighlights = false,
+}: {
+  position: Position;
+  human: Color;
+  showHighlights?: boolean;
+}) {
   const { chess } = replay(position);
   const squares = chess.board().flat();
   if (human === 'b') squares.reverse();
@@ -29,7 +37,7 @@ export function BoardPreview({ position, human }: { position: Position; human: C
               <span
                 key={square}
                 data-square={square}
-                className={`${styles.square} ${(Math.floor(index / 8) + (index % 8)) % 2 ? styles.dark : styles.light}`}
+                className={`${styles.square} ${(Math.floor(index / 8) + (index % 8)) % 2 ? styles.dark : styles.light} ${showHighlights && square === 'e4' ? styles.selected : ''} ${showHighlights && ['d2', 'd3'].includes(square) ? styles.lastMove : ''} ${showHighlights && square === 'e8' ? styles.check : ''}`}
               >
                 {piece && <Piece type={piece.type} color={piece.color} />}
               </span>

@@ -66,7 +66,8 @@
   color: var(--ink-soft);
   overflow-wrap: anywhere;
 }
-.logout {
+.logout,
+.customize {
   width: 100%;
   display: flex;
   align-items: center;
@@ -108,4 +109,14 @@
     opacity: 1;
     translate: 0 0;
   }
+}
+
+.customize:hover {
+  color: var(--accent);
+  background: var(--accent-dim);
+}
+.guest {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }

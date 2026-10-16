@@ -305,3 +305,21 @@ mutações/comandos, consulta remota somente ao abrir com o proprietário atual 
 remoção da prévia ao perder acesso. `e2e/game-preview.spec.ts` cobre hover,
 teclado, navegação, ausência de alteração no armazenamento e limites da tooltip
 nas três resoluções de referência. Não usa Firebase nem serviços externos.
+
+## Personalização visual
+
+`customization/tests/preferencesRepository.test.ts` cobre catálogo, envelope,
+leitura/gravação, indisponibilidade, backup de dados inválidos e eventos entre
+abas. `Customization.test.tsx` verifica prévias por opção e combinada, rascunho,
+aplicar/cancelar/fechar/Esc/restaurar, recuperação de falhas, retomada, alterações
+externas, modo local sem inicialização Firebase, menu da conta e peças na promoção
+ou capturas. Não há geração de assets em runtime nem acesso a serviços reais.
+
+`e2e/customization.spec.ts` verifica no Chromium as 36 combinações e contraste de
+texto de cada tema, foco/modalidade/retorno, movimento reduzido, falha de
+persistência, funcionamento offline, sincronização real entre abas e geometria
+preservada em 1280 × 720, 1366 × 768 e 1440 × 900. O menu autenticado usa a fixture
+administrativa com sessão injetada. As referências visuais incluem partida
+personalizada nas três resoluções; capturas do modal são inspecionadas. Os testes
+anteriores de layout e styleguide continuam ativos. O verificador de estilo testa
+a ausência de declarações obrigatórias nas paletas oferecidas.

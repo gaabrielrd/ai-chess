@@ -7,6 +7,10 @@ for (const viewport of [
 ]) {
   test(`prévia de partida em hover e teclado em ${viewport.width}`, async ({ page }) => {
     await page.setViewportSize(viewport);
+    // This test exercises preview rendering, with no random draw offer interrupting the move.
+    await page.addInitScript(() => {
+      Math.random = () => 0.8;
+    });
     await page.goto('/local');
     await page.getByRole('button', { name: 'Nova partida', exact: true }).click();
     await page.getByRole('button', { name: 'Começar jogo local' }).click();

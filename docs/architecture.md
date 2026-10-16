@@ -516,3 +516,27 @@ não executa comandos, reconciliação, geração nem gravações. Cada abertura
 novamente o servidor; respostas de aberturas encerradas são descartadas. Durante
 a consulta há carregamento; falhas ou ausência de jogo preservam o link e mostram
 prévia indisponível. A posição é uma fotografia da consulta, sem listener adicional.
+
+### Personalização local
+
+A feature `customization` concentra catálogo fechado, validação, rascunho do
+modal e repositório versionado de aparência. `app` monta CustomizationProvider
+acima de AccessProvider; `access` consome sua API pública para abrir o modal e
+oferece uma ação equivalente sem login. Não há dependência de personalização em
+`chess`: o domínio exporta PieceAppearanceProvider e Piece, consumidos pela
+composição e pelos previews. As regras do jogo não recebem preferências visuais.
+
+A chave `ai-chess:appearance:v1` guarda envelope versão 1 com IDs de site, board
+e peças. A leitura valida catálogo e versão. Falhas usam a aparência padrão e
+aviso ao abrir o modal, sem apagar o registro. Uma substituição explícita de
+registro inválido exige backup local antes da gravação; falha no backup também
+impede confirmação. O evento storage sincroniza abas. O último Aplicar confirmado
+prevalece; não há transação com dados das partidas nem sincronização de conta.
+
+Tokens locais usam data-theme para site e data-board para board. As paletas
+completas também podem ser aplicadas a contêineres de preview, sem mudar a raiz.
+O provider aplica preferências em useLayoutEffect antes do paint React, sem
+consulta remota. O HTML estático mantém o padrão até executar JavaScript.
+`Piece` utiliza o contexto de aparência tanto em ChessBoard como CapturedPieces,
+promoção e BoardPreview. Os vetores locais não usam fontes nem downloads.
+Decisão: [ADR 0024](decisions/0024-personalizacao-local.md).

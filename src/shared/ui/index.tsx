@@ -167,6 +167,7 @@ export function Dialog({
   children,
   footer,
   dismissible = true,
+  size = 'regular',
 }: {
   open: boolean;
   title: string;
@@ -174,6 +175,7 @@ export function Dialog({
   children: ReactNode;
   footer?: ReactNode;
   dismissible?: boolean;
+  size?: 'regular' | 'wide';
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -191,7 +193,24 @@ export function Dialog({
     <dialog
       ref={ref}
       aria-labelledby={titleId}
-      className={styles.dialog}
+      className={`${styles.dialog} ${size === 'wide' ? styles.dialogWide : ''}`}
+      onKeyDown={(event) => {
+        if (event.key !== 'Tab') return;
+        const controls = Array.from(
+          event.currentTarget.querySelectorAll<HTMLElement>(
+            'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex="0"]',
+          ),
+        ).filter((element) => element.getClientRects().length > 0);
+        const first = controls[0],
+          last = controls.at(-1);
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last?.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first?.focus();
+        }
+      }}
       onCancel={(event) => {
         event.preventDefault();
         if (dismissible) onClose();

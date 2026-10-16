@@ -322,3 +322,29 @@ Critérios: relógios independentes e visíveis nas faixas dos jogadores; retoma
 sem recuperar tempo; incremento e resultado únicos entre abas; migração de
 partidas antigas para sem relógio; validação de tempo no backend para partidas
 conectadas, sem confiar em saldos enviados pelo navegador.
+
+## Personalização visual (ampliação de 2026-10-16)
+
+Plano aprovado na conversa: escolher independentemente conjunto de peças, tema
+do site e paleta do tabuleiro, com preview de toda opção e prévia combinada.
+Personalização abre pelo menu da conta; visitantes e jogadores locais usam uma
+ação no header, sem ativar Firebase. Não exige aprovação para mudar aparência.
+
+Catálogo: peças Original, Geométrico e Clube; site Grafite, Oceano e Ameixa;
+board Ardósia, Madeira, Floresta e Areia. Os padrões preservam a identidade atual.
+Os novos conjuntos são vetores originais criados no repositório.
+
+Aplicar salva neste navegador e atualiza todas as rotas, peças capturadas e
+promoção. Cancelar, fechar e Esc descartam o rascunho. Restaurar padrão também
+exige Aplicar. Falha de gravação mantém o modal aberto sem confirmar sucesso.
+As preferências são do navegador, compartilhadas entre contas que o utilizem,
+e não são apagadas ao sair. Não há sincronização pela conta nem entre dispositivos.
+Outras abas acompanham gravações; um rascunho aberto permanece independente e
+sua aplicação explícita prevalece sobre a configuração anterior.
+
+Critérios: previews fiéis das 36 combinações, persistência após recarregar,
+tratamento de dados inválidos sem apagamento silencioso, teclado, foco contido,
+contraste de texto AA e geometria do board nas três resoluções. Posição, histórico,
+configuração da IA e relógios não são alterados pela personalização; abrir o
+modal não pausa a partida. Geração dentro do site, upload e catálogo remoto de
+assets ficam fora do escopo.

@@ -1,16 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, LogIn, LogOut, X } from 'lucide-react';
+import { ChevronDown, LogIn, LogOut, Palette, X } from 'lucide-react';
 import { Button } from '@/shared/ui';
 import { useAccessSession } from '../model/session';
+import { CustomizationTrigger, useOpenCustomization } from '@/features/customization';
 import styles from './HeaderAccount.module.css';
 
 export function HeaderAccount() {
   const session = useAccessSession();
+  const customize = useOpenCustomization();
   const [open, setOpen] = useState(false),
     [failedPhoto, setFailedPhoto] = useState<string | null>(null);
   const root = useRef<HTMLDivElement>(null),
     trigger = useRef<HTMLButtonElement>(null),
-    exit = useRef<HTMLButtonElement>(null);
+    exit = useRef<HTMLButtonElement>(null),
+    first = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open) return;
     const outside = (event: PointerEvent) => {
@@ -59,7 +62,7 @@ export function HeaderAccount() {
               if (event.key === 'ArrowDown') {
                 event.preventDefault();
                 setOpen(true);
-                requestAnimationFrame(() => exit.current?.focus());
+                requestAnimationFrame(() => (first.current ?? exit.current)?.focus());
               }
             }}
           >
@@ -97,7 +100,20 @@ export function HeaderAccount() {
                   close();
                 } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
                   event.preventDefault();
-                  exit.current?.focus();
+                  const items = Array.from(
+                    event.currentTarget.querySelectorAll<HTMLButtonElement>(
+                      '[role="menuitem"]:not(:disabled)',
+                    ),
+                  );
+                  const current = items.indexOf(document.activeElement as HTMLButtonElement);
+                  const index =
+                    event.key === 'Home'
+                      ? 0
+                      : event.key === 'End'
+                        ? items.length - 1
+                        : (current + (event.key === 'ArrowUp' ? -1 : 1) + items.length) %
+                          items.length;
+                  items[index]?.focus();
                 }
               }}
             >
@@ -105,6 +121,21 @@ export function HeaderAccount() {
                 <strong>{profile.name}</strong>
                 <span>{profile.email}</span>
               </div>
+              {customize && (
+                <button
+                  ref={first}
+                  type="button"
+                  role="menuitem"
+                  className={styles.customize}
+                  onClick={() => {
+                    close();
+                    customize();
+                  }}
+                >
+                  <Palette className="icon icon-sm" aria-hidden="true" />
+                  Personalização
+                </button>
+              )}
               <button
                 ref={exit}
                 type="button"
@@ -122,16 +153,19 @@ export function HeaderAccount() {
           )}
         </>
       ) : (
-        <Button
-          variant="secondary"
-          disabled={session.busy || session.access.phase === 'checking'}
-          onClick={() => {
-            void session.login();
-          }}
-        >
-          <LogIn className="icon icon-sm" aria-hidden="true" />
-          {session.busy ? 'Entrando…' : 'Entrar com Google'}
-        </Button>
+        <div className={styles.guest}>
+          {customize && <CustomizationTrigger />}
+          <Button
+            variant="secondary"
+            disabled={session.busy || session.access.phase === 'checking'}
+            onClick={() => {
+              void session.login();
+            }}
+          >
+            <LogIn className="icon icon-sm" aria-hidden="true" />
+            {session.busy ? 'Entrando…' : 'Entrar com Google'}
+          </Button>
+        </div>
       )}
       {session.error && (
         <div role="alert" className={styles.error}>

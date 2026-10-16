@@ -62,3 +62,102 @@
   --glass-blur: 18px;
   --elevation: 0 12px 36px var(--shadow);
 }
+
+/* Scoped palettes also power previews; geometry and piece contrast stay stable. */
+[data-theme='dark'] {
+  --paper: #0c1017;
+  --paper-2: #151c27;
+  --surface-raised: #1d2835;
+  --ambient: rgba(61, 130, 122, 0.1);
+  --glass: rgba(21, 28, 39, 0.82);
+  --line: #334152;
+  --ink: #edf3f8;
+  --ink-soft: #a8b6c7;
+  --accent: #7de2ce;
+  --accent-hover: #a1efdf;
+  --accent-dim: #203e3d;
+  --on-accent: #092721;
+  --danger: #ffabb2;
+  --danger-line: #70414c;
+  --danger-bg: #302029;
+  --danger-bg-hover: #422834;
+  --success: #7de2ce;
+  --field-bg: #101722;
+  --field-border: #46576c;
+  --shadow: rgba(0, 0, 0, 0.28);
+  --backdrop: rgba(3, 7, 12, 0.8);
+}
+[data-theme='ocean'] {
+  --paper: #0b1420;
+  --paper-2: #121f30;
+  --surface-raised: #1c3046;
+  --ambient: rgba(92, 171, 235, 0.1);
+  --glass: rgba(18, 31, 48, 0.88);
+  --line: #344b64;
+  --ink: #edf4fc;
+  --ink-soft: #afc1d8;
+  --accent: #91c9ff;
+  --accent-hover: #bcdeff;
+  --accent-dim: #223e5b;
+  --on-accent: #0a243c;
+  --danger: #ffabb2;
+  --danger-line: #70414c;
+  --danger-bg: #302029;
+  --danger-bg-hover: #422834;
+  --success: #8cddc0;
+  --field-bg: #0d1929;
+  --field-border: #506881;
+  --shadow: rgba(0, 0, 0, 0.28);
+  --backdrop: rgba(3, 7, 12, 0.8);
+}
+[data-theme='plum'] {
+  --paper: #17111c;
+  --paper-2: #211a29;
+  --surface-raised: #33263d;
+  --ambient: rgba(191, 151, 226, 0.1);
+  --glass: rgba(33, 26, 41, 0.88);
+  --line: #4d3b5c;
+  --ink: #f5effa;
+  --ink-soft: #c5b4d0;
+  --accent: #d5b2f2;
+  --accent-hover: #e7cffb;
+  --accent-dim: #44304f;
+  --on-accent: #2c163e;
+  --danger: #ffabb2;
+  --danger-line: #70414c;
+  --danger-bg: #302029;
+  --danger-bg-hover: #422834;
+  --success: #a3ddbe;
+  --field-bg: #1b1423;
+  --field-border: #705680;
+  --shadow: rgba(0, 0, 0, 0.28);
+  --backdrop: rgba(3, 7, 12, 0.8);
+}
+[data-board='slate'] {
+  --board-light: #8d9eaa;
+  --board-dark: #405566;
+  --board-last: rgba(151, 230, 201, 0.32);
+  --board-selected: #b3f2df;
+  --board-label: #c0cdd9;
+}
+[data-board='wood'] {
+  --board-light: #c4aa85;
+  --board-dark: #72573e;
+  --board-last: rgba(248, 220, 126, 0.35);
+  --board-selected: #fff0a8;
+  --board-label: #c0cdd9;
+}
+[data-board='forest'] {
+  --board-light: #adc0a0;
+  --board-dark: #4d6956;
+  --board-last: rgba(246, 225, 143, 0.35);
+  --board-selected: #ffefad;
+  --board-label: #c0cdd9;
+}
+[data-board='sand'] {
+  --board-light: #cbbfa8;
+  --board-dark: #786e61;
+  --board-last: rgba(178, 233, 233, 0.35);
+  --board-selected: #c1f5f5;
+  --board-label: #c0cdd9;
+}

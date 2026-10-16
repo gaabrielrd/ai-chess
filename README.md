@@ -70,6 +70,12 @@ neste navegador. O modo local não inicializa Firebase nem funciona como fallbac
 para falhas de IA. Decisões de empate são sorteadas: 10% de chance de oferta por
 turno do computador e 50% de aceitação das ofertas do jogador.
 
+Escolha **Personalização** no header ou no menu da conta para trocar peças,
+cores do site e do tabuleiro. Toda opção tem prévia; **Aplicar** salva somente
+neste navegador. **Cancelar** descarta o rascunho e **Restaurar padrão** também
+exige aplicar. As escolhas funcionam no modo local e Gemini, sem mudar partidas
+nem pausar relógios. Não há sincronização entre dispositivos.
+
 ## Validação
 
 ```bash
@@ -141,6 +147,7 @@ src/
 │   ├── admin/       # revisão de solicitações de acesso
 │   ├── ai-player/   # motor local e integração de IA
 │   ├── chess/       # regras, tabuleiro e peças SVG
+│   ├── customization/ # preferências visuais locais e previews
 │   ├── games/       # partidas e persistência local
 │   ├── home/        # entrada do produto
 │   └── notes/       # exemplo herdado, fora da navegação principal

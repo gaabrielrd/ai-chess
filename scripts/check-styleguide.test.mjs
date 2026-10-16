@@ -149,3 +149,19 @@ test('avisa quando o kit base perde um componente', () => {
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('exige paletas completas para cada tema oferecido pela personalização', () => {
+  const root = project();
+  try {
+    write(
+      root,
+      'src/features/customization/model/preferences.ts',
+      `export const SITE_THEMES = [{ id: 'ocean' }]; export const BOARD_THEMES = [{ id: 'wood' }];`,
+    );
+    const warnings = checkStyleguide(root).join('\n');
+    assert.match(warnings, /paleta ocean deve declarar --accent/);
+    assert.match(warnings, /paleta wood deve declarar --board-selected/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

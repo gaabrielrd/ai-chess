@@ -11,6 +11,7 @@ import {
   PageHeader,
   Select,
 } from '@/shared/ui';
+import { CustomizationTrigger } from '@/features/customization';
 import styles from './StyleguidePage.module.css';
 
 export function StyleguidePage() {
@@ -25,6 +26,13 @@ export function StyleguidePage() {
           em primeiro plano.
         </p>
       </section>
+      <Card title="Personalização">
+        <p>
+          Três conjuntos de peças, três temas do site e quatro paletas do tabuleiro, com prévias
+          antes de aplicar.
+        </p>
+        <CustomizationTrigger />
+      </Card>
       <Card title="Cores e superfícies">
         <div className={styles.swatches}>
           {[

@@ -55,3 +55,16 @@
   color: var(--board-label);
   font: var(--text-xs) var(--font-mono);
 }
+
+.selected {
+  box-shadow: inset 0 0 0 3px var(--board-selected);
+}
+.lastMove::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--board-last);
+}
+.check {
+  box-shadow: inset 0 0 0 3px var(--danger);
+}

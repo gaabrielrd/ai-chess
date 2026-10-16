@@ -1,7 +1,12 @@
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router';
 import { useState } from 'react';
-import { AccessProvider, AdminNavigation, type AccessRequest } from '../../src/features/access';
+import {
+  AccessProvider,
+  AdminNavigation,
+  HeaderAccount,
+  type AccessRequest,
+} from '../../src/features/access';
 import { AccessRequestPanel } from '../../src/features/access/components/AccessRequestPanel';
 import { AdminPage } from '../../src/features/admin/components/AdminPage';
 import type {
@@ -10,6 +15,7 @@ import type {
 } from '../../src/features/access/services/firebaseAccess';
 import type { AccessRequestsService } from '../../src/features/access/services/accessRequests';
 import type { AdminRequestsService } from '../../src/features/admin/services/adminRequests';
+import { CustomizationProvider } from '../../src/features/customization';
 import { Button } from '../../src/shared/ui';
 import '../../src/styles/global.css';
 
@@ -63,21 +69,24 @@ export function Fixture() {
   const [view, setView] = useState('request');
   return (
     <MemoryRouter>
-      <AccessProvider enabled service={access}>
-        <nav aria-label="Controles da fixture">
-          <Button onClick={() => setView('request')}>Ver solicitante</Button>
-          <Button onClick={() => setView('admin')}>Ver administrador</Button>
-          <Button onClick={() => session({ phase: 'denied', profile })}>Remover role</Button>
-          <AdminNavigation />
-        </nav>
-        <main>
-          {view === 'request' ? (
-            <AccessRequestPanel uid="alice" email={initial.email} service={requests} />
-          ) : (
-            <AdminPage service={admin} />
-          )}
-        </main>
-      </AccessProvider>
+      <CustomizationProvider>
+        <AccessProvider enabled service={access}>
+          <HeaderAccount />
+          <nav aria-label="Controles da fixture">
+            <Button onClick={() => setView('request')}>Ver solicitante</Button>
+            <Button onClick={() => setView('admin')}>Ver administrador</Button>
+            <Button onClick={() => session({ phase: 'denied', profile })}>Remover role</Button>
+            <AdminNavigation />
+          </nav>
+          <main>
+            {view === 'request' ? (
+              <AccessRequestPanel uid="alice" email={initial.email} service={requests} />
+            ) : (
+              <AdminPage service={admin} />
+            )}
+          </main>
+        </AccessProvider>
+      </CustomizationProvider>
     </MemoryRouter>
   );
 }

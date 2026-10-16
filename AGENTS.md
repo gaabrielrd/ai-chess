@@ -44,6 +44,7 @@
 - Priorize o tabuleiro nas janelas de computador e mantenha rolagem do histórico dentro do painel.
 - Mantenha `/styleguide` como referência do sistema local e `check:styleguide` estrito no validate.
 - Não reintroduza o kit Vitru, TheMix ou Archivo; a ADR 0016 substitui a identidade anterior.
+- Preserve temas independentes de site/tabuleiro e preview de toda opção; declare paletas completas em tokens.css e use a mesma renderização de peças no jogo e nas prévias (ADR 0024).
 
 ## Escopo
 

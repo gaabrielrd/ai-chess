@@ -118,6 +118,62 @@ function checkTokens(root, warnings) {
   }
 }
 
+// Themes remain strict: every offered variant must declare its full color contract.
+function checkCustomizationPalettes(root, warnings) {
+  const catalogPath = join(root, 'src/features/customization/model/preferences.ts');
+  const tokensPath = join(root, TOKENS_FILE);
+  if (!existsSync(catalogPath) || !existsSync(tokensPath)) return;
+  const catalog = readFileSync(catalogPath, 'utf8');
+  const tokens = withoutComments(readFileSync(tokensPath, 'utf8'));
+  const contracts = [
+    [
+      'SITE_THEMES',
+      'theme',
+      [
+        '--paper',
+        '--paper-2',
+        '--surface-raised',
+        '--ambient',
+        '--glass',
+        '--line',
+        '--ink',
+        '--ink-soft',
+        '--accent',
+        '--accent-hover',
+        '--accent-dim',
+        '--on-accent',
+        '--danger',
+        '--danger-line',
+        '--danger-bg',
+        '--danger-bg-hover',
+        '--success',
+        '--field-bg',
+        '--field-border',
+        '--shadow',
+        '--backdrop',
+      ],
+    ],
+    [
+      'BOARD_THEMES',
+      'board',
+      ['--board-light', '--board-dark', '--board-last', '--board-selected', '--board-label'],
+    ],
+  ];
+  for (const [name, attribute, required] of contracts) {
+    const section = catalog.match(new RegExp(`${name} = \\[([\\s\\S]*?)\\]`))?.[1] ?? '';
+    const ids = [...section.matchAll(/id:\s*['"]([a-z-]+)['"]/g)].map((match) => match[1]);
+    for (const id of ids) {
+      const block =
+        tokens.match(new RegExp(`\\[data-${attribute}=['"]${id}['"]\\]\\s*\\{([^}]+)\\}`))?.[1] ??
+        '';
+      for (const token of required) {
+        if (!block.includes(`${token}:`))
+          warnings.push(`${TOKENS_FILE}: paleta ${id} deve declarar ${token}.`);
+      }
+    }
+  }
+}
+
 function checkCssLiterals(root, warnings) {
   const sourceRoot = join(root, 'src');
   for (const file of listFiles(sourceRoot, new Set(['.css']))) {
@@ -184,6 +240,7 @@ function checkKit(root, warnings) {
 export function checkStyleguide(root = defaultRoot) {
   const warnings = [];
   checkTokens(root, warnings);
+  checkCustomizationPalettes(root, warnings);
   checkCssLiterals(root, warnings);
   checkIcons(root, warnings);
   checkKit(root, warnings);

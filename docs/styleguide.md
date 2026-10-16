@@ -158,3 +158,31 @@ embaixo, coordenadas externas e indicação do turno. A imagem possui descriçã
 acessível das peças; não há controles interativos dentro da tooltip. É possível
 mover o ponteiro para a prévia sem fechá-la; Esc fecha e preserva o foco no link.
 Carregamento e indisponibilidade têm mensagens próprias, sem impedir a navegação.
+
+## Personalização
+
+A identidade escura continua compacta, com variantes Grafite (padrão), Oceano e
+Ameixa. Cores literais permanecem exclusivamente em tokens.css. Cada seletor
+`data-theme` declara a paleta completa do site; `data-board` seleciona Ardósia
+(padrão), Madeira, Floresta ou Areia, independentemente do site. Tokens de peças
+continuam claros/escuros com contornos contrastantes; cores do board não mudam
+as faixas da avaliação. O verificador estrito exige as paletas de cada opção do
+catálogo, além das regras anteriores. `/styleguide` oferece acesso ao modal.
+
+Personalização usa Dialog local largo com cabeçalho/ações fixos e conteúdo com
+rolagem quando necessário. À esquerda ficam opções com Button e aria-pressed;
+cada uma tem miniatura e seleção indicada com Check decorativo. À direita, a
+prévia combinada mostra peças, coordenadas, seleção, xeque e último lance
+ilustrativos, além de painel e campo Input somente leitura. A legenda identifica
+os destaques demonstrativos. A prévia não é uma partida interativa.
+
+Aplicar confirma a aparência; Cancelar, fechar e Esc descartam o rascunho.
+Restaurar padrão apenas altera a prévia até Aplicar. No menu da conta,
+Personalização vem antes de Sair; setas, Home e End percorrem os itens. Sem login,
+a ação fica ao lado de Entrar com Google. A abertura fecha o menu e o fechamento
+retorna o foco à conta. Dialog contém Tab/Shift+Tab nos controles habilitados.
+Os relógios continuam correndo enquanto o modal estiver aberto.
+
+Peças Original, Geométrico e Clube usam os mesmos SVGs locais no board,
+capturas, promoção e prévias. Os dois novos conjuntos foram criados neste
+repositório; não exigem licença externa, biblioteca ou carregamento pela rede.

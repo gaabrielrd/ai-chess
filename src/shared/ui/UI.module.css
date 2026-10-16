@@ -267,3 +267,21 @@
     }
   }
 }
+
+.dialogWide {
+  width: min(940px, calc(100vw - 48px));
+  max-height: calc(100dvh - 48px);
+}
+
+.dialogWide[open] {
+  display: flex;
+  flex-direction: column;
+}
+.dialogWide .dialogHeader,
+.dialogWide .dialogFooter {
+  flex-shrink: 0;
+}
+.dialogWide .dialogBody {
+  min-height: 0;
+  overflow-y: auto;
+}
