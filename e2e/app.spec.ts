@@ -17,9 +17,14 @@ test('joga localmente, retoma e encerra sem acessar serviços externos', async (
   await page.getByRole('button', { name: 'e2 peão branco', exact: true }).click();
   await page.getByRole('button', { name: /e4 vazia destino legal/ }).click();
   await expect(page.locator('aside [data-ply]')).toHaveCount(2);
+  const evaluation = page.getByRole('meter', { name: 'Vantagem das brancas' });
+  await expect(evaluation).toHaveAttribute('aria-busy', 'false');
+  const score = await evaluation.getAttribute('aria-valuenow');
   await page.reload();
   await expect(page.locator('aside [data-ply]')).toHaveCount(2);
   await expect(page.getByRole('status', { name: 'Estado da partida' })).toContainText('Sua vez');
+  await expect(evaluation).toHaveAttribute('aria-busy', 'false');
+  await expect(evaluation).toHaveAttribute('aria-valuenow', score!);
   await page.getByRole('button', { name: 'Oferecer empate' }).click();
   await expect(page.getByRole('status', { name: 'Estado da partida' })).toContainText(
     'Empate recusado',
@@ -45,6 +50,7 @@ test('pretas aguardam o primeiro lance e tabuleiro funciona por teclado', async 
   await page.getByLabel('Sua cor').selectOption('b');
   await page.getByRole('button', { name: 'Começar jogo local' }).click();
   await expect(page.locator('aside [data-ply]')).toHaveCount(1);
+  await expect(page.getByRole('meter')).toHaveAttribute('data-white-at', 'top');
   await page.getByRole('button', { name: 'e7 peão preto', exact: true }).focus();
   await page.keyboard.press('Enter');
   await page.keyboard.press('ArrowUp');

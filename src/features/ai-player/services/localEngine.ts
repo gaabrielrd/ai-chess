@@ -1,5 +1,5 @@
 import { type Chess, type Move, type PieceSymbol } from 'chess.js';
-import { replay, type Position, type Ply } from '@/features/chess';
+import { replay, type Position, type Ply, type Color } from '@/features/chess';
 
 export const LOCAL_DIFFICULTIES = [
   { value: 'easy', label: 'Fácil' },
@@ -36,11 +36,11 @@ function ordered(moves: Move[]) {
 }
 
 // Cooperative search yields between small batches; callers can cancel stale positions.
-export async function engineMove(
+async function searchPosition(
   position: Position,
   difficulty: LocalDifficulty,
   signal?: AbortSignal,
-): Promise<Ply> {
+): Promise<{ move: Ply | null; score: number }> {
   const { chess, repetitions } = replay(position);
   const counts = new Map<string, number>();
   const key = () => chess.fen().split(' ').slice(0, 4).join(' ');
@@ -64,10 +64,11 @@ export async function engineMove(
     repetitions >= 5 ||
     Number(chess.fen().split(' ')[4]) >= 150
   )
-    throw new Error('Não há movimentos legais para uma partida ativa.');
+    return { move: null, score: chess.isCheckmate() ? -MATE : 0 };
   const deadline = performance.now() + 1200;
   let nodes = 0;
   let best: Ply = roots[0]!;
+  let bestScore = 0;
   async function checkpoint(depth: number) {
     signal?.throwIfAborted();
     if (++nodes % 64 === 0) {
@@ -126,11 +127,55 @@ export async function engineMove(
         }
       }
       best = candidate;
+      bestScore = score;
     } catch (error) {
       if (error !== LIMIT) throw error;
       break;
     }
   }
   signal?.throwIfAborted();
-  return { from: best.from, to: best.to, ...(best.promotion ? { promotion: best.promotion } : {}) };
+  return {
+    move: {
+      from: best.from,
+      to: best.to,
+      ...(best.promotion ? { promotion: best.promotion } : {}),
+    },
+    score: bestScore,
+  };
+}
+
+export async function engineMove(
+  position: Position,
+  difficulty: LocalDifficulty,
+  signal?: AbortSignal,
+): Promise<Ply> {
+  const result = await searchPosition(position, difficulty, signal);
+  if (!result.move) throw new Error('Não há movimentos legais para uma partida ativa.');
+  return result.move;
+}
+
+export type PositionEvaluation =
+  | { kind: 'score'; pawns: number }
+  | { kind: 'mate'; winner: Color; moves: number }
+  | { kind: 'draw' };
+
+// Scores use the white perspective, independent of the player or difficulty.
+export async function analyzePosition(
+  position: Position,
+  signal?: AbortSignal,
+): Promise<PositionEvaluation> {
+  signal?.throwIfAborted();
+  const { chess } = replay(position);
+  const result = await searchPosition(position, 'medium', signal);
+  signal?.throwIfAborted();
+  const whiteScore = result.score * (chess.turn() === 'w' ? 1 : -1);
+  if (Math.abs(whiteScore) > MATE - 100) {
+    return {
+      kind: 'mate',
+      winner: whiteScore > 0 ? 'w' : 'b',
+      moves: Math.ceil((MATE - Math.abs(whiteScore)) / 2),
+    };
+  }
+  if (!result.move) return { kind: 'draw' };
+  return { kind: 'score', pawns: Math.round(whiteScore) / 100 };
 }

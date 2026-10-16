@@ -15,6 +15,8 @@ vi.mock('@/features/ai-player', async (original) => {
   const actual = await original<typeof import('@/features/ai-player')>();
   return {
     ...actual,
+    // A barra tem suíte própria; Chromium cobre sua integração real.
+    EvaluationBar: () => null,
     randomDrawDecision: vi.fn(() => false),
     engineMove: vi.fn(actual.engineMove),
   };

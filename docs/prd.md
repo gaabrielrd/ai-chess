@@ -260,3 +260,12 @@ limitada e cancelável, sem chamadas externas ou mudança da negociação de emp
 Critérios adicionais: três níveis visíveis, jogadas legais nas duas cores,
 retomada fiel, interface responsiva e respostas antigas descartadas.
 Plano: [motor local](tasks/motor-local.md).
+
+### Ampliação aprovada — barra de avaliação
+
+Em 2026-10-16, o usuário solicitou a avaliação da posição atual nas partidas locais.
+Mostrar barra orientada como o tabuleiro, vantagem em peões (positivo para brancas,
+negativo para pretas), identificação de jogador/computador e estados de análise,
+erro, mate e empate. Atualizar após jogadas e retomada, sem consultas externas.
+A análise é uma estimativa limitada do motor local, independente da dificuldade.
+Plano: [barra de avaliação](tasks/barra-avaliacao.md).

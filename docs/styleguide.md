@@ -40,6 +40,13 @@ região rolável por teclado, com último lance destacado e visível automaticam
 Em janelas com altura inferior a 620 px, a página admite rolagem para preservar
 um tabuleiro legível. A interface continua voltada ao computador.
 
+Nas partidas locais, a barra de avaliação fica à esquerda do tabuleiro, com a
+mesma altura das casas. Usa os tokens das peças para as faixas clara e escura,
+acompanha a orientação e exibe pontuação em peões abaixo. O meter fornece texto
+acessível, além de tooltip com jogador/cor em vantagem; carregamento, falha e
+resultados encerrados têm estados próprios. A barra não reduz as dimensões
+contratadas do tabuleiro nas três resoluções de referência.
+
 Seleção, destinos legais, último lance e xeque possuem tratamentos diferentes.
 Brancas e pretas usam SVGs locais com preenchimento e contorno contrastantes;
 a leitura não depende de caracteres Unicode ou da fonte instalada.

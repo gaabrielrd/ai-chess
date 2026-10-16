@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { Button, Card, Dialog, EmptyState, ErrorState, PageHeader, Select } from '@/shared/ui';
-import { DEFAULT_DIFFICULTY, LOCAL_DIFFICULTIES, type LocalDifficulty } from '@/features/ai-player';
+import {
+  DEFAULT_DIFFICULTY,
+  LOCAL_DIFFICULTIES,
+  EvaluationBar,
+  type LocalDifficulty,
+} from '@/features/ai-player';
 import { ChessBoard, canClaimDraw, claimableMoves, replay, type Ply } from '@/features/chess';
 import {
   newGame,
@@ -148,15 +153,18 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
                 </span>
                 <span className={styles.colorTag}>{game.human === 'w' ? 'Pretas' : 'Brancas'}</span>
               </div>
-              <ChessBoard
-                key={game.id}
-                position={game}
-                human={game.human}
-                disabled={blocked || !!game.outcome || !humanTurn || !!game.drawOffer}
-                onMove={(move) => {
-                  void state.update((current) => moveGame(current, move, 'human'));
-                }}
-              />
+              <div className={styles.boardWithEvaluation}>
+                <EvaluationBar position={game} human={game.human} outcome={game.outcome} />
+                <ChessBoard
+                  key={game.id}
+                  position={game}
+                  human={game.human}
+                  disabled={blocked || !!game.outcome || !humanTurn || !!game.drawOffer}
+                  onMove={(move) => {
+                    void state.update((current) => moveGame(current, move, 'human'));
+                  }}
+                />
+              </div>
               <div className={styles.player}>
                 <span className={styles.avatar}>
                   <UserRound className="icon" aria-hidden="true" />

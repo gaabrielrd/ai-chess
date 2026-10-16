@@ -365,3 +365,14 @@ recebem Fácil; origens `random` do histórico permanecem e novos lances usam
 `engine`. Versões desconhecidas e níveis inválidos são recusados sem apagar dados.
 O hook cancela a busca ao sair, atualizar a posição ou encerrar a partida; a
 persistência ainda rejeita revisão antiga. A política de empate permanece igual.
+
+### Avaliação da posição local
+
+A [barra de avaliação](tasks/barra-avaliacao.md) reutiliza searchPosition do motor,
+com até dois meios-lances e o mesmo orçamento cooperativo. analyzePosition retorna
+pontuação em peões na perspectiva das brancas, mate ou empate. EvaluationBar
+cancela buscas por AbortSignal e reinicia o estado por posição/resultado; nenhuma
+avaliação é persistida ou usada para mover peças. Resultado encerrado prevalece
+sobre a estimativa. A barra é um meter acessível, orientado conforme a cor humana,
+com carregamento, erro e anúncio textual. Escala visual satura em ±10 peões sem
+alterar o número informado. Não representa probabilidade ou análise certificada.

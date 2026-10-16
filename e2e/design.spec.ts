@@ -33,6 +33,12 @@ for (const viewport of [
     await page.getByRole('button', { name: 'e2 peão branco', exact: true }).click();
     await page.getByRole('button', { name: 'e4 vazia destino legal', exact: true }).click();
     await expect(page.locator('aside [data-ply]')).toHaveCount(2);
+    const evaluation = page.getByRole('meter', { name: 'Vantagem das brancas' });
+    await expect(evaluation).toHaveAttribute('aria-busy', 'false');
+    await expect(evaluation).toBeInViewport();
+    const barBounds = (await evaluation.boundingBox())!;
+    expect(barBounds.height).toBeCloseTo(bounds.height, 0);
+    expect(barBounds.x + barBounds.width).toBeLessThan(bounds.x);
     await page.screenshot({ path: `/private/tmp/ai-chess-dark-${viewport.width}.png` });
     const snapshot = `partida-escura-${viewport.width}.png`;
     if (

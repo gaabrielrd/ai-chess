@@ -185,3 +185,8 @@ cancelamento e prazo da busca. Os de `games` cobrem migração do catálogo v1,
 nível inválido, origem `engine`, seleção/persistência/retomada e descarte de busca
 cancelada. O E2E confirma os três níveis, retomada, funcionamento sem rede e
 concorrência entre abas. Não estabelece Elo ou força de jogo certificada.
+
+A barra de avaliação tem testes de perspectiva independente do turno, vantagem
+material, equilíbrio, mate, empate, orientação, carregamento, erro e descarte de
+resposta antiga. Chromium verifica retomada da pontuação, orientação com pretas
+e altura/alinhamento da barra nas três resoluções, sem retirar espaço do histórico.

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { legalMoves, replay, type Position } from '@/features/chess';
-import { engineMove, LOCAL_DIFFICULTIES } from '../services/localEngine';
+import { engineMove, analyzePosition, LOCAL_DIFFICULTIES } from '../services/localEngine';
 
 const levels = LOCAL_DIFFICULTIES.map((level) => level.value);
 describe('motor local', () => {
@@ -74,5 +74,50 @@ describe('motor local', () => {
       const move = await engineMove(position, 'medium');
       expect(legalMoves(position)).toEqual(expect.arrayContaining([expect.objectContaining(move)]));
     }
+  });
+});
+
+describe('avaliação da posição', () => {
+  it('usa a perspectiva das brancas independentemente do turno', async () => {
+    for (const turn of ['w', 'b']) {
+      const white = await analyzePosition({
+        moves: [],
+        initialFen: `4k3/8/8/8/8/8/8/R3K3 ${turn} - - 0 1`,
+      });
+      const black = await analyzePosition({
+        moves: [],
+        initialFen: `r3k3/8/8/8/8/8/8/4K3 ${turn} - - 0 1`,
+      });
+      expect(white.kind).toBe('score');
+      expect(black.kind).toBe('score');
+      if (white.kind === 'score' && black.kind === 'score') {
+        expect(white.pawns).toBeGreaterThan(4);
+        expect(black.pawns).toBeLessThan(-4);
+      }
+    }
+  });
+  it('estima equilíbrio na posição inicial', async () => {
+    const result = await analyzePosition({ moves: [] });
+    expect(result).toEqual({ kind: 'score', pawns: 0 });
+  });
+  it('distingue mate encontrado, mate ocorrido e empate', async () => {
+    expect(
+      await analyzePosition({ moves: [], initialFen: '7k/5Q2/6K1/8/8/8/8/8 w - - 0 1' }),
+    ).toEqual({ kind: 'mate', winner: 'w', moves: 1 });
+    expect(
+      await analyzePosition({ moves: [], initialFen: '7k/6Q1/6K1/8/8/8/8/8 b - - 0 1' }),
+    ).toEqual({ kind: 'mate', winner: 'w', moves: 0 });
+    expect(
+      await analyzePosition({ moves: [], initialFen: '8/8/8/8/8/6k1/6q1/7K w - - 0 1' }),
+    ).toEqual({ kind: 'mate', winner: 'b', moves: 0 });
+    expect(await analyzePosition({ moves: [], initialFen: '7k/8/8/8/8/8/8/7K w - - 0 1' })).toEqual(
+      { kind: 'draw' },
+    );
+  });
+  it('cancela análise quando a posição fica obsoleta', async () => {
+    const controller = new AbortController();
+    const result = analyzePosition({ moves: [] }, controller.signal);
+    controller.abort();
+    await expect(result).rejects.toThrow();
   });
 });
