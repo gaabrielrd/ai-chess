@@ -332,3 +332,23 @@ Verifique o índice de solicitações pronto antes de disponibilizar a lista. Em
 solicita acesso; `/admin` lista pendentes e permite aprovar/rejeitar com confirmação.
 O usuário acompanha o resultado sem novo login. Rejeição não permite reenvio.
 Aprovação de membros antigos e autorização de jogos/IA continuam independentes da role.
+
+## Publicar o frontend no Hosting
+
+O destino explícito em firebase.json é o site `roda-chess`, projeto
+`timekeeper-d9a0a`, com arquivos de dist e rewrite SPA para index.html. A publicação
+inicial usou o snapshot estável `8f8fe7d`, sem alterações locais em desenvolvimento.
+Use a configuração pública Firebase completa e a chave pública reCAPTCHA Enterprise
+no build de produção, com App Check debug desabilitado. A chave Enterprise e o
+Firebase Authentication devem permitir roda-chess.web.app.
+
+Após validar o estado que será publicado e gerar o build:
+
+```bash
+npm run build
+firebase deploy --only hosting --project timekeeper-d9a0a --non-interactive
+```
+
+O comando usa somente o site explícito de Hosting, sem publicar funções ou regras.
+O site fica em [roda-chess.web.app](https://roda-chess.web.app). Evidência da
+publicação e verificações: [entrega Hosting](entregas/2026-10-16-hosting.md).
