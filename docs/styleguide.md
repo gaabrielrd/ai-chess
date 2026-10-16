@@ -140,3 +140,12 @@ identifica brancas/pretas e tempo restante; aria-live off evita anunciar cada ti
 O resultado Tempo esgotado usa o estado da partida existente. Os relógios não
 alteram a altura das faixas nem as dimensões do tabuleiro nas três resoluções
 contratadas. Partidas sem controle não exibem relógios.
+
+## Home do AI Chess
+
+A entrada pública apresenta a marca e duas opções equivalentes: Jogar localmente
+e Jogar com Gemini. Cada superfície é um link completo com título e descrição
+acessíveis, foco visível e hover discreto. A seta respeita movimento reduzido.
+O texto distingue dados no navegador de partidas na conta e explica login Google
+e solicitação de acesso, sem expor termos internos como jogos Firebase.
+A composição cabe no primeiro viewport nas três resoluções de referência.

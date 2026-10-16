@@ -285,3 +285,12 @@ expiração enquanto um diálogo está aberto, fechar e retomar em outra aba sem
 recuperar tempo, e a geometria com relógios nas três resoluções. Não espera
 minutos reais nem consulta serviços externos. A suíte completa preserva os testes
 anteriores de layout, promoção, isolamento local e concorrência.
+
+## Home pública
+
+HomePage.test.tsx cobre apresentação dos dois modos, destinos, orientação de
+acesso e navegação por Enter. e2e/home.spec.ts confirma a home em 1280 × 720,
+1366 × 768 e 1440 × 900: opções visíveis sem rolagem, ordem de foco e ausência
+de solicitações externas antes da escolha. A captura de 1280 × 720 foi
+inspecionada. A verificação Chromium em produção também confere links, conteúdo
+e ausência de pageerror/requests externos ao abrir a home.
