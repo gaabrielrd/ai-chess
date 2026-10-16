@@ -148,6 +148,19 @@ A tela de login e o picker foram inspecionados visualmente. Perfil autenticado e
 biblioteca Gemini foram cobertos por serviços injetados; a sessão de inspeção no
 navegador não tinha login. Não foram feitas novas inferências de IA nesta revisão.
 
+## Publicação seletiva confirmada
+
+As duas funções foram atualizadas no projeto timekeeper-d9a0a, codebase ai-chess,
+sem publicar funções alheias, regras ou hosting:
+
+```text
+✔ functions[ai-chess:aiChessGame(us-central1)] Successful update operation.
+✔ functions[ai-chess:aiChessProbe(us-central1)] Successful update operation.
+✔ Deploy complete!
+```
+
+O registro administrativo dos 13 pares já havia sido gravado e relido com sucesso.
+
 A verificação HTTP pós-publicação recusou chamadas sem tokens em ambos os endpoints:
 
 ```text
