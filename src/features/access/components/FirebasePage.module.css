@@ -1,20 +1,187 @@
 .page {
-  max-width: 860px;
+  max-width: 1080px;
   width: 100%;
-  margin: var(--space-4) auto;
+  margin: var(--space-6) auto;
   display: flex;
   flex-direction: column;
-  align-items: stretch;
   gap: var(--space-3);
 }
-.page > button {
-  align-self: flex-start;
+.library {
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--paper-2);
 }
-.page ul {
+.listHeader,
+.game {
+  display: grid;
+  grid-template-columns: minmax(240px, 1fr) 160px 150px 100px;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+.listHeader {
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+  padding-block: var(--space-3);
+  background: var(--field-bg);
+}
+.list {
+  list-style: none;
   margin: 0;
-  padding-left: var(--space-4);
+  padding: 0;
+}
+.list li + li {
+  border-top: var(--border-width) solid var(--line);
+}
+.game {
+  text-decoration: none;
+  color: var(--ink);
+  transition: background var(--transition-base);
+}
+.game:hover {
+  background: var(--surface-raised);
+}
+.gameIdentity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.gameIdentity strong {
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+.gameIcon,
+.signInIcon {
+  display: grid;
+  place-items: center;
+  background: var(--accent-dim);
+  color: var(--accent);
+  border-radius: var(--radius-md);
+  flex-shrink: 0;
+}
+.gameIcon {
+  width: 38px;
+  height: 38px;
+}
+.metadata {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+}
+.game time {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
   color: var(--ink-soft);
 }
-.page li {
-  padding-block: var(--space-2);
+.active {
+  color: var(--accent);
+}
+.badge :global(.icon) {
+  width: var(--text-xs);
+  height: var(--text-xs);
+}
+.resume {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: end;
+  font-size: var(--text-sm);
+  color: var(--ink-soft);
+}
+.game:hover .resume {
+  color: var(--accent);
+}
+.count {
+  text-align: right;
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+}
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-8) var(--space-4);
+  border-block: var(--border-width) solid var(--line);
+}
+.empty > :global(.icon) {
+  color: var(--accent);
+  width: var(--space-6);
+  height: var(--space-6);
+}
+.empty > div {
+  padding: var(--space-4);
+}
+.signIn {
+  width: min(100%, 480px);
+  margin: clamp(var(--space-6), 10vh, var(--space-8)) auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  padding: var(--space-7);
+  background: var(--paper-2);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-lg);
+}
+.signInIcon {
+  width: 44px;
+  height: 44px;
+  margin-bottom: var(--space-2);
+}
+.signIn h1 {
+  font-size: var(--text-2xl);
+  line-height: var(--leading-tight);
+  letter-spacing: -0.04em;
+}
+.signIn > p:not(.eyebrow) {
+  color: var(--ink-soft);
+}
+.eyebrow {
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+.private {
+  font-size: var(--text-xs);
+  color: var(--ink-soft);
+}
+.localLink {
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: var(--border-width) solid var(--line);
+  width: 100%;
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  color: var(--ink-soft);
+  text-decoration: none;
+  font-size: var(--text-sm);
+}
+.localLink:hover {
+  color: var(--accent);
+}
+@supports (backdrop-filter: blur(1px)) {
+  .signIn {
+    background: var(--glass);
+    backdrop-filter: blur(var(--glass-blur));
+  }
+}
+@media (max-width: 960px) {
+  .listHeader,
+  .game {
+    grid-template-columns: minmax(200px, 1fr) 130px 130px;
+  }
+  .resume {
+    display: none;
+  }
 }

@@ -12,27 +12,29 @@ export interface Member {
   uid: string;
   email: string;
 }
-export type AccessState =
+export interface UserProfile {
+  uid: string;
+  email: string;
+  name: string;
+  photoURL: string | null;
+}
+export type AccessState = (
   | { phase: 'checking' | 'signed-out' | 'denied'; member?: never; message?: never }
   | { phase: 'approved'; member: Member; message?: never }
-  | { phase: 'error'; message: string; member?: never };
+  | { phase: 'error'; message: string; member?: never }
+) & { profile?: UserProfile };
 export interface RemoteGameSummary {
   id: string;
   lastMoveAt: string;
   status: 'active' | 'finished';
+  model?: string;
+  thinking?: string;
+  human?: 'w' | 'b';
+  movesCount?: number;
 }
 
-export function accessError(error: unknown) {
-  const code =
-    typeof error === 'object' && error !== null && 'code' in error ? String(error.code) : '';
-  if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request')
-    return 'Login cancelado. Você pode tentar novamente.';
-  if (code === 'auth/popup-blocked')
-    return 'O navegador bloqueou a janela do Google. Permita a janela e tente novamente.';
-  if (code === 'permission-denied')
-    return 'O Firebase negou o acesso. Verifique a aprovação do membro e as regras da database ai-chess.';
-  return 'Não foi possível acessar o Firebase. Verifique a conexão e a configuração do projeto e tente novamente.';
-}
+import { accessError } from '../model/accessError';
+export { accessError } from '../model/accessError';
 export function createFirebaseAccess() {
   const { auth, db } = firebaseClient();
   function subscribe(listener: (state: AccessState) => void) {
@@ -42,15 +44,22 @@ export function createFirebaseAccess() {
     const unsubscribe = onAuthStateChanged(
       auth,
       (user: User | null) => {
+        if (!active) return;
         const current = ++generation;
         stopMember();
-        listener({ phase: 'checking' });
         if (!user) {
           listener({ phase: 'signed-out' });
           return;
         }
+        const profile: UserProfile = {
+          uid: user.uid,
+          email: user.email ?? '',
+          name: user.displayName?.trim() || user.email?.split('@')[0] || 'Sua conta',
+          photoURL: user.photoURL?.startsWith('https://') ? user.photoURL : null,
+        };
+        listener({ phase: 'checking', profile });
         if (!user.email || !user.emailVerified) {
-          listener({ phase: 'denied' });
+          listener({ phase: 'denied', profile });
           return;
         }
         const email = user.email.toLowerCase();
@@ -60,13 +69,13 @@ export function createFirebaseAccess() {
             if (!active || generation !== current) return;
             listener(
               member.exists() && member.data().approved === true
-                ? { phase: 'approved', member: { uid: user.uid, email } }
-                : { phase: 'denied' },
+                ? { phase: 'approved', member: { uid: user.uid, email }, profile }
+                : { phase: 'denied', profile },
             );
           },
           (error) => {
             if (active && generation === current)
-              listener({ phase: 'error', message: accessError(error) });
+              listener({ phase: 'error', message: accessError(error), profile });
           },
         );
       },
@@ -106,7 +115,15 @@ export function createFirebaseAccess() {
             );
             return;
           }
-          games.push({ id: document.id, lastMoveAt: data.lastMoveAt, status: data.status });
+          games.push({
+            id: document.id,
+            lastMoveAt: data.lastMoveAt,
+            status: data.status,
+            ...(typeof data.model === 'string' ? { model: data.model } : {}),
+            ...(typeof data.thinking === 'string' ? { thinking: data.thinking } : {}),
+            ...(data.human === 'w' || data.human === 'b' ? { human: data.human } : {}),
+            ...(Array.isArray(data.moves) ? { movesCount: data.moves.length } : {}),
+          });
         }
         listener(games);
       },

@@ -64,6 +64,7 @@ describe('jornada local', () => {
     const repository = repo();
     open(repository);
     expect(screen.getByText('Nenhum jogo local')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Nova partida' }));
     expect(screen.getByLabelText('Dificuldade')).toHaveValue('medium');
     await user.selectOptions(screen.getByLabelText('Dificuldade'), 'hard');
     await user.selectOptions(screen.getByLabelText('Sua cor'), 'random');
@@ -82,6 +83,49 @@ describe('jornada local', () => {
     await user.click(savedLink);
     expect(screen.getByText('Motor · Difícil')).toBeInTheDocument();
     expect(repository.list()[0]?.moves).toHaveLength(2);
+  });
+  it('abre criação em modal e cancela sem alterar jogos salvos', async () => {
+    const user = userEvent.setup();
+    const { repository, game } = await seed(resign(newGame('w')));
+    open(repository);
+    expect(screen.getByText('Partidas locais')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Dificuldade')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Nova partida' }));
+    expect(screen.getByRole('dialog', { name: 'Nova partida local' })).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Dificuldade'), 'hard');
+    fireEvent(
+      screen.getByRole('dialog', { name: 'Nova partida local' }),
+      new Event('cancel', { cancelable: true }),
+    );
+    expect(screen.queryByRole('dialog', { name: 'Nova partida local' })).not.toBeInTheDocument();
+    expect(repository.list()).toEqual([game]);
+  });
+  it('bloqueia fechamento e duplicação enquanto salva nova partida', async () => {
+    const user = userEvent.setup();
+    const repository = repo();
+    let release!: () => void;
+    const actualSave = repository.save;
+    const save = vi.spyOn(repository, 'save').mockImplementation(async (...args) => {
+      await new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      return actualSave(...args);
+    });
+    open(repository);
+    await user.click(screen.getByRole('button', { name: 'Nova partida' }));
+    await user.click(screen.getByRole('button', { name: 'Começar jogo local' }));
+    const dialog = screen.getByRole('dialog', { name: 'Nova partida local' });
+    fireEvent(dialog, new Event('cancel', { cancelable: true }));
+    expect(screen.getByRole('dialog', { name: 'Nova partida local' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Criando partida…' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Fechar diálogo' })).toBeDisabled();
+    expect(save).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      release();
+      await Promise.resolve();
+    });
+    expect(await screen.findByRole('group', { name: 'Tabuleiro de xadrez' })).toBeInTheDocument();
+    expect(repository.list()).toHaveLength(1);
   });
   it('cancela busca ao sair sem persistir sua resposta', async () => {
     const user = userEvent.setup();
@@ -219,6 +263,7 @@ describe('jornada local', () => {
     localStorage.setItem(LOCAL_GAMES_KEY, '{');
     open(repo());
     expect(screen.getByText(/Dados locais inválidos/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Nova partida' }));
     expect(screen.getByRole('button', { name: 'Começar jogo local' })).toBeDisabled();
     localStorage.removeItem(LOCAL_GAMES_KEY);
     await user.click(screen.getByRole('button', { name: 'Recarregar jogos' }));
@@ -229,6 +274,7 @@ describe('jornada local', () => {
     const repository = repo();
     vi.spyOn(repository, 'save').mockRejectedValue(new Error('Sem espaço'));
     open(repository);
+    await user.click(screen.getByRole('button', { name: 'Nova partida' }));
     await user.click(screen.getByRole('button', { name: 'Começar jogo local' }));
     expect(await screen.findByText('Sem espaço')).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Tabuleiro de xadrez' })).not.toBeInTheDocument();

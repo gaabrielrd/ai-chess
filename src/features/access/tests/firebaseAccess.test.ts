@@ -66,20 +66,33 @@ describe('sessão e lista privada', () => {
     mocks.authCallback!(null);
     expect(listener).toHaveBeenLastCalledWith({ phase: 'signed-out' });
     mocks.authCallback!({ ...user, email: null });
-    expect(listener).toHaveBeenLastCalledWith({ phase: 'denied' });
+    expect(listener.mock.lastCall?.[0]).toMatchObject({
+      phase: 'denied',
+      profile: { uid: user.uid },
+    });
     mocks.authCallback!({ ...user, emailVerified: false });
-    expect(listener).toHaveBeenLastCalledWith({ phase: 'denied' });
+    expect(listener.mock.lastCall?.[0]).toMatchObject({
+      phase: 'denied',
+      profile: { uid: user.uid },
+    });
     mocks.authCallback!(user);
     expect(mocks.doc).toHaveBeenCalledWith('named-db', 'members', 'member@example.com');
     mocks.snapshots[0]!.success(member(true));
     expect(listener).toHaveBeenLastCalledWith({
       phase: 'approved',
       member: { uid: user.uid, email: 'member@example.com' },
+      profile: { uid: user.uid, email: user.email, name: 'Member', photoURL: null },
     });
     mocks.snapshots[0]!.success(member(false));
-    expect(listener).toHaveBeenLastCalledWith({ phase: 'denied' });
+    expect(listener.mock.lastCall?.[0]).toMatchObject({
+      phase: 'denied',
+      profile: { uid: user.uid },
+    });
     mocks.snapshots[0]!.success(member(false, false));
-    expect(listener).toHaveBeenLastCalledWith({ phase: 'denied' });
+    expect(listener.mock.lastCall?.[0]).toMatchObject({
+      phase: 'denied',
+      profile: { uid: user.uid },
+    });
     stop();
     expect(mocks.authStop).toHaveBeenCalled();
     expect(mocks.snapshots[0]!.stop).toHaveBeenCalled();
@@ -143,4 +156,25 @@ describe('sessão e lista privada', () => {
     expect(accessError({ code, message: 'não mostrar' })).toContain(text);
     expect(accessError(null)).toContain('conexão');
   });
+});
+
+it('expõe nome e foto HTTPS para o header sem confundir perfil com aprovação', () => {
+  const listener = vi.fn();
+  createFirebaseAccess().subscribe(listener);
+  mocks.authCallback!({
+    ...user,
+    displayName: 'Gabriel Ribeiro',
+    photoURL: 'https://example.com/photo.jpg',
+  });
+  expect(listener.mock.lastCall?.[0]).toMatchObject({
+    phase: 'checking',
+    profile: { name: 'Gabriel Ribeiro', photoURL: 'https://example.com/photo.jpg' },
+  });
+  mocks.snapshots[0]!.success(member(false));
+  expect(listener.mock.lastCall?.[0]).toMatchObject({
+    phase: 'denied',
+    profile: { name: 'Gabriel Ribeiro' },
+  });
+  mocks.authCallback!({ ...user, photoURL: 'javascript:bad' });
+  expect(listener.mock.lastCall?.[0]).toMatchObject({ profile: { photoURL: null } });
 });

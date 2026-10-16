@@ -55,10 +55,10 @@
 - O escopo aprovado está em `docs/prd.md`; as fronteiras planejadas estão na seção `Decisões do produto` de `docs/architecture.md`.
 - A ADR 0015 autoriza autenticação real e backend Firebase para este produto, preservando as demais regras do template.
 - Aprovação de membros e propriedade dos jogos devem ser verificadas no backend; proteger também chamadas de IA, sem depender de bloqueios visuais.
-- Confirmar suporte dos modelos e opções de raciocínio na integração antes de oferecê-los; exigir evidência do backend por combinação para novos pares, sem substituir modelos silenciosamente (ADR 0020).
+- Confirmar suporte dos modelos e opções de raciocínio na integração antes de oferecê-los; exigir evidência válida do backend por combinação no catálogo compartilhado ou em registros individuais, sem substituir modelos silenciosamente (ADR 0020).
 - Mantenha settingsRevision independente da posição: mudanças de configuração valem na próxima chamada; preserve o par da reserva ativa e os metadados históricos de cada lance.
 - Validar movimentos independentemente do modelo e impedir duplicação de jogadas na persistência/retomada.
-- O modo local é explícito, usa dados isolados no navegador e motor local com três dificuldades; nunca inicializa Firebase nem funciona como fallback silencioso de falhas da IA.
+- O modo local é explícito, usa dados isolados no navegador e motor local com três dificuldades; não inicializa Firebase nem funciona como fallback de falhas da IA. O header só ativa a conexão ao entrar em Gemini ou por login explícito (ADR 0021).
 
 ## Toolchain
 
@@ -79,6 +79,7 @@
 - Use firebase-admin somente no backend Node e nas ferramentas administrativas com ADC; nunca importe no frontend nem carregue credenciais via VITE_.
 - Execute geração Gemini no backend, com App Check, identidade e aprovação verificadas; mantenha AI_CHESS_GEMINI_API_KEY somente no Secret Manager (ADR 0018).
 - Restrinja o deploy de IA às funções aiChessProbe e aiChessGame do codebase ai-chess no projeto timekeeper-d9a0a; não publique funções alheias ao codebase.
+- Mantenha settings/ai-models administrativo e fechado ao catálogo conhecido; o navegador não grava evidências nem aprova modelos. Use seed:models somente após confirmação dos testes pelo proprietário.
 - Grave jogos remotos somente por comandos do backend com aprovação/propriedade/revisão verificadas na transação; execute geração fora do callback transacional e valide token/revisão antes de salvar (ADR 0019).
 
 ## Armazenamento e APIs

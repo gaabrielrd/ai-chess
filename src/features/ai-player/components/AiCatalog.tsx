@@ -63,22 +63,20 @@ export function AiConfigurationFields({
   value,
   onChange,
   disabled = false,
-  candidates = false,
 }: {
   value: AiConfiguration;
   onChange: (value: AiConfiguration) => void;
   disabled?: boolean;
-  candidates?: boolean;
 }) {
   const { configurations, ready } = useAiCatalog();
-  const options = configurations.filter((item) => candidates || item.available);
+  const options = configurations.filter((item) => item.available);
   const models = AI_MODELS.filter((item) => options.some((option) => option.model === item.model));
   return (
     <>
       <Select
-        label={candidates ? 'Modelo para testar' : 'Modelo da IA'}
+        label="Modelo da IA"
         value={value.model}
-        disabled={disabled || (!candidates && !ready)}
+        disabled={disabled || !ready}
         options={models.map((item) => ({ value: item.model, label: item.label }))}
         onChange={(event) => {
           const next =
@@ -89,9 +87,9 @@ export function AiConfigurationFields({
         }}
       />
       <Select
-        label={candidates ? 'Raciocínio para testar' : 'Raciocínio da IA'}
+        label="Raciocínio da IA"
         value={value.thinking}
-        disabled={disabled || (!candidates && !ready)}
+        disabled={disabled || !ready}
         options={options
           .filter((item) => item.model === value.model)
           .map((item) => ({ value: item.thinking, label: THINKING_LABELS[item.thinking] }))}

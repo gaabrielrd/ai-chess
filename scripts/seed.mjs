@@ -56,6 +56,9 @@ export async function openMemberStore(env) {
     target: `${emulator ? 'EMULADOR · ' : ''}${targetProject} / ${databaseId}`,
     approve: (email) =>
       db.collection('members').doc(email).set({ approved: true }, { merge: true }),
+    publishModels: (record) =>
+      db.collection('settings').doc('ai-models').set(record, { merge: true }),
+    readModels: async () => (await db.collection('settings').doc('ai-models').get()).data(),
     async close() {
       try {
         await db.terminate();

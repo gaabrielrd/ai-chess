@@ -1,11 +1,13 @@
 .content {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: var(--space-3);
+  display: grid;
+  gap: var(--space-4);
 }
 .content p {
-  flex-basis: 100%;
   margin: 0;
   color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+.content > button {
+  width: 100%;
+  margin-top: var(--space-2);
 }

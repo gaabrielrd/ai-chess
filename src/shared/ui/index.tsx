@@ -148,7 +148,7 @@ export function Select({
   return (
     <div className={styles.field}>
       <label htmlFor={fieldId}>{label}</label>
-      <select {...props} id={fieldId} className={styles.input}>
+      <select {...props} id={fieldId} className={`${styles.input} ${styles.select}`}>
         {placeholder && <option value="">{placeholder}</option>}
         {options.map((option) => (
           <option key={option.value} value={option.value}>
@@ -166,12 +166,14 @@ export function Dialog({
   onClose,
   children,
   footer,
+  dismissible = true,
 }: {
   open: boolean;
   title: string;
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
+  dismissible?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -192,12 +194,17 @@ export function Dialog({
       className={styles.dialog}
       onCancel={(event) => {
         event.preventDefault();
-        onClose();
+        if (dismissible) onClose();
       }}
     >
       <div className={styles.dialogHeader}>
         <h2 id={titleId}>{title}</h2>
-        <Button variant="secondary" aria-label="Fechar diálogo" onClick={onClose}>
+        <Button
+          variant="secondary"
+          aria-label="Fechar diálogo"
+          disabled={!dismissible}
+          onClick={onClose}
+        >
           <X className="icon" aria-hidden="true" />
         </Button>
       </div>

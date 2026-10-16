@@ -4,9 +4,26 @@ import { catalog, configurationKey, requireValidated } from './models.mjs';
 export function firestoreModelStore(db) {
   const member = (actor) => db.collection('members').doc(actor.email);
   async function receipts(actor) {
-    const data = (await member(actor).get()).data();
+    const [memberDocument, settingsDocument] = await Promise.all([
+      member(actor).get(),
+      db.collection('settings').doc('ai-models').get(),
+    ]);
+    const data = memberDocument.data();
     if (data?.approved !== true) throw accessDenied();
-    return data.aiValidations ?? {};
+    const settings = settingsDocument.data();
+    const shared =
+      settings?.version === 1 &&
+      settings.validations &&
+      typeof settings.validations === 'object' &&
+      !Array.isArray(settings.validations)
+        ? settings.validations
+        : {};
+    const validated = Object.fromEntries(
+      catalog(shared)
+        .filter((item) => item.validatedAt)
+        .map((item) => [configurationKey(item), { ...item, version: 1 }]),
+    );
+    return { ...data.aiValidations, ...validated };
   }
   return {
     async list(actor) {

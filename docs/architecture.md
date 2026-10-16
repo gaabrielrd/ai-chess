@@ -403,8 +403,9 @@ idempotência no backend; não exige nova publicação de funções ou regras.
 
 A [ADR 0020](decisions/0020-catalogo-validado-e-configuracao-da-ia.md) define o catálogo
 fechado de três modelos e níveis documentados. aiChessProbe consulta o catálogo
-sem gerar ou testa um par com abertura fixa, revalida acesso e grava evidência
-privada em members/<email>.aiValidations. Criação/configuração exigem validação
+sem gerar ou testa um par com abertura fixa. As evidências incluem o catálogo
+compartilhado em settings/ai-models e registros individuais anteriores, conforme
+a ADR 0021. Criação/configuração exigem validação
 no backend para novos pares; o padrão já validado continua compatível.
 
 ai-player exporta o provider, seletores, tipos e rótulos públicos. access monta o
@@ -412,3 +413,16 @@ provider somente após aprovação. games seleciona pares validados e persiste a
 escolha com settingsRevision independente da posição. A chamada ativa guarda o
 par original e o histórico guarda o par efetivamente utilizado, preservando
 alterações feitas enquanto a geração ocorre. O modo local permanece isolado.
+
+### Sessão e bibliotecas simplificadas
+
+A [ADR 0021](decisions/0021-sessao-e-catalogo-compartilhado.md) complementa a ADR 0020:
+settings/ai-models fornece evidências globais dos 13 pares confirmados, somadas às
+individuais. modelStore valida aprovação e catálogo; clientes não leem/escrevem
+settings diretamente. seed:models registra a confirmação via ADC e confirma leitura.
+
+AccessProvider compartilha uma assinatura de sessão pela interface pública de
+access. Ativa o SDK por rota Gemini ou login explícito. A navegação local inicial
+continua sem Firebase; depois da ativação, a sessão permanece no header entre rotas.
+As bibliotecas local/Gemini usam linhas compactas e criação em modal. Teste de IA
+não aparece na biblioteca; o endpoint de probe permanece disponível.

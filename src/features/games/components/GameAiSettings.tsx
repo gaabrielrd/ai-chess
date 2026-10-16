@@ -51,7 +51,7 @@ export function GameAiSettings({
       >
         Aplicar na próxima chamada
       </Button>
-      <p>Novas opções são liberadas em Teste de IA, na lista de jogos.</p>
+      <p>As opções disponíveis foram validadas para este projeto.</p>
     </details>
   );
 }

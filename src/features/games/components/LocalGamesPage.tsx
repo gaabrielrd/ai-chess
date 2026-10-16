@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { Button, Card, Dialog, EmptyState, ErrorState, PageHeader, Select } from '@/shared/ui';
+import { Button, Dialog, EmptyState, ErrorState, PageHeader, Select } from '@/shared/ui';
 import {
   DEFAULT_DIFFICULTY,
   LOCAL_DIFFICULTIES,
@@ -20,7 +20,18 @@ import {
 import { browserRepository, type LocalRepository } from '../services/localRepository';
 import { useLocalGames } from '../hooks/useLocalGames';
 import styles from './LocalGamesPage.module.css';
-import { ArrowLeft, Bot, ChevronRight, CircleDot, Flag, Handshake, UserRound } from 'lucide-react';
+import library from './LocalLibrary.module.css';
+import {
+  ArrowLeft,
+  Bot,
+  ChevronRight,
+  CircleDot,
+  Flag,
+  Handshake,
+  Plus,
+  Trash2,
+  UserRound,
+} from 'lucide-react';
 
 function outcomeLabel(game: LocalGame) {
   if (!game.outcome) return 'Em andamento';
@@ -31,6 +42,7 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
   const { gameId } = useParams();
   const navigate = useNavigate();
   const state = useLocalGames(repository, gameId);
+  const [creating, setCreating] = useState(false);
   const [color, setColor] = useState<'w' | 'b' | 'random'>('w');
   const [difficulty, setDifficulty] = useState<LocalDifficulty>(DEFAULT_DIFFICULTY);
   const [confirmation, setConfirmation] = useState<'resign' | LocalGame | null>(null);
@@ -46,18 +58,14 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
 
   async function create() {
     const saved = await state.save(newGame(color, Math.random, difficulty), null);
-    if (saved) await navigate(`/local/${saved.id}`);
+    if (saved) {
+      setCreating(false);
+      await navigate(`/local/${saved.id}`);
+    }
   }
   return (
     <>
-      {!gameId && (
-        <PageHeader
-          title="Suas partidas"
-          description="Modo local · motor de xadrez · salvo neste navegador"
-          actions={<Link to="/firebase">Acesso conectado</Link>}
-        />
-      )}
-      {state.error && (
+      {state.error && !creating && (
         <ErrorState
           description={state.error}
           action={
@@ -68,74 +76,143 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
         />
       )}
       {!gameId ? (
-        <div className={styles.library}>
-          <Card title="Nova partida">
-            <div className={styles.actions}>
-              <Select
-                label="Sua cor"
-                value={color}
-                options={[
-                  { value: 'w', label: 'Brancas' },
-                  { value: 'b', label: 'Pretas' },
-                  { value: 'random', label: 'Aleatório' },
-                ]}
-                onChange={(event) => setColor(event.target.value as typeof color)}
-              />
-              <Select
-                label="Dificuldade"
-                value={difficulty}
-                options={[...LOCAL_DIFFICULTIES]}
-                onChange={(event) => setDifficulty(event.target.value as LocalDifficulty)}
-              />
-              <Button
-                disabled={blocked}
-                onClick={() => {
-                  void create();
-                }}
-              >
-                Começar jogo local
+        <div className={library.page}>
+          <PageHeader
+            title="Partidas locais"
+            description="Seu ritmo, seu navegador. Enfrente o computador e retome quando quiser."
+            actions={
+              <Button onClick={() => setCreating(true)}>
+                <Plus className="icon icon-sm" aria-hidden="true" />
+                Nova partida
               </Button>
+            }
+          />
+          <section className={library.library} aria-label="Seus jogos locais">
+            <div className={library.listHeader} aria-hidden="true">
+              <span>Partida</span>
+              <span>Status</span>
+              <span>Último movimento</span>
+              <span>
+                {state.games.length} {state.games.length === 1 ? 'jogo' : 'jogos'}
+              </span>
             </div>
-          </Card>
-          <Card title="Seus jogos locais">
             {!state.games.length ? (
-              <EmptyState
-                title="Nenhum jogo local"
-                description="Escolha sua cor e comece uma partida."
-              />
+              <div className={library.empty}>
+                <Bot className="icon" aria-hidden="true" />
+                <EmptyState
+                  title="Nenhum jogo local"
+                  description="Crie uma partida para começar a jogar contra o computador."
+                />
+                <Button variant="secondary" disabled={blocked} onClick={() => setCreating(true)}>
+                  Criar primeira partida
+                </Button>
+              </div>
             ) : (
-              <ul className={styles.games}>
+              <ul className={library.list}>
                 {state.games.map((entry) => (
-                  <li key={entry.id}>
-                    <Link to={`/local/${entry.id}`}>
-                      Partida de {new Date(entry.createdAt).toLocaleString('pt-BR')} —{' '}
-                      {entry.human === 'w' ? 'brancas' : 'pretas'} —{' '}
-                      {LOCAL_DIFFICULTIES.find((level) => level.value === entry.difficulty)!.label}{' '}
-                      — {outcomeLabel(entry)}
+                  <li key={entry.id} className={library.row}>
+                    <Link to={`/local/${entry.id}`} className={library.game}>
+                      <span className={library.identity}>
+                        <span className={library.gameIcon}>
+                          <Bot className="icon" aria-hidden="true" />
+                        </span>
+                        <span>
+                          <strong>
+                            Partida de {new Date(entry.createdAt).toLocaleDateString('pt-BR')}
+                          </strong>
+                          <span className={library.metadata}>
+                            Você de {entry.human === 'w' ? 'brancas' : 'pretas'} ·{' '}
+                            {
+                              LOCAL_DIFFICULTIES.find((level) => level.value === entry.difficulty)!
+                                .label
+                            }{' '}
+                            · {entry.moves.length} lances
+                          </span>
+                        </span>
+                      </span>
+                      <span className={`${library.badge} ${!entry.outcome ? library.active : ''}`}>
+                        <CircleDot className="icon icon-sm" aria-hidden="true" />
+                        {outcomeLabel(entry)}
+                      </span>
+                      <time dateTime={entry.lastMoveAt}>
+                        {new Date(entry.lastMoveAt).toLocaleDateString('pt-BR')}
+                      </time>
+                      <span className={library.resume}>
+                        {entry.outcome ? 'Consultar' : 'Continuar'}
+                        <ChevronRight className="icon icon-sm" aria-hidden="true" />
+                      </span>
                     </Link>
-                    <span>
-                      Último movimento: {new Date(entry.lastMoveAt).toLocaleString('pt-BR')}
-                    </span>
                     <Button
-                      variant="danger"
+                      variant="secondary"
                       disabled={blocked}
                       onClick={() => setConfirmation(entry)}
                       aria-label={`Excluir partida ${entry.id}`}
                     >
-                      Excluir
+                      <Trash2 className="icon icon-sm" aria-hidden="true" />
                     </Button>
                   </li>
                 ))}
               </ul>
             )}
-          </Card>
-          <details className={styles.modeHelp}>
+          </section>
+          <details className={library.help}>
             <summary>Sobre o modo local</summary>
             <p>
               Jogos salvos apenas neste navegador. O computador usa um motor simples com três
               dificuldades. Decisões de empate são aleatórias; não há chamadas de IA externa.
             </p>
+            <Link to="/firebase">Jogar com Gemini</Link>
           </details>
+          {creating && (
+            <Dialog
+              open={creating}
+              title="Nova partida local"
+              dismissible={!state.busy}
+              onClose={() => setCreating(false)}
+            >
+              <div className={library.form}>
+                <p>Escolha sua cor e o nível do computador.</p>
+                {state.error && (
+                  <ErrorState
+                    description={state.error}
+                    action={
+                      <Button variant="secondary" onClick={state.reload}>
+                        Recarregar jogos
+                      </Button>
+                    }
+                  />
+                )}
+                <div className={library.fields}>
+                  <Select
+                    label="Sua cor"
+                    disabled={state.busy}
+                    value={color}
+                    options={[
+                      { value: 'w', label: 'Brancas' },
+                      { value: 'b', label: 'Pretas' },
+                      { value: 'random', label: 'Aleatório' },
+                    ]}
+                    onChange={(event) => setColor(event.target.value as typeof color)}
+                  />
+                  <Select
+                    label="Dificuldade"
+                    disabled={state.busy}
+                    value={difficulty}
+                    options={[...LOCAL_DIFFICULTIES]}
+                    onChange={(event) => setDifficulty(event.target.value as LocalDifficulty)}
+                  />
+                </div>
+                <Button
+                  disabled={blocked}
+                  onClick={() => {
+                    void create();
+                  }}
+                >
+                  {state.busy ? 'Criando partida…' : 'Começar jogo local'}
+                </Button>
+              </div>
+            </Dialog>
+          )}
         </div>
       ) : game ? (
         <>

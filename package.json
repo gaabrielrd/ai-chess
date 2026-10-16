@@ -16,6 +16,7 @@
     "dev:ai": "vite --mode ai-local --host localhost --port 5174 --strictPort",
     "ai:check": "node scripts/check-ai-environment.mjs",
     "seed": "node scripts/seed.mjs",
+    "seed:models": "node scripts/seed-models.mjs",
     "build": "npm run typecheck && npm run build:bundle && npm run smoke:build",
     "build:bundle": "vite build",
     "check:architecture": "node scripts/check-architecture.mjs",

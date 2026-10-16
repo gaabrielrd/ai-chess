@@ -33,7 +33,7 @@ ou para a próxima chamada de uma partida existente, preservando a chamada ativa
 - [x] UI mostra somente opções aprovadas para jogar e níveis documentados para testar.
 - [x] Publicar as duas funções atualizadas, conforme autorização do proprietário.
 - [x] Receber confirmação do proprietário de respostas corretas dos três modelos em teste real.
-- [ ] Conferir individualmente todos os pares de modelo/raciocínio; o relato não discrimina os níveis testados.
+- [x] Receber confirmação integral do proprietário dos modelos/raciocínios e registrar os 13 pares no catálogo administrativo.
 
 ## Arquivos alterados
 
@@ -170,3 +170,13 @@ As evidências privadas já gravadas pelo teste continuam sendo a fonte para lib
 cada combinação na criação e em Configurar IA. Testar uma partida completa,
 trocar a configuração durante geração e retomar o histórico permanecem no roteiro
 manual de verificação acima.
+
+## Confirmação integral e registro compartilhado — 2026-10-16
+
+O proprietário confirmou: “todas as configurações de modelo foram testadas e
+validadas, pode ser um registro no firestore”. A confirmação abrange os 13 pares
+do catálogo fechado. O registro settings/ai-models foi criado e relido no projeto
+timekeeper-d9a0a, database ai-chess, com origem owner-confirmation. O seed não
+executou inferências; a fonte continua sendo o teste relatado pelo proprietário.
+A [ADR 0021](../decisions/0021-sessao-e-catalogo-compartilhado.md) documenta a nova
+consulta compartilhada e a remoção do painel de testes do fluxo principal.

@@ -158,9 +158,9 @@ JSON inválido e falhas sem retry/fallback. Dependências de Auth, aprovação e
 geração são injetadas; esses testes não consultam o projeto real nem comprovam
 validação criptográfica dos tokens pela plataforma.
 
-Os testes de ai-player cobrem o botão sem chamada no boot, carregamento, sucesso,
-erro recuperável e validação da resposta. Os de access verificam que o teste
-desaparece na revogação. O teste real depende de secret e publicação da função;
+Os testes de ai-player cobrem catálogo sem inferência no boot, carregamento,
+sucesso, erro recuperável e validação da resposta. Os de access verificam sessão compartilhada, menu da conta, criação em modal
+e remoção da biblioteca na revogação, sem painel de testes. O teste real depende de secret e publicação da função;
 o fluxo está em [ambiente local](ai-local.md).
 
 ## Partidas conectadas
@@ -205,8 +205,8 @@ Não comprovam acesso real a esses pares. Os testes de jogo cobrem bloqueio de p
 não validado, revisão de configuração, concorrência e troca durante geração sem
 perder a escolha nova ou os metadados históricos.
 
-AiCatalog.test.tsx cobre teste por clique, desbloqueio do par exato para criação,
-catálogo indisponível e recuperação. A tela de jogo testa mudança durante geração
+AiCatalog.test.tsx cobre pares validados para criação, catálogo indisponível
+e recuperação. A tela de jogo testa mudança durante geração
 e retomada de histórico com modelos diferentes. O gate test:rules executa também
 scripts/firebase/models.test.mjs: evidências concorrentes preservadas, isolamento
 por membro e revogação durante abertura legal, sem chamar o provedor real.
@@ -214,3 +214,29 @@ por membro e revogação durante abertura legal, sem chamar o provedor real.
 Os testes de RemoteGamePage verificam a barra real com as duas cores, atualização
 da posição recebida, resultado de empate e remoção após acesso negado. A avaliação
 não gera comandos extras para o backend; Firebase é simulado nesses testes.
+
+## Bibliotecas e conta no header
+
+AccessProvider testa ativação sob demanda, assinatura única e descarte após
+unmount. A página cobre login, perfil/foto/fallback, menu por teclado, saída,
+erros, revogação e criação em modal sem fechamento durante salvamento. A jornada
+local cobre abertura/cancelamento, preservação dos jogos, falhas, exclusão e bloqueio
+durante criação. Chromium cobre o picker personalizado acima do Dialog, Esc,
+retorno de foco, modo offline e geometria do tabuleiro.
+
+seed-models testa confirmação explícita, 13 pares, leitura após gravação e limpeza.
+O emulador cobre catálogo global para outro membro aprovado e negação após revogar,
+sem consultar Gemini ou o projeto real.
+
+## Sessão, biblioteca e catálogo compartilhado
+
+AccessProvider.test.tsx comprova carga sob demanda, assinatura única e limpeza;
+FirebasePage.test.tsx cobre login, perfil/foto/iniciais, menu, saída, revogação,
+biblioteca, retry e criação em modal bloqueado durante salvamento. Os testes de
+serviço incluem os dados da identidade, sem confundir perfil com aprovação.
+
+O E2E verifica o header e o popup personalizado em camada superior, incluindo
+teclado e interação dentro de Dialog. Referências visuais atualizadas são
+inspecionadas antes de aceitação. O gate do emulador inclui catálogo global para
+membro aprovado e recusa após revogação. seed-models.test.mjs cobre confirmação
+explícita e sucesso somente após leitura persistida, sem inferência real.

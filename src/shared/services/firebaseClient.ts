@@ -7,7 +7,7 @@ import { env } from '@/shared/config';
 export const FIRESTORE_DATABASE = 'ai-chess';
 const APP_NAME = 'ai-chess';
 
-// Só chamado na rota conectada. O modo local não inicializa Firebase.
+// Ativado pela rota Gemini ou login explícito; o boot local permanece isolado.
 export function firebaseClient() {
   if (!env.firebase)
     throw new Error('Configure os campos públicos do app Web Firebase para entrar com Google.');

@@ -22,7 +22,7 @@ O [PRD](docs/prd.md) descreve o produto e os limites aprovados.
 
 - Multiplayer, relógio, desfazer movimentos ou análise pós-jogo.
 - Aplicativo móvel ou operação em serviços de alta criticidade.
-- Uso de combinações de modelo/raciocínio antes de validá-las em Teste de IA.
+- Uso de combinações de modelo/raciocínio sem evidência de validação no backend.
 
 ## Pré-requisitos
 
@@ -94,6 +94,7 @@ O E2E cobre a partida em 1280 × 720, 1366 × 768 e 1440 × 900. Detalhes em
 | ---------------------------------------------------- | --------------------------------------------------------------------- |
 | `npm run dev:ai`                                     | Iniciar localhost:5174 com configuração ai-local e App Check debug    |
 | `npm run ai:check`                                   | Verificar configuração e SDK sem chamar IA                            |
+| `npm run seed:models -- --confirmed-by-owner`        | Registrar o catálogo de modelos confirmado pelo proprietário          |
 | `npm run seed -- --approve-email pessoa@exemplo.com` | Aprova membro com credenciais administrativas locais                  |
 | `npm run dev`                                        | Sobe o servidor de desenvolvimento com recarga automática             |
 | `npm run build`                                      | Gera a versão de produção                                             |
@@ -127,7 +128,7 @@ O E2E cobre a partida em 1280 × 720, 1366 × 768 e 1440 × 900. Detalhes em
 src/
 ├── app/             # layout, rotas, erros e referência visual
 ├── features/
-│   ├── access/      # acesso Google e leitura Firebase em validação
+│   ├── access/      # sessão Google, perfil e biblioteca Gemini
 │   ├── ai-player/   # motor local e integração de IA
 │   ├── chess/       # regras, tabuleiro e peças SVG
 │   ├── games/       # partidas e persistência local
@@ -181,16 +182,28 @@ App Check e login. Use `npm run ai:check` para listar pendências e `npm run dev
 para abrir o ambiente `ai-local` em localhost:5174. O SDK já está instalado;
 a configuração de debug fica somente em `.env.ai-local.local`.
 
-O diagnóstico não faz chamadas de IA. Após configurar o secret e publicar a função
-aiChessProbe, o botão **Testar modelo** em /firebase valida uma abertura com
-o modelo e raciocínio escolhidos. O catálogo inclui Gemini 3.5 Flash-Lite,
-3.8 Flash e 4 Argon, apenas nos níveis documentados. Cada combinação aprovada
-fica liberada para sua conta. O padrão Flash-Lite/default já foi validado.
-Na criação ou em **Configurar IA** na partida, escolha um par validado; a
-configuração vale para a próxima chamada e fica registrada por lance. A geração ocorre no backend, conforme a
-[ADR 0018](docs/decisions/0018-geracao-gemini-no-backend.md). Partidas conectadas
-completas usam aiChessGame: criação, retomada, jogadas, empate, desistência e
-exclusão. Publique essa função conforme o guia antes de usar a nova interface.
+O diagnóstico não faz chamadas de IA. Em **Jogar com Gemini**, entre com Google
+pelo header ou pela tela de login. A conta aprovada abre **Meus jogos**; use
+**Nova partida** para escolher modelo, raciocínio e cor no modal. O perfil do header
+mostra foto/nome, e seu menu contém e-mail e saída. O modo local abre sem inicializar
+Firebase; a conexão é ativada ao entrar em Gemini ou por login explícito.
+
+O catálogo inclui Gemini 3.5 Flash-Lite, 3.8 Flash e 4 Argon nos níveis documentados.
+Após confirmação dos testes pelo proprietário, o registro administrativo fica em
+`settings/ai-models`, exclusivamente na database `ai-chess`. O backend exige
+aprovação e evidência válida do par. O painel de testes saiu da página de jogos.
+Para registrar uma confirmação já obtida, com ADC administrativo:
+
+```bash
+npm run seed:models -- --confirmed-by-owner
+```
+
+O comando registra e relê as 13 combinações; não executa inferência. Durante uma
+partida, **Configurar IA** aplica a escolha na próxima chamada e preserva o modelo
+usado em cada lance. A geração ocorre no backend, conforme a
+[ADR 0018](docs/decisions/0018-geracao-gemini-no-backend.md); a sessão e o catálogo
+compartilhado estão na [ADR 0021](docs/decisions/0021-sessao-e-catalogo-compartilhado.md).
+As funções aiChessProbe e aiChessGame devem estar publicadas conforme o guia local.
 
 ## Limitações conhecidas
 
@@ -204,7 +217,7 @@ exclusão. Publique essa função conforme o guia antes de usar a nova interface
   verifica as permissões no emulador. Publicação remota, índice pronto e
   autorização das chamadas de IA ainda precisam de validação no projeto real.
 - Os três modelos e seus níveis constam da documentação oficial. Novos pares
-  exigem teste real na conta antes de uso; a data de sucesso não garante
+  exigem evidência de teste real no backend antes de uso; a data de sucesso não garante
   disponibilidade futura. A aplicação não substitui modelos silenciosamente.
   Publicar as duas funções atualizadas é necessário para usar o novo catálogo.
 - Em janelas com altura inferior a 620 px, a partida permite rolagem para manter

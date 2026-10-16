@@ -16,6 +16,7 @@ for (const viewport of [
       Math.random = () => 0.8;
     });
     await page.goto('/local');
+    await page.getByRole('button', { name: 'Nova partida', exact: true }).click();
     await page.getByRole('button', { name: 'Começar jogo local' }).click();
     const board = page.getByRole('group', { name: 'Tabuleiro de xadrez' });
     await expect(board).toBeVisible();
@@ -58,6 +59,7 @@ for (const viewport of [
 
 test('mantém foco nas bordas do tabuleiro e ajuda acessível', async ({ page }) => {
   await page.goto('/local');
+  await page.getByRole('button', { name: 'Nova partida', exact: true }).click();
   await page.getByRole('button', { name: 'Começar jogo local' }).click();
   const corner = page.getByRole('button', { name: 'a8 torre preto', exact: true });
   await corner.focus();
@@ -138,4 +140,38 @@ test('histórico longo tem rolagem própria e mantém o último lance visível',
   await page.keyboard.press('Home');
   await expect(page.locator('[data-ply="0"]')).toBeInViewport();
   await expect(page.getByRole('button', { name: 'Desistir', exact: true })).toBeDisabled();
+});
+
+test('biblioteca local usa linhas compactas e criação em modal no tema', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/local');
+  await expect(page.getByRole('heading', { name: 'Partidas locais' })).toBeVisible();
+  await expect(page.getByLabel('Dificuldade')).toHaveCount(0);
+  const trigger = page.getByRole('button', { name: 'Nova partida', exact: true });
+  await trigger.click();
+  const dialog = page.getByRole('dialog', { name: 'Nova partida local' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel('Dificuldade').click();
+  await expect(dialog.getByRole('option', { name: 'Difícil', exact: true })).toBeVisible();
+  await expect
+    .poll(() =>
+      dialog
+        .getByLabel('Dificuldade')
+        .evaluate((element) => getComputedStyle(element, '::picker(select)').opacity),
+    )
+    .toBe('1');
+  await page.screenshot({ path: '/private/tmp/ai-chess-local-modal.png' });
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).not.toBeVisible();
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await dialog.getByRole('button', { name: 'Começar jogo local' }).click();
+  await page.getByRole('link', { name: 'Voltar aos jogos locais' }).click();
+  const row = page.getByRole('link', { name: /Partida de/ });
+  await expect(row).toContainText('Você de brancas · Médio · 0 lances');
+  await expect(row).toContainText('Em andamento');
+  await expect(page.getByRole('button', { name: /Excluir partida/ })).toBeVisible();
+  await page.screenshot({ path: '/private/tmp/ai-chess-local-library.png' });
 });

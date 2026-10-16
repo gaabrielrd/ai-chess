@@ -67,3 +67,24 @@ test('revogação durante teste impede liberar combinação mesmo após abertura
   );
   assert.equal((await ref.get()).data().aiValidations, undefined);
 });
+
+test('catálogo do projeto libera pares confirmados para membros aprovados e preserva autorização', async () => {
+  const { validatedModelsRecord } = await import('../seed-models.mjs');
+  const actor = { uid: randomUUID(), email: `global-models-${randomUUID()}@example.com` };
+  await db.collection('members').doc(actor.email).set({ approved: true });
+  const ref = db.collection('settings').doc('ai-models');
+  const previous = await ref.get();
+  try {
+    await ref.set(validatedModelsRecord());
+    assert.equal((await models.list(actor)).filter((item) => item.available).length, 13);
+    await models.require(actor, { model: 'gemini-4-argon', thinking: 'high' });
+    await db.collection('members').doc(actor.email).update({ approved: false });
+    await assert.rejects(models.list(actor), { code: 'permission-denied' });
+    await assert.rejects(models.require(actor, { model: 'gemini-4-argon', thinking: 'high' }), {
+      code: 'permission-denied',
+    });
+  } finally {
+    if (previous.exists) await ref.set(previous.data());
+    else await ref.delete();
+  }
+});

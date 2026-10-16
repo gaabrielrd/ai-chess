@@ -1,0 +1,111 @@
+.account {
+  position: relative;
+  margin-left: auto;
+}
+.profile {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 34px;
+  max-width: 240px;
+  padding: var(--space-1) var(--space-2);
+  background: transparent;
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  transition:
+    background var(--transition-base),
+    border-color var(--transition-base);
+}
+.profile:hover,
+.profile[aria-expanded='true'] {
+  background: var(--surface-raised);
+  border-color: var(--line);
+}
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--accent);
+  background: var(--accent-dim);
+}
+.menu,
+.error {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  width: 280px;
+  padding: var(--space-2);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--paper-2);
+  box-shadow: var(--elevation);
+  animation: reveal var(--transition-base);
+}
+.identity {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+  border-bottom: var(--border-width) solid var(--line);
+}
+.identity span {
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+.logout {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  margin-top: var(--space-1);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--ink-soft);
+  text-align: left;
+}
+.logout:hover {
+  color: var(--danger);
+  background: var(--danger-bg);
+}
+.error {
+  display: flex;
+  gap: var(--space-2);
+  color: var(--danger);
+  font-size: var(--text-sm);
+  border-color: var(--danger-line);
+}
+.error button {
+  align-self: start;
+}
+@supports (backdrop-filter: blur(1px)) {
+  .menu {
+    background: var(--glass);
+    backdrop-filter: blur(var(--glass-blur));
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    translate: 0 var(--space-1);
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}

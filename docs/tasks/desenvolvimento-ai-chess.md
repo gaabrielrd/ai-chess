@@ -15,12 +15,12 @@ Preservar React, TypeScript, Vite e styleguide. Separar regras de xadrez, armaze
 - [x] Construir tabuleiro por clique e teclado, orientação pela cor, promoção e painel à direita.
 - [x] Implementar modo local: lista, criação, persistência versionada, retomada, exclusão, desistência e empates; oponente sorteia entre movimentos legais.
 - [x] Testar modo local, concorrência, falhas de armazenamento e jornada no Chromium.
-- [ ] Confirmar modelos, raciocínio e autorização de chamadas no Firebase AI Logic antes da integração real.
+- [x] Confirmar modelos, raciocínio e autorização no backend Gemini, conforme ADR 0018.
 - [x] Integrar login Google, aprovação administrada no console e revogação.
 - [x] Integrar persistência privada Firestore ai-chess, regras, índice e operações concorrentes; publicação de aiChessGame e partida real pendentes.
 - [x] Integrar geração no backend com resposta estruturada, explicação curta e validação independente (ADR 0018 substitui firebase/ai no cliente); jogo real depende da nova função publicada.
 - [x] Implementar três tentativas por ciclo e recuperação sem duplicações com o modelo padrão validado.
-- [ ] Validar outros modelos e configurações de raciocínio antes de oferecer troca no produto.
+- [x] Receber confirmação do proprietário dos três modelos e todos os níveis; registrar os 13 pares em settings/ai-models.
 - [ ] Completar testes com emuladores e validação real autorizada, documentação e evidências.
 
 ## Modo local: critérios de aceite
@@ -85,3 +85,13 @@ Após a publicação, o proprietário confirmou na conversa que os três modelos
 respondem corretamente. O relato não discrimina níveis: a liberação de cada par
 continua dependendo da evidência individual salva pelo teste no backend. Ver [plano](modelos-raciocinio.md) e
 [ADR 0020](../decisions/0020-catalogo-validado-e-configuracao-da-ia.md).
+
+## Interface Gemini e catálogo compartilhado — 2026-10-16
+
+O proprietário confirmou explicitamente todos os modelos e opções de raciocínio.
+O registro administrativo settings/ai-models foi gravado e relido na database
+ai-chess, com 13 evidências. A interface principal passa a mostrar login ou Meus
+jogos, com criação em modal; o header tem Jogar com Gemini e menu de perfil.
+A consulta do catálogo global mantém aprovação e validação no backend. Detalhes
+na [ADR 0021](../decisions/0021-sessao-e-catalogo-compartilhado.md) e no
+[plano da interface](interface-gemini-perfil.md).

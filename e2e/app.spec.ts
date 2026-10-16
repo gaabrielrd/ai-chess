@@ -13,6 +13,7 @@ test('joga localmente, retoma e encerra sem acessar serviços externos', async (
   await page.goto('/');
   await page.getByRole('link', { name: 'Jogar localmente' }).click();
   await expect(page.getByText('Nenhum jogo local')).toBeVisible();
+  await page.getByRole('button', { name: 'Nova partida', exact: true }).click();
   await page.getByRole('button', { name: 'Começar jogo local' }).click();
   await page.getByRole('button', { name: 'e2 peão branco', exact: true }).click();
   await page.getByRole('button', { name: /e4 vazia destino legal/ }).click();
@@ -47,6 +48,7 @@ test('pretas aguardam o primeiro lance e tabuleiro funciona por teclado', async 
     Math.random = () => 0.8;
   });
   await page.goto('/local');
+  await page.getByRole('button', { name: 'Nova partida', exact: true }).click();
   await page.getByLabel('Sua cor').selectOption('b');
   await page.getByRole('button', { name: 'Começar jogo local' }).click();
   await expect(page.locator('aside [data-ply]')).toHaveCount(1);
@@ -69,6 +71,7 @@ test('sincroniza a posição entre abas sem duplicar resposta do computador', as
     Math.random = () => 0.8;
   });
   await page.goto('/local');
+  await page.getByRole('button', { name: 'Nova partida', exact: true }).click();
   await page.getByRole('button', { name: 'Começar jogo local' }).click();
   await expect(page.getByRole('group', { name: 'Tabuleiro de xadrez' })).toBeVisible();
   const other = await context.newPage();
@@ -143,6 +146,7 @@ for (const [level, label] of [
       Math.random = () => 0.8;
     });
     await page.goto('/local');
+    await page.getByRole('button', { name: 'Nova partida', exact: true }).click();
     await page.getByLabel('Dificuldade').selectOption(level);
     await page.getByRole('button', { name: 'Começar jogo local' }).click();
     await expect(page.getByText(`Motor · ${label}`, { exact: true })).toBeVisible();

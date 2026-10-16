@@ -31,7 +31,9 @@ do domínio, não uma biblioteca adicional de ícones.
 
 ## Tela de partida
 
-O cabeçalho tem 48 px. A partida usa duas colunas: tabuleiro e painel de 320 px.
+O cabeçalho tem 48 px, links Partidas locais/Jogar com Gemini e login ou perfil
+no final. A foto tem border-radius de 50%; o menu contém e-mail e saída.
+A rota /styleguide continua disponível diretamente, sem item Interface no header. A partida usa duas colunas: tabuleiro e painel de 320 px.
 O tabuleiro é limitado pela largura e altura úteis da janela e por 760 px. Em
 1366 × 768 ele mede 588 px; em 1280 × 720, 540 px; em 1440 × 900, 720 px.
 As faixas dos jogadores ficam acima e abaixo. O painel contém estado, histórico
@@ -75,3 +77,33 @@ essa checagem em modo estrito. Os testes Chromium verificam o tema, o diálogo e
 a partida nas três resoluções contratadas. A regressão visual usa referências
 novas da partida e da referência do sistema por plataforma; as imagens anteriores
 à reconstrução não representam o contrato atual.
+
+## Conta e bibliotecas
+
+O header apresenta Jogar com Gemini e a ação de login ao final. A conta usa foto
+circular de 28 px (iniciais quando ausente), nome e menu com e-mail/saída. O menu
+fecha ao clicar fora ou pressionar Esc; setas acessam a saída e Esc retorna foco.
+Interface sai da navegação; /styleguide permanece acessível pelo endereço.
+
+As bibliotecas Gemini e local usam linhas densas com identificação, estado, data
+e retomada. Nova partida abre Dialog; durante criação, fechamento e nova submissão
+ficam bloqueados. O modo local mantém exclusão confirmada e ajuda recolhível.
+
+Select preserva o controle nativo e usa appearance: base-select com picker
+personalizado no Chromium atualizado (135+). O popup usa tokens escuros, foco,
+seleção e hover; fica na top layer inclusive dentro do Dialog. Navegadores sem
+suporte usam seletor nativo funcional. Não há biblioteca adicional. Referências:
+[Chrome](https://developer.chrome.com/blog/a-customizable-select) e
+[MDN](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Customizable_select).
+
+## Biblioteca e dropdowns
+
+Jogar com Gemini mostra login ou Meus jogos. A biblioteca usa linhas com modelo,
+cor, lances, estado e data; Nova partida é a única ação principal e abre Dialog.
+O modal bloqueia fechamento durante salvamento. O painel de testes foi removido.
+
+Select usa appearance: base-select no Chromium alvo, com lista em camada superior,
+superfícies dos tokens, raio médio, opção selecionada em accent-dim, hover e seta
+animada. Mantém semântica, teclado, foco e fallback nativo. O styleguide inclui
+um Select dentro do diálogo para testar essa sobreposição. O menu de perfil tem
+revelação curta, Escape, clique externo e retorno de foco.

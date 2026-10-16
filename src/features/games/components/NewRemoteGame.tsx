@@ -9,7 +9,15 @@ import {
 } from '../services/remoteGames';
 import styles from './NewRemoteGame.module.css';
 
-export function NewRemoteGame({ service: provided }: { service?: RemoteGamesService }) {
+export function NewRemoteGame({
+  service: provided,
+  embedded = false,
+  onBusyChange,
+}: {
+  service?: RemoteGamesService;
+  embedded?: boolean;
+  onBusyChange?: (busy: boolean) => void;
+}) {
   const [service] = useState(() => provided ?? createRemoteGamesService());
   const [config, setConfig] = useState(DEFAULT_AI);
   const { ready } = useAiCatalog();
@@ -23,6 +31,7 @@ export function NewRemoteGame({ service: provided }: { service?: RemoteGamesServ
     if (creating.current) return;
     creating.current = true;
     setBusy(true);
+    onBusyChange?.(true);
     setError('');
     pending.current ??= crypto.randomUUID();
     try {
@@ -39,44 +48,44 @@ export function NewRemoteGame({ service: provided }: { service?: RemoteGamesServ
     } finally {
       creating.current = false;
       setBusy(false);
+      onBusyChange?.(false);
     }
   }
-  return (
-    <Card title="Nova partida contra IA">
-      <div className={styles.content}>
-        <p>Escolha uma combinação validada em Teste de IA. A partida fica salva na sua conta.</p>
-        <AiConfigurationFields
-          value={config}
-          disabled={busy}
-          onChange={(value) => {
-            setConfig(value);
-            pending.current = null;
-          }}
-        />
-        <Select
-          label="Sua cor"
-          value={color}
-          disabled={busy}
-          options={[
-            { value: 'w', label: 'Brancas' },
-            { value: 'b', label: 'Pretas' },
-            { value: 'random', label: 'Aleatório' },
-          ]}
-          onChange={(event) => {
-            setColor(event.target.value as typeof color);
-            pending.current = null;
-          }}
-        />
-        <Button
-          disabled={busy || !ready}
-          onClick={() => {
-            void create();
-          }}
-        >
-          {busy ? 'Criando partida…' : 'Começar partida contra IA'}
-        </Button>
-        {error && <ErrorState description={error} />}
-      </div>
-    </Card>
+  const content = (
+    <div className={styles.content}>
+      <p>Escolha a IA que vai enfrentar e a cor das suas peças.</p>
+      <AiConfigurationFields
+        value={config}
+        disabled={busy}
+        onChange={(value) => {
+          setConfig(value);
+          pending.current = null;
+        }}
+      />
+      <Select
+        label="Sua cor"
+        value={color}
+        disabled={busy}
+        options={[
+          { value: 'w', label: 'Brancas' },
+          { value: 'b', label: 'Pretas' },
+          { value: 'random', label: 'Aleatório' },
+        ]}
+        onChange={(event) => {
+          setColor(event.target.value as typeof color);
+          pending.current = null;
+        }}
+      />
+      <Button
+        disabled={busy || !ready}
+        onClick={() => {
+          void create();
+        }}
+      >
+        {busy ? 'Criando partida…' : 'Começar partida contra IA'}
+      </Button>
+      {error && <ErrorState description={error} />}
+    </div>
   );
+  return embedded ? content : <Card title="Nova partida contra IA">{content}</Card>;
 }

@@ -41,6 +41,6 @@ export function requireValidated(receipts, config) {
   )
     throw new HttpsError(
       'failed-precondition',
-      'Teste esta combinação em Teste de IA antes de usá-la na partida.',
+      'Esta configuração ainda não está disponível. Escolha outra opção ou tente novamente mais tarde.',
     );
 }

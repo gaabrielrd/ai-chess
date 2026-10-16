@@ -3,6 +3,7 @@ import { StyleguidePage } from '@/app/components/StyleguidePage';
 import { App } from '@/app/App';
 import { NotFound, RouteErrorFallback } from '@/app/components/RouteErrorFallback';
 import { LocalGamesPage } from '@/features/games';
+import { loadFirebasePage } from '@/features/access';
 import { HomePage } from '@/features/home';
 
 /**
@@ -22,18 +23,12 @@ export const routes: RouteObject[] = [
       },
       {
         path: 'firebase',
-        lazy: async () => {
-          const { FirebasePage } = await import('@/features/access');
-          return { Component: FirebasePage };
-        },
+        lazy: loadFirebasePage,
       },
       { path: 'local', element: <LocalGamesPage /> },
       {
         path: 'firebase/:gameId',
-        lazy: async () => {
-          const { FirebasePage } = await import('@/features/access');
-          return { Component: FirebasePage };
-        },
+        lazy: loadFirebasePage,
       },
       { path: 'local/:gameId', element: <LocalGamesPage /> },
       {

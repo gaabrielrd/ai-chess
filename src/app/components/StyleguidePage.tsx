@@ -118,6 +118,13 @@ export function StyleguidePage() {
           Ações destrutivas pedem confirmação. Esc fecha o diálogo e o foco retorna ao controle de
           origem.
         </p>
+        <Select
+          label="Cor no diálogo"
+          options={[
+            { value: 'w', label: 'Brancas' },
+            { value: 'b', label: 'Pretas' },
+          ]}
+        />
       </Dialog>
     </div>
   );
