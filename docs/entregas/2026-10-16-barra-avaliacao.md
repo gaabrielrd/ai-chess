@@ -124,3 +124,36 @@ mantém o aviso do chunk Firebase acima de 500 kB. Sem publicação ou CI de PR.
 3. Recarregue a página: a posição e a avaliação são restauradas/recalculadas.
 4. Crie uma partida com pretas: a faixa clara fica no topo.
 5. Desista ou aceite empate: a barra informa o resultado encerrado.
+
+## Integração na branch ativa — 2026-10-16
+
+A pedido do usuário, os commits da worktree foram aplicados à branch
+`codex/partidas-ia-firebase` como `72400d2` (motor) e `37874f9` (barra).
+Conflitos em README, arquitetura e testes foram resolvidos preservando também
+a documentação das partidas conectadas.
+
+Na integração, o layout compartilhado exigiu isolar o espaço extra da barra na
+classe `withEvaluation`, aplicada somente à tela local. O CSS base continua com
+as medidas anteriores para a tela remota. Alterações: LocalGamesPage.tsx,
+LocalGamesPage.module.css e documentação de arquitetura. Revisão do diff sem
+achados bloqueadores; nenhum dado, regra Firebase ou dependência alterado.
+
+Validação real da combinação:
+
+```text
+ Test Files  25 passed (25)
+      Tests  159 passed (159)
+All files          |   96.39 |    95.24 |   95.12 |   96.83 |
+ℹ pass 57
+ℹ fail 0
+ℹ pass 17
+ℹ fail 0
+Smoke test do bundle OK.
+14 passed (17.8s)
+```
+
+`npm run validate` e `npm run test:e2e` passaram na branch ativa. O Chromium
+verificou as referências existentes sem regenerá-las. O build também apresenta
+um aviso PostCSS sobre a opção `from`, sem falha dos gates. As exclusões locais
+preexistentes em `skills/frontend-skill` foram preservadas fora dos commits;
+as cópias ignoradas de skills foram sincronizadas com as 11 fontes presentes.

@@ -376,3 +376,7 @@ avaliação é persistida ou usada para mover peças. Resultado encerrado preval
 sobre a estimativa. A barra é um meter acessível, orientado conforme a cor humana,
 com carregamento, erro e anúncio textual. Escala visual satura em ±10 peões sem
 alterar o número informado. Não representa probabilidade ou análise certificada.
+
+O layout base de partidas continua compartilhado com a tela conectada. A classe
+`withEvaluation`, aplicada somente na tela local, reserva a largura da barra e
+alinha os jogadores; a tela remota mantém as medidas anteriores.

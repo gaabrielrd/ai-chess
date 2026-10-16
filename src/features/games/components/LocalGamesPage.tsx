@@ -139,7 +139,7 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
         </div>
       ) : game ? (
         <>
-          <div className={styles.layout}>
+          <div className={`${styles.layout} ${styles.withEvaluation}`}>
             <section aria-label="Partida" className={styles.boardArea}>
               <h1 className={styles.pageTitle}>Partida local</h1>
               <div className={styles.player}>
