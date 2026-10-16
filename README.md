@@ -215,8 +215,9 @@ acompanhar a decisão. Contas com `role: "admin"` no documento
 `/admin`, com filtro e paginação. A role não dispensa `approved: true` para jogar.
 Pedidos rejeitados não permitem reenvio. O primeiro administrador deve ser
 configurado externamente por um administrador confiável do projeto.
-Essa capacidade exige publicar `aiChessAccess`, regras e índice conforme
-[guia local](docs/ai-local.md); nenhuma publicação foi realizada nesta implementação.
+A publicação de `aiChessAccess`, regras e índice está registrada na
+[evidência da entrega](docs/entregas/2026-10-16-solicitacoes-acesso-admin.md).
+O [guia local](docs/ai-local.md) descreve os destinos seletivos para futuras atualizações.
 
 ## Limitações conhecidas
 
@@ -226,9 +227,9 @@ Essa capacidade exige publicar `aiChessAccess`, regras e índice conforme
 - A rota `/firebase` lê aprovação em `members/<e-mail em minúsculas>` e jogos por
   `ownerUid`, ordenados por `lastMoveAt`. Escritas de jogos passam pelo backend;
   o navegador não escreve diretamente; decisões administrativas passam pelo backend.
-- Regras de leitura e índice composto estão versionados; `npm run test:rules`
-  verifica as permissões no emulador. Publicação remota, índice pronto e
-  autorização das chamadas de IA ainda precisam de validação no projeto real.
+- Regras e índices estão versionados e publicados; o índice de solicitações está
+  pronto, conforme a evidência da entrega. `npm run test:rules` verifica permissões
+  no emulador; o fluxo com Google, App Check e role real exige validação funcional.
 - Os três modelos e seus níveis constam da documentação oficial. Novos pares
   exigem evidência de teste real no backend antes de uso; a data de sucesso não garante
   disponibilidade futura. A aplicação não substitui modelos silenciosamente.

@@ -326,8 +326,9 @@ firebase deploy --only functions:ai-chess:aiChessAccess --project timekeeper-d9a
 firebase deploy --only firestore:ai-chess --project timekeeper-d9a0a
 ```
 
-Esta implementação não executa esses comandos. Verifique o índice de solicitações
-pronto antes de disponibilizar a lista. Em `/firebase`, uma conta não aprovada
+Execute esses comandos somente com autorização de publicação. O deploy de
+2026-10-16 está registrado na [evidência da entrega](entregas/2026-10-16-solicitacoes-acesso-admin.md).
+Verifique o índice de solicitações pronto antes de disponibilizar a lista. Em `/firebase`, uma conta não aprovada
 solicita acesso; `/admin` lista pendentes e permite aprovar/rejeitar com confirmação.
 O usuário acompanha o resultado sem novo login. Rejeição não permite reenvio.
 Aprovação de membros antigos e autorização de jogos/IA continuam independentes da role.

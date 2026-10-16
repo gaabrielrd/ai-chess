@@ -122,8 +122,8 @@ publicação e acesso administrativo a jogos alheios.
 
 ## Limitações e pendências conhecidas
 
-- Nenhum deploy foi feito. Uso real depende de publicar seletivamente aiChessAccess,
-  regras e índice na database ai-chess, e configurar o primeiro admin externamente.
+- A entrega inicial não incluiu deploy; a publicação autorizada posteriormente está
+  registrada abaixo. A configuração da role do primeiro admin permanece externa.
 - Projeto real, tokens criptográficos e App Check real não foram validados nesta
   implementação. E2E injeta serviços; autorização real de dados é testada no emulador.
 - Fixture E2E é uma entrada separada e não faz parte de `npm run build` de produção.
@@ -167,3 +167,48 @@ All files          |   95.36 |     93.1 |   94.97 |   96.35 |
 ```
 
 Nenhum push ou deploy foi realizado nesta integração.
+
+## Publicação autorizada — 2026-10-16
+
+O usuário autorizou explicitamente o deploy na conversa. Executados no projeto
+`timekeeper-d9a0a`, com Node 24.18.0, npm 10.6.0 e Firebase CLI 15.22.4:
+
+```bash
+firebase deploy --only functions:ai-chess:aiChessAccess --project timekeeper-d9a0a --non-interactive
+firebase deploy --only firestore:ai-chess --project timekeeper-d9a0a --non-interactive
+```
+
+Saídas reais:
+
+```text
+✔  functions[ai-chess:aiChessAccess(us-central1)] Successful create operation.
+✔  Deploy complete!
+✔  cloud.firestore: rules file firebase/firestore.rules compiled successfully
+✔  firestore: deployed indexes in firebase/firestore.indexes.json successfully for ai-chess database
+✔  firestore: released rules firebase/firestore.rules to cloud.firestore
+✔  Deploy complete!
+```
+
+A consulta `gcloud functions describe` confirmou função de 2ª geração em
+us-central1, runtime nodejs24 e estado ACTIVE. Uma chamada POST ao endpoint
+aiChessAccess, sem tokens e com intenção de consulta própria, retornou:
+
+```text
+401
+{"error":{"message":"Unauthenticated","status":"UNAUTHENTICATED"}}
+```
+
+O índice `accessRequests/CICAgJiUpoMK` foi criado com status ascendente,
+createdAt descendente e ID ascendente. Estado acompanhado após publicação:
+`READY`, confirmado por consulta administrativa na database ai-chess.
+
+Antes da publicação, passaram novamente 31 testes de backend e 22 testes do
+emulador, com projeto fictício demo-ai-chess. As validações de frontend registradas
+acima não foram repetidas nesta tarefa de publicação. O teste HTTP comprova recusa
+sem tokens; não substitui a validação funcional com Google, App Check e role real.
+
+Não foram publicadas aiChessProbe, aiChessGame, Hosting ou outras databases.
+Nenhuma role ou solicitação real foi criada. Alterações concorrentes da partida
+ficaram fora do registro Git desta publicação; somente documentação foi alterada
+nesta tarefa. O primeiro administrador deve possuir role admin no próprio membro,
+configurada por meio administrativo confiável.
