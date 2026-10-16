@@ -208,3 +208,7 @@ O tabuleiro oferece cliques e teclado, destinos legais, promoção acessível e 
 Sem conexão, não confirmar gravações nem simular respostas da IA. Manter a última posição confirmada e permitir recuperação após reconexão. Não há meta numérica específica de latência, prazo ou teto financeiro. As tentativas automáticas podem gerar cobrança; um limite de gastos implementado pelo aplicativo está fora do escopo.
 
 `npm run validate` permanece obrigatório. Testes futuros devem cobrir autorização (incluindo chamadas diretas), isolamento dos jogos, regras clássicas, empates, tentativas, configuração por chamada, persistência e retomada sem duplicação. O E2E deve exercitar a jornada no Chromium com falhas controladas; chamadas reais e disponibilidade de modelos exigem validação de integração separada. Os testes atuais do template não demonstram que Firebase ou xadrez já funcionam.
+
+### Modo local de testes aprovado
+
+Ampliação autorizada em 2026-10-16: modo explícito sem login, Firebase ou IA real, com armazenamento local versionado e oponente aleatório atrás de serviços. Reutiliza regras e tabuleiro, identifica a simulação no painel e isola dados locais dos remotos. A fonte de aleatoriedade é injetável nos testes. Não inicializar SDKs Firebase nesse modo nem usá-lo como fallback para falhas da integração. Essa exceção de uso offline não altera a autorização da versão conectada. Plano: [desenvolvimento completo](tasks/desenvolvimento-ai-chess.md).

@@ -233,3 +233,16 @@ Modelos solicitados: `gemini-3.5-flash-lite`, `gemini-3.8-flash` e `gemini-4-arg
 ## 16. Decisões em aberto
 
 Nenhuma. As verificações técnicas de disponibilidade dos modelos, suporte dos níveis de raciocínio e autorização das chamadas permanecem critérios de viabilidade da implementação; não equivalem a suporte confirmado ou configuração do projeto já realizada.
+
+## 17. Ampliação aprovada — modo local de testes
+
+Em 2026-10-16 o usuário autorizou incluir e implementar um modo de testes local, sem modelo conectado. Esta ampliação excepciona a ausência de uso offline somente para esse modo; a versão Firebase continua exigindo conexão, autenticação e aprovação.
+
+- **RF-08:** iniciar explicitamente o modo local sem login ou configuração Firebase, criar partidas nas três opções de cor e jogar contra movimentos sorteados entre os legais. Identificar “Modo local — oponente aleatório”.
+- **RF-09:** persistir jogos locais neste navegador, permitir retomada e exclusão, sem enviar ou misturar esses jogos com Firebase. Falhas de gravação não confirmam sucesso; dados corrompidos não são apagados silenciosamente.
+- **RN-10:** o computador local usa as mesmas regras clássicas e validação; aleatoriedade é controlável em testes. O painel informa seleção aleatória, sem atribuir explicação estratégica a um modelo inexistente.
+- **RN-11:** ausência/falha de IA real nunca seleciona automaticamente o oponente local. O modo local não concede acesso aos serviços protegidos.
+- **CA-16:** sem credenciais e sem chamadas externas, criar, jogar e recarregar preservando posição/histórico; cada movimento do computador pertence ao conjunto de legais.
+- **CA-17:** verificar promoção, encerramentos, empate e controles por teclado no modo local, identificando decisões simuladas do adversário.
+
+O plano sequencial está em [desenvolvimento completo](tasks/desenvolvimento-ai-chess.md).
