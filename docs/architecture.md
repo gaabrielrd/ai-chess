@@ -304,3 +304,14 @@ são administrativas. Subcoleções e demais caminhos permanecem negados.
 `npm run test:rules` testa a política no emulador com projeto fictício, sem acesso
 remoto. Publicação e índice pronto no projeto compartilhado exigem verificação
 separada. Esta política não protege AI Logic nem habilita partidas conectadas.
+
+### Aprovação administrativa por CLI
+
+`npm run seed -- --approve-email pessoa@exemplo.com` executa `scripts/seed.mjs`
+somente no Node. `firebase-admin` é dependência de desenvolvimento e não entra
+no bundle do navegador. Usa ADC com IAM para escrever `approved: true` com merge
+em `members/<email normalizado>`, exclusivamente no projeto timekeeper-d9a0a,
+database ai-chess. Essa ferramenta administrativa não concede escrita ao app.
+No emulador local 127.0.0.1:8085, o destino passa ao projeto fictício demo-ai-chess;
+o comando recusa outros endereços de emulador. Não lê configuração Vite nem
+inicializa outros serviços Firebase.

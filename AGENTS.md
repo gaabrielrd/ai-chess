@@ -75,6 +75,7 @@
 - Nunca faça commit de segredos.
 - Use App Check Enterprise; permita debug somente em DEV, modo ai-local e hostname loopback.
 - Mantenha tokens de debug no navegador e fora de código, variáveis VITE_ e logs versionados.
+- Use firebase-admin somente em ferramentas Node administrativas com ADC; nunca importe no frontend nem carregue credenciais via VITE_.
 
 ## Armazenamento e APIs
 

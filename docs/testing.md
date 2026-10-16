@@ -143,3 +143,9 @@ sem o endereço local exato do emulador e não usa credenciais reais.
 
 Esse gate é separado de `validate`, como o E2E, para evitar download de binários
 implicitamente. Não comprova App Check, índices remotos ou regras publicadas.
+
+O mesmo gate executa `scripts/firebase/seed.test.mjs`: chama o CLI administrativo
+real no emulador, comprova criação de membro, aprovação, repetição idempotente e
+preservação dos demais campos. `scripts/seed.test.mjs`, incluído em `test:setup`,
+cobre argumentos, normalização, rejeição de e-mails inválidos, ajuda sem conexão,
+recusa de emulador externo e falhas sem exposição de credenciais.

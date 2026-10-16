@@ -128,6 +128,37 @@ Se a listagem pedir índice, confirme que o deploy terminou e o índice ficou pr
 Os testes no emulador validam as permissões, mas não comprovam a publicação no
 projeto real. Regras Firestore não autorizam chamadas de AI Logic.
 
+### Aprovar um e-mail pelo terminal
+
+Como alternativa ao cadastro manual no console, configure credenciais locais
+com uma conta que tenha permissão IAM para escrever no Firestore do projeto:
+
+```bash
+gcloud auth application-default login
+gcloud auth application-default set-quota-project timekeeper-d9a0a
+npm run seed -- --approve-email gahbreehehuh@gmail.com
+```
+
+O login da Firebase CLI é separado dessas credenciais (ADC). O comando usa
+`firebase-admin`, instalado somente para desenvolvimento, e fixa projeto
+`timekeeper-d9a0a` e database `ai-chess`. Normaliza espaços nas extremidades e
+letras maiúsculas e grava somente `approved: true` em `members/<email>`, com merge
+para preservar campos existentes. Pode ser repetido para o mesmo endereço.
+Não cria uma conta Authentication e não modifica regras nem outros serviços.
+Veja a [configuração oficial do Admin SDK](https://firebase.google.com/docs/admin/setup).
+
+O Admin SDK usa IAM e tem acesso administrativo; o app no navegador continua
+sem permissão para aprovar membros. Não coloque arquivos de conta de serviço no
+repositório nem credenciais administrativas em variáveis VITE_. ADC fica fora do
+projeto. Se já usar `GOOGLE_APPLICATION_CREDENTIALS`, mantenha o arquivo em uma
+pasta privada externa ao repositório.
+
+`npm run seed -- --help` mostra o uso sem conectar. Falhas retornam código 1 e
+não imprimem detalhes de credenciais. Para produção, deixe
+`FIRESTORE_EMULATOR_HOST` ausente; quando definido como `127.0.0.1:8085`, o comando
+opera exclusivamente no projeto fictício `demo-ai-chess`, database `ai-chess`,
+e identifica **EMULADOR** na confirmação. Outros endereços são recusados.
+
 ## 7. Preparar o teste de geração
 
 A [lista oficial de modelos](https://firebase.google.com/docs/ai-logic/models)

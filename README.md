@@ -80,35 +80,36 @@ O E2E cobre a partida em 1280 × 720, 1366 × 768 e 1440 × 900. Detalhes em
 
 ## Comandos
 
-| Comando                                         | O que faz                                                             |
-| ----------------------------------------------- | --------------------------------------------------------------------- |
-| `npm run dev:ai`                                | Iniciar localhost:5174 com configuração ai-local e App Check debug    |
-| `npm run ai:check`                              | Verificar configuração e SDK sem chamar IA                            |
-| `npm run dev`                                   | Sobe o servidor de desenvolvimento com recarga automática             |
-| `npm run build`                                 | Gera a versão de produção                                             |
-| `npm run lint`                                  | Verifica problemas de código com ESLint                               |
-| `npm run check:architecture`                    | Impede imports que atravessam as fronteiras das features              |
-| `npm run check:docs`                            | Valida links, comandos e referências da documentação                  |
-| `npm run check:toolchain`                       | Confere a versão do npm declarada pelo projeto                        |
-| `npm run format`                                | Formata os arquivos com Prettier                                      |
-| `npm run format:check`                          | Confere se os arquivos estão formatados                               |
-| `npm run typecheck`                             | Verifica os tipos do TypeScript                                       |
-| `npm run test`                                  | Roda testes de unidade, componente, arquitetura e setup               |
-| `npm run test:unit`                             | Roda apenas os testes Vitest, sem cobertura                           |
-| `npm run test:coverage`                         | Roda os testes Vitest aplicando os limites de cobertura               |
-| `npm run test:setup`                            | Roda os testes black-box do setup e da arquitetura                    |
-| `npm run test:rules`                            | Testa permissões Firestore no emulador local (Java 21 e Firebase CLI) |
-| `npm run test:e2e`                              | Executa o fluxo crítico no Chromium com Playwright                    |
-| `npm run test:e2e:update`                       | Regera as imagens de referência do styleguide                         |
-| `npm run test:watch`                            | Roda os testes em modo contínuo                                       |
-| `npm run setup`                                 | Personaliza identificadores, apresentação e demonstração do projeto   |
-| `npm run update:template`                       | Aplica migrações locais conhecidas do template                        |
-| `npm run generate:feature -- --name="clientes"` | Gera a estrutura inicial de uma feature                               |
-| `npm run smoke:build`                           | Serve e verifica o conteúdo gerado em `dist/`                         |
-| `npm run sync:skills`                           | Gera as cópias das skills em `.claude/skills` e `.agents/skills`      |
-| `npm run check:skills`                          | Verifica se as cópias das skills estão sincronizadas                  |
-| `npm run check:styleguide`                      | Verifica tokens locais, cores, componentes e ícones do tema escuro    |
-| `npm run validate`                              | Roda skills, arquitetura, formato, lint, tipos, testes e bundle       |
+| Comando                                              | O que faz                                                             |
+| ---------------------------------------------------- | --------------------------------------------------------------------- |
+| `npm run dev:ai`                                     | Iniciar localhost:5174 com configuração ai-local e App Check debug    |
+| `npm run ai:check`                                   | Verificar configuração e SDK sem chamar IA                            |
+| `npm run seed -- --approve-email pessoa@exemplo.com` | Aprova membro com credenciais administrativas locais                  |
+| `npm run dev`                                        | Sobe o servidor de desenvolvimento com recarga automática             |
+| `npm run build`                                      | Gera a versão de produção                                             |
+| `npm run lint`                                       | Verifica problemas de código com ESLint                               |
+| `npm run check:architecture`                         | Impede imports que atravessam as fronteiras das features              |
+| `npm run check:docs`                                 | Valida links, comandos e referências da documentação                  |
+| `npm run check:toolchain`                            | Confere a versão do npm declarada pelo projeto                        |
+| `npm run format`                                     | Formata os arquivos com Prettier                                      |
+| `npm run format:check`                               | Confere se os arquivos estão formatados                               |
+| `npm run typecheck`                                  | Verifica os tipos do TypeScript                                       |
+| `npm run test`                                       | Roda testes de unidade, componente, arquitetura e setup               |
+| `npm run test:unit`                                  | Roda apenas os testes Vitest, sem cobertura                           |
+| `npm run test:coverage`                              | Roda os testes Vitest aplicando os limites de cobertura               |
+| `npm run test:setup`                                 | Roda os testes black-box do setup e da arquitetura                    |
+| `npm run test:rules`                                 | Testa permissões Firestore no emulador local (Java 21 e Firebase CLI) |
+| `npm run test:e2e`                                   | Executa o fluxo crítico no Chromium com Playwright                    |
+| `npm run test:e2e:update`                            | Regera as imagens de referência do styleguide                         |
+| `npm run test:watch`                                 | Roda os testes em modo contínuo                                       |
+| `npm run setup`                                      | Personaliza identificadores, apresentação e demonstração do projeto   |
+| `npm run update:template`                            | Aplica migrações locais conhecidas do template                        |
+| `npm run generate:feature -- --name="clientes"`      | Gera a estrutura inicial de uma feature                               |
+| `npm run smoke:build`                                | Serve e verifica o conteúdo gerado em `dist/`                         |
+| `npm run sync:skills`                                | Gera as cópias das skills em `.claude/skills` e `.agents/skills`      |
+| `npm run check:skills`                               | Verifica se as cópias das skills estão sincronizadas                  |
+| `npm run check:styleguide`                           | Verifica tokens locais, cores, componentes e ícones do tema escuro    |
+| `npm run validate`                                   | Roda skills, arquitetura, formato, lint, tipos, testes e bundle       |
 
 ## Estrutura resumida
 
