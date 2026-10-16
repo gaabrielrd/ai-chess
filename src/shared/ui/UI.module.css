@@ -1,0 +1,190 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 34px;
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-sm);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  transition:
+    background var(--transition-base),
+    border-color var(--transition-base);
+}
+.primary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+.secondary {
+  background: var(--paper-2);
+  border-color: var(--line);
+  color: var(--ink);
+}
+.secondary:hover:not(:disabled) {
+  background: var(--surface-raised);
+  border-color: var(--field-border);
+}
+.danger {
+  background: var(--danger-bg);
+  color: var(--danger);
+  border-color: var(--danger-line);
+}
+.danger:hover:not(:disabled) {
+  background: var(--danger-bg-hover);
+}
+.button:disabled {
+  opacity: 0.45;
+}
+.card {
+  background: var(--paper-2);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+}
+@supports (backdrop-filter: blur(1px)) {
+  .card,
+  .dialog {
+    background: var(--glass);
+    backdrop-filter: blur(var(--glass-blur));
+  }
+}
+.cardTitle {
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  margin-bottom: var(--space-3);
+}
+.pageHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-4);
+  padding-block: var(--space-2) var(--space-4);
+}
+.pageHeader h1 {
+  font-size: var(--text-xl);
+  letter-spacing: -0.03em;
+}
+.pageHeader p {
+  margin: var(--space-1) 0 0;
+  color: var(--ink-soft);
+}
+.alert {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--line);
+  background: var(--paper-2);
+  border-radius: var(--radius-md);
+  color: var(--ink-soft);
+}
+.alert > :global(.icon) {
+  margin-top: var(--space-1);
+}
+.alert strong {
+  display: block;
+  color: var(--ink);
+  margin-bottom: var(--space-1);
+}
+.alertDanger,
+.error {
+  background: var(--danger-bg);
+  border-color: var(--danger-line);
+  color: var(--danger);
+}
+.error h3 {
+  font-size: var(--text-md);
+  margin-bottom: var(--space-2);
+}
+.error p {
+  margin-bottom: var(--space-3);
+}
+.empty {
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+  color: var(--ink-soft);
+}
+.empty h3 {
+  font-size: var(--text-md);
+  color: var(--ink);
+  margin-bottom: var(--space-2);
+}
+.loading {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-4);
+  color: var(--ink-soft);
+}
+.spin {
+  animation: spin 1.2s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.field {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.field label {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+.input {
+  min-height: 34px;
+  width: 100%;
+  padding: var(--space-1) var(--space-2);
+  color: var(--ink);
+  background: var(--field-bg);
+  border: var(--border-width) solid var(--field-border);
+  border-radius: var(--radius-sm);
+}
+.input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+.fieldError {
+  color: var(--danger);
+  font-size: var(--text-sm);
+  margin: 0;
+}
+.dialog {
+  color: var(--ink);
+  background: var(--paper-2);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 0;
+  width: min(440px, calc(100vw - 48px));
+  box-shadow: var(--elevation);
+}
+.dialog::backdrop {
+  background: var(--backdrop);
+}
+.dialogHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-4);
+  gap: var(--space-4);
+}
+.dialogHeader h2 {
+  font-size: var(--text-lg);
+}
+.dialogBody {
+  padding: 0 var(--space-4) var(--space-4);
+  color: var(--ink-soft);
+}
+.dialogFooter {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-top: var(--border-width) solid var(--line);
+}

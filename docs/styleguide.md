@@ -1,101 +1,65 @@
-# Styleguide
+# Interface do AI Chess
 
-A base visual deste template vem do pacote `@vitru/styleguide`. A referência
-viva continua disponível em `/styleguide` e é renderizada pelo subpath
-`@vitru/styleguide/showcase`.
+O sistema visual é local, escuro e compacto. A reconstrução aprovada substitui
+integralmente a identidade Vitru, TheMix, Archivo e o pacote de UI anterior.
+A referência interativa fica em `/styleguide`.
 
-## Instalação e imports
+## Base e imports
 
-O pacote está em `dependencies`. O CSS público é importado uma única vez por
-`src/main.tsx`:
+`src/main.tsx` importa `src/styles/global.css` uma vez. Esse arquivo carrega
+`src/styles/tokens.css`, fonte de verdade de cores, escalas, raios e movimento.
+O documento declara `data-theme="dark"`. Fontes são as de sistema; nenhum arquivo
+ou serviço de fontes é necessário.
 
-```tsx
-import '@vitru/styleguide/styles.css';
-```
+Importe componentes pelo entrypoint `@/shared/ui`. O kit local contém `Button`,
+`Card`, `PageHeader`, `Alert`, `Input`, `Select`, `Dialog`, `LoadingState`,
+`EmptyState` e `ErrorState`. Crie outros somente quando existir uso concreto.
+Estilos ficam no CSS Module correspondente. Ícones de ações vêm de `lucide-react`
+com `icon` e, quando necessário, `icon-sm`. As silhuetas SVG do xadrez são assets
+do domínio, não uma biblioteca adicional de ícones.
 
-Componentes são importados pelo entrypoint público:
+## Direção e densidade
 
-```tsx
-import { Button, Card, Input, PageHeader } from '@vitru/styleguide';
-```
+- Fundo grafite, texto claro e destaque verde-água. Cores literais só em tokens.
+- Texto principal de 14 px, auxiliar de 12–13 px e controles de 34 px.
+- Espaçamentos de 4, 8, 12, 16 e 24 px; raios de 8, 12 e 16 px.
+- Vidro discreto no cabeçalho, painel e diálogos. `@supports` aplica transparência
+  e `backdrop-filter`; sem suporte, as mesmas superfícies são opacas.
+- Tabuleiro opaco, quadrado e contrastante. Coordenadas ficam nas bordas externas.
+- Hover e foco são curtos; `prefers-reduced-motion` remove as transições.
+- Sem fontes remotas, animação contínua decorativa ou dependência de WebGL.
 
-O template instala a versão publicada no registro público do npm. Atualize a
-faixa semver em `package.json` e o lockfile para receber novas versões do kit;
-não use `file:`, `link:` ou `workspace:` no template distribuído.
+## Tela de partida
 
-## Regras
+O cabeçalho tem 48 px. A partida usa duas colunas: tabuleiro e painel de 320 px.
+O tabuleiro é limitado pela largura e altura úteis da janela e por 760 px. Em
+1366 × 768 ele mede 588 px; em 1280 × 720, 540 px; em 1440 × 900, 720 px.
+As faixas dos jogadores ficam acima e abaixo. O painel contém estado, histórico
+em colunas, ações de empate/desistência e ajuda recolhível. O histórico é uma
+região rolável por teclado, com último lance destacado e visível automaticamente.
+Em janelas com altura inferior a 620 px, a página admite rolagem para preservar
+um tabuleiro legível. A interface continua voltada ao computador.
 
-1. Cor, espaçamento, tipografia, raio, sombra e transição vêm dos tokens
-   expostos por `@vitru/styleguide/tokens.css`.
-2. CSS de componentes não declara cor literal.
-3. A biblioteca de ícones é `lucide-react`.
-4. Estilo de feature permanece em CSS Module próprio.
-5. Campos usam `Input`, `Textarea` ou `Select` do pacote.
-6. Toda tela com dados cobre carregando, vazio, erro e sucesso.
-7. Evoluções do kit acontecem no repositório `styleguide-vitru`, com teste e
-   atualização da referência visual.
+Seleção, destinos legais, último lance e xeque possuem tratamentos diferentes.
+Brancas e pretas usam SVGs locais com preenchimento e contorno contrastantes;
+a leitura não depende de caracteres Unicode ou da fonte instalada.
 
-## Tema e tokens
+## Acessibilidade e estados
 
-O tema padrão é `vitru`, aplicado por `data-theme="vitru"` no `<html>`. O pacote
-também fornece a paleta para `:root` sem atributo.
-
-Principais grupos:
-
-- cores: `--paper`, `--ink`, `--accent`, `--danger`, `--success` e superfícies;
-- tipografia: `--font-display`, `--font-sans`, tamanhos, pesos e entrelinhas;
-- espaçamento: `--space-1` a `--space-8`;
-- formas: raios, borda e elevações;
-- movimento, foco, ícones e largura de layout.
-
-Consulte `/styleguide` ou o arquivo distribuído por
-`@vitru/styleguide/tokens.css` para o catálogo atual.
-
-## Fontes
-
-Archivo e sua licença OFL são distribuídas pelo pacote. TheMix é comercial: o
-pacote contém apenas o nome da família e fallbacks adequados para títulos, nunca
-os seus binários.
-
-Este template mantém os arquivos licenciados em `public/fonts` e as declarações
-locais em `src/styles/themix.css`. Em outro consumidor, copie os WOFF2 para
-`public`, `src/assets` ou diretório equivalente e execute:
-
-```bash
-npx vitru-install-themix
-```
-
-O comando encontra o CSS principal e adiciona um bloco `@font-face` idempotente.
-Use `--css=src/caminho.css` para indicar outro arquivo. Sem TheMix, os títulos
-caem para `Arial Narrow`, `Aptos Display`, `Roboto Condensed` e fontes do
-sistema.
-
-## Kit público
-
-O contrato atual inclui `PageHeader`, `Card`, `Button`, `Input`, `Textarea`,
-`Select`, `Table`, `Alert`, `Badge`, `Dialog`, `LoadingState`, `EmptyState`,
-`ErrorState` e `ErrorBoundary`.
-
-Uma ação primária por tela; ações destrutivas pedem confirmação. Alertas e
-etiquetas precisam transmitir significado por texto, não apenas por cor.
-
-## Acessibilidade
-
-- contraste mínimo AA;
-- foco visível preservado;
-- movimento reduzido respeitado;
-- ícones decorativos com `aria-hidden="true"`;
-- ícone sem texto exige nome acessível no controle.
+- Contraste de texto mínimo AA; cor não substitui informação textual.
+- Labels associados aos campos e mensagens de erro conectadas por descrição.
+- Foco visível e link para pular a navegação.
+- Tabuleiro com navegação por setas, Enter e Esc; as setas não atravessam bordas.
+- Promoção e confirmações usam `dialog.showModal()`: foco contido, Esc para
+  cancelar e retorno ao controle de origem. Desistência e exclusão exigem confirmação.
+- Informações de modo local e limitações da versão conectada permanecem explícitas.
+- Carregamento, vazio, erro, sucesso e acesso negado continuam presentes.
 
 ## Verificação
 
-```bash
-npm run check:styleguide
-npm run validate
-npm run test:e2e
-```
-
-`check:styleguide` confirma a dependência e os exports do pacote, o import do
-CSS, os tokens obrigatórios, a biblioteca de ícones e a ausência de cores
-literais no código consumidor. O E2E protege o contrato computado e a regressão
-visual de `/styleguide`.
+`npm run check:styleguide -- --strict` verifica tokens locais, componentes,
+cores literais, Lucide e ausência do kit anterior. `npm run validate` aplica
+essa checagem em modo estrito. Os testes Chromium verificam o tema, o diálogo e
+a partida nas três resoluções contratadas. A regressão visual usa referências
+novas da partida e da referência do sistema por plataforma; as imagens anteriores
+à reconstrução não representam o contrato atual.

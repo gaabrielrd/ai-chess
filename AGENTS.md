@@ -32,20 +32,18 @@
 ## Estilo e interface
 
 - Siga `docs/styleguide.md`.
-- Cor, espaçamento, tipografia, raio e transição vêm dos tokens de
-  `@vitru/styleguide/tokens.css`. Não escreva cor literal em CSS de componente.
-- Ícones somente de `lucide-react`, com a classe `icon`; acrescente
-  `icon-sm` para o tamanho menor.
-- Fontes oficiais: TheMix nos títulos (`--font-display`, só peso 700) e
-  Archivo no texto (`--font-sans`). Não adicione fonte nem use CDN.
-- Estilo de componente fica no CSS Module do próprio componente.
-- Monte as telas com o kit de `@vitru/styleguide` (`PageHeader`, `Card`,
-  `Input`, `Table`, `Alert`, `Dialog`, `LoadingState`, `EmptyState`,
-  `ErrorState`...). Só crie componente novo se nenhum deles resolver.
-- Campo de formulário sempre pelo `Input`/`Textarea`/`Select`.
-- Toda tela que busca dados cobre carregando, vazio, erro e sucesso.
-- Para mudar a identidade visual, altere os tokens, não os componentes.
-- Mantenha a rota `/styleguide` funcionando e atualizada.
+- Use os tokens locais de `src/styles/tokens.css`; não escreva cor literal em CSS de componente.
+- Use ícones de `lucide-react`, com `icon` e `icon-sm` para tamanho menor.
+- Use fontes de sistema definidas nos tokens; não adicione fontes nem CDN.
+- Mantenha estilos de componente no CSS Module correspondente.
+- Monte controles e estados com `@/shared/ui`; acrescente componentes somente com necessidade demonstrada.
+- Use `Input` e `Select` locais nos formulários; controles novos devem ter label associado.
+- Preserve carregando, vazio, erro e sucesso nas telas com dados.
+- Preserve contraste AA, foco visível, teclado e preferência por movimento reduzido.
+- Use `Dialog` local para promoção e confirmações; preserve modalidade, Esc e retorno de foco.
+- Priorize o tabuleiro nas janelas de computador e mantenha rolagem do histórico dentro do painel.
+- Mantenha `/styleguide` como referência do sistema local e `check:styleguide` estrito no validate.
+- Não reintroduza o kit Vitru, TheMix ou Archivo; a ADR 0016 substitui a identidade anterior.
 
 ## Escopo
 

@@ -16,9 +16,9 @@ test('joga localmente, retoma e encerra sem acessar serviços externos', async (
   await page.getByRole('button', { name: 'Começar jogo local' }).click();
   await page.getByRole('button', { name: 'e2 peão branco', exact: true }).click();
   await page.getByRole('button', { name: /e4 vazia destino legal/ }).click();
-  await expect(page.locator('aside ol li')).toHaveCount(2);
+  await expect(page.locator('aside [data-ply]')).toHaveCount(2);
   await page.reload();
-  await expect(page.locator('aside ol li')).toHaveCount(2);
+  await expect(page.locator('aside [data-ply]')).toHaveCount(2);
   await expect(page.getByRole('status', { name: 'Estado da partida' })).toContainText('Sua vez');
   await page.getByRole('button', { name: 'Oferecer empate' }).click();
   await expect(page.getByRole('status', { name: 'Estado da partida' })).toContainText(
@@ -44,13 +44,13 @@ test('pretas aguardam o primeiro lance e tabuleiro funciona por teclado', async 
   await page.goto('/local');
   await page.getByLabel('Sua cor').selectOption('b');
   await page.getByRole('button', { name: 'Começar jogo local' }).click();
-  await expect(page.locator('aside ol li')).toHaveCount(1);
+  await expect(page.locator('aside [data-ply]')).toHaveCount(1);
   await page.getByRole('button', { name: 'e7 peão preto', exact: true }).focus();
   await page.keyboard.press('Enter');
   await page.keyboard.press('ArrowUp');
   await page.keyboard.press('ArrowUp');
   await page.keyboard.press('Enter');
-  await expect(page.locator('aside ol li')).toHaveCount(3);
+  await expect(page.locator('aside [data-ply]')).toHaveCount(3);
   await page.goto('/rota-que-nao-existe');
   await expect(page.getByRole('heading', { name: /pagina nao encontrada/i })).toBeVisible();
 });
@@ -70,11 +70,11 @@ test('sincroniza a posição entre abas sem duplicar resposta do computador', as
   await expect(other.getByRole('status', { name: 'Estado da partida' })).toContainText('Sua vez');
   await page.getByRole('button', { name: 'e2 peão branco', exact: true }).click();
   await page.getByRole('button', { name: 'e4 vazia destino legal', exact: true }).click();
-  await expect(page.locator('aside ol li')).toHaveCount(2);
-  await expect(other.locator('aside ol li')).toHaveCount(2);
+  await expect(page.locator('aside [data-ply]')).toHaveCount(2);
+  await expect(other.locator('aside [data-ply]')).toHaveCount(2);
   // As duas abas podem iniciar o turno do computador; somente uma revisão é aceita.
   await other.reload();
-  await expect(other.locator('aside ol li')).toHaveCount(2);
+  await expect(other.locator('aside [data-ply]')).toHaveCount(2);
   await other.close();
 });
 

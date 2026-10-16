@@ -1,14 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import {
-  Alert,
-  Button,
-  Card,
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  PageHeader,
-} from '@vitru/styleguide';
+import styles from './FirebasePage.module.css';
+import { Alert, Button, Card, EmptyState, ErrorState, LoadingState, PageHeader } from '@/shared/ui';
 import {
   createFirebaseAccess,
   accessError,
@@ -50,7 +43,7 @@ function ConnectedPage({ service }: { service: FirebaseAccess }) {
     }
   }
   return (
-    <>
+    <div className={styles.page}>
       <PageHeader
         title="Jogos Firebase"
         description="Suas partidas privadas vinculadas à conta Google"
@@ -117,7 +110,7 @@ function ConnectedPage({ service }: { service: FirebaseAccess }) {
         Criação e jogadas contra modelos serão habilitadas após confirmar modelos, raciocínio e
         autorização das chamadas de IA.
       </Alert>
-    </>
+    </div>
   );
 }
 export function FirebasePage({ service: injected }: { service?: FirebaseAccess }) {

@@ -1,5 +1,5 @@
 import { useState, type KeyboardEvent } from 'react';
-import { Button, Card } from '@vitru/styleguide';
+import { Button, Dialog } from '@/shared/ui';
 import {
   legalMoves,
   replay,
@@ -10,6 +10,7 @@ import {
   type Square,
 } from '../model/position';
 import styles from './ChessBoard.module.css';
+import { Piece } from './Piece';
 
 const names: Record<PieceSymbol, string> = {
   p: 'peão',
@@ -18,10 +19,6 @@ const names: Record<PieceSymbol, string> = {
   r: 'torre',
   q: 'dama',
   k: 'rei',
-};
-const glyphs = {
-  w: { p: '♙', n: '♘', b: '♗', r: '♖', q: '♕', k: '♔' },
-  b: { p: '♟', n: '♞', b: '♝', r: '♜', q: '♛', k: '♚' },
 };
 
 interface Props {
@@ -40,6 +37,8 @@ export function ChessBoard({ position, human, disabled, onMove }: Props) {
   const squares = [...ranks].flatMap((rank) =>
     [...files].map((file) => `${file}${rank}` as Square),
   );
+  const lastMove = position.moves.at(-1);
+  const inCheck = chess.isCheck();
   const options = legalMoves(position).filter((move) => move.from === selected);
 
   function choose(square: Square) {
@@ -67,6 +66,11 @@ export function ChessBoard({ position, human, disabled, onMove }: Props) {
     const step = delta[event.key];
     if (step === undefined) return;
     event.preventDefault();
+    if (
+      (event.key === 'ArrowLeft' && index % 8 === 0) ||
+      (event.key === 'ArrowRight' && index % 8 === 7)
+    )
+      return;
     const target = squares[index + step];
     if (target) {
       setFocus(target);
@@ -74,8 +78,8 @@ export function ChessBoard({ position, human, disabled, onMove }: Props) {
     }
   }
   return (
-    <div>
-      <p id="board-help">
+    <div className={styles.frame}>
+      <p id="board-help" className={styles.instructions}>
         Selecione a peça e o destino. Use as setas para navegar, Enter para selecionar e Esc para
         cancelar.
       </p>
@@ -94,7 +98,7 @@ export function ChessBoard({ position, human, disabled, onMove }: Props) {
               key={square}
               id={`square-${square}`}
               type="button"
-              className={`${styles.square} ${dark ? styles.dark : styles.light} ${destination ? styles.destination : ''}`}
+              className={`${styles.square} ${dark ? styles.dark : styles.light} ${destination ? styles.destination : ''} ${lastMove && (lastMove.from === square || lastMove.to === square) ? styles.lastMove : ''} ${inCheck && piece?.type === 'k' && piece.color === chess.turn() ? styles.check : ''}`}
               tabIndex={square === focus ? 0 : -1}
               aria-pressed={selected === square}
               aria-label={`${square}${piece ? ` ${names[piece.type]} ${piece.color === 'w' ? 'branco' : 'preto'}` : ' vazia'}${destination ? ' destino legal' : ''}`}
@@ -103,18 +107,28 @@ export function ChessBoard({ position, human, disabled, onMove }: Props) {
               onClick={() => choose(square)}
               onKeyDown={(event) => navigate(event, index)}
             >
-              <span aria-hidden="true" className={styles.piece}>
-                {piece ? `${glyphs[piece.color][piece.type]}\uFE0E` : ''}
-              </span>
-              <span aria-hidden="true" className={styles.coordinate}>
-                {square}
-              </span>
+              {piece && (
+                <span className={styles.piece}>
+                  <Piece type={piece.type} color={piece.color} />
+                </span>
+              )}
+              {destination && <span aria-hidden="true" className={styles.destinationDot} />}
             </button>
           );
         })}
       </div>
-      {promotion && (
-        <Card title="Escolha a promoção">
+      <div className={styles.ranks} aria-hidden="true">
+        {[...ranks].map((rank) => (
+          <span key={rank}>{rank}</span>
+        ))}
+      </div>
+      <div className={styles.files} aria-hidden="true">
+        {[...files].map((file) => (
+          <span key={file}>{file}</span>
+        ))}
+      </div>
+      <Dialog open={!!promotion} title="Escolha a promoção" onClose={() => setPromotion(null)}>
+        {promotion && (
           <div className={styles.promotions}>
             {(['q', 'r', 'b', 'n'] as const).map((piece) => (
               <Button
@@ -127,6 +141,9 @@ export function ChessBoard({ position, human, disabled, onMove }: Props) {
                   setSelected(null);
                 }}
               >
+                <span className={styles.promotionPiece}>
+                  <Piece type={piece} color={human} />
+                </span>
                 {names[piece]}
               </Button>
             ))}
@@ -134,8 +151,8 @@ export function ChessBoard({ position, human, disabled, onMove }: Props) {
               Cancelar promoção
             </Button>
           </div>
-        </Card>
-      )}
+        )}
+      </Dialog>
     </div>
   );
 }

@@ -1,110 +1,38 @@
 # AI Chess
 
-Aplicação de xadrez clássico em React + TypeScript + Vite. O modo local está disponível: jogue contra movimentos aleatórios legais, sem login, Firebase ou modelo de IA. O acesso Google e a leitura de jogos Firebase estão preparados; a validação real e o agente conectado continuam bloqueados pela rede do ambiente.
-
-## Produto aprovado neste repositório
-
-O escopo do AI Chess está aprovado no [PRD](docs/prd.md), com decisões em
-[arquitetura](docs/architecture.md) e na [ADR 0015](docs/decisions/0015-firebase-ai-chess.md).
-As regras de xadrez e o modo local estão implementados. O acesso Google e a leitura
-de jogos Firebase estão preparados para validação; as chamadas aos modelos de IA
-ainda não foram habilitadas. A exceção aprovada para esse produto
-permite autenticação real e backend Firebase. Os limites genéricos do template
-abaixo permanecem como referência da base original.
-
-## Usar o modo local
-
-Com Node 24 e npm 10.6.0, execute `npm ci` e `npm run dev`. Na página inicial,
-selecione **Jogar localmente**, escolha sua cor e comece. A rota é `/local`.
-Nenhuma variável de ambiente é necessária. Use Chromium atualizado com Web Locks
-para gravações seguras entre abas. Os jogos ficam somente neste navegador.
-
-O tabuleiro aceita cliques ou setas com Enter e Esc. Promoção exige escolha da
-peça; desistência e exclusão exigem confirmação. O computador sorteia movimentos
-legais, com 10% de chance de oferecer empate por turno e 50% de aceitar ofertas.
-As decisões são simuladas, sem explicação estratégica de IA. A versão conectada
-não muda automaticamente para esse modo quando falha.
-
-A referência visual continua em `/styleguide`; a demonstração de notas permanece
-no código e em seus testes, sem ocupar a página inicial. As seções abaixo também
-preservam a documentação da base do template.
+Aplicação pessoal de xadrez em português para navegador de computador, construída
+com React, TypeScript e Vite. Interface escura, tabuleiro em destaque e controles
+compactos. O modo local funciona sem login ou conexão com modelos.
 
 ## Objetivo
 
-Dar um ponto de partida seguro e organizado para criar aplicações web simples. Você descreve o que quer, o agente implementa seguindo as regras deste template, e você valida com um único comando.
+Jogar xadrez clássico, salvar partidas e retomá-las. O modo local usa um oponente
+que sorteia movimentos legais. O acesso Google e a leitura de jogos Firebase
+estão preparados; a autorização real e o agente de IA seguem em validação.
+O [PRD](docs/prd.md) descreve o produto e os limites aprovados.
 
 ## Quando usar
 
-Indicado para:
+- Jogar contra movimentos aleatórios legais no computador.
+- Criar, retomar e excluir partidas salvas neste navegador.
+- Consultar o histórico e jogar com cliques ou teclado.
 
-- Ferramentas internas simples
-- Dashboards leves
-- Formulários
-- Protótipos
-- Páginas de consulta
-- CRUD com dados locais (no navegador)
-- Demonstrações
+## Quando NÃO usar
 
-## Quando NÃO usar (versão 1)
-
-- Aplicativos móveis ou desktop nativos
-- Backends complexos
-- Microsserviços
-- Sistemas financeiros ou com dados sensíveis
-- Autenticação real de usuários
-- Infraestrutura de produção crítica
-- Qualquer sistema de alta criticidade
+- Multiplayer, relógio, desfazer movimentos ou análise pós-jogo.
+- Aplicativo móvel ou operação em serviços de alta criticidade.
+- Jogos contra IA real enquanto a integração permanecer em validação.
 
 ## Pré-requisitos
 
-- Node.js 24 (mínimo 24.12.0) (o arquivo `.nvmrc` já indica a versão; com `nvm`, rode `nvm use`)
-- npm 10.6.0 (a versão exata declarada em `packageManager`)
-- git
-- Um agente de código (ex.: Claude Code)
-
-## Criar um novo projeto a partir do template
-
-1. Crie o repositório a partir deste template (botão "Use this template" no GitHub) ou copie a pasta.
-2. Entre na pasta do projeto.
-3. Rode a instalação e o setup:
-
-```bash
-npm install
-npm run setup
-```
-
-O `npm run setup` separa o identificador técnico do nome exibido, personaliza descrição, organização, licença e repositório, pode remover somente a demonstração canônica `notes` sem tocar em outras features e sincroniza as skills dos agentes. Ele também reinicia o `tasks.md` para que o projeto novo não herde o backlog do template — use `--keep-tasks` se quiser preservá-lo. Antes de aplicar, use `npm run setup -- --name="meu-app" --dry-run`; execuções repetidas com os mesmos valores são idempotentes e uma falha restaura o estado anterior.
-
-## Prompts Iniciais (Copie, Preencha e Cole no Agente)
-
-Escolha o cenário que se encaixa no seu momento e cole no seu agente de IA.
-
-**Cenário A — "Tenho uma ideia mas não sei o escopo"** _(fluxo completo)_
-
-```text
-Estou começando um projeto novo. Faça o seguinte:
-1. Rode `npm install` e depois `npm run setup -- --name="[meu-app]" --display-name="[Meu App]" --description="[descreva aqui]" --remove-example`.
-2. Depois, use a skill plan-app para conduzir uma entrevista curta comigo e definirmos juntos o escopo do produto.
-3. Por fim, use a skill update-readme para reescrever este README descrevendo o projeto, não o template.
-```
-
-**Cenário B — "Já sei o que quero, planeje a feature"**
-
-```text
-O produto já está definido em docs/prd.md. Use a skill plan-feature para planejar a funcionalidade: [descreva a funcionalidade aqui]. Quero revisar o plano antes da implementação.
-```
-
-**Cenário C — "O plano foi aprovado, implemente"**
-
-```text
-O plano foi aprovado. Use a skill implement-feature para executar. Garanta que `npm run validate` passe limpo ao concluir e registre a evidência com a skill document-delivery.
-```
+- Node.js 24, mínimo 24.12.0 e anterior a 25; veja `.nvmrc`.
+- npm 10.6.0, conforme `packageManager`.
+- Git e Chromium atualizado com suporte a Web Locks.
 
 ## Instalação
 
 ```bash
-npm install --global npm@10.6.0
-npm install
+npm ci
 ```
 
 ## Execução
@@ -113,35 +41,42 @@ npm install
 npm run dev
 ```
 
-O Vite mostra no terminal o endereço local (algo como `http://localhost:5173`).
+Abra o endereço informado pelo Vite e selecione **Jogar localmente**. Escolha sua
+cor para criar uma partida. Nenhuma variável de ambiente é necessária nesse modo.
+As rotas são `/local` e `/local/:gameId`.
+
+Selecione origem e destino com cliques ou use setas, Enter e Esc. Promoção exige
+escolha explícita; desistência e exclusão exigem confirmação. Jogos ficam somente
+neste navegador. O modo local não inicializa Firebase nem funciona como fallback
+para falhas de IA. Decisões de empate são sorteadas: 10% de chance de oferta por
+turno do computador e 50% de aceitação das ofertas do jogador.
 
 ## Validação
-
-Antes de considerar qualquer alteração pronta, rode:
 
 ```bash
 npm run validate
 ```
 
-Esse comando executa, em sequência: verificação das skills, arquitetura e documentação, formatação, lint, checagem de tipos, testes com limites de cobertura, bundle de produção e um smoke test HTTP do artefato. Se todos passarem, a alteração está saudável.
+Executa integridade das skills, arquitetura, documentação, contrato visual estrito,
+formatação, lint, testes com cobertura, tipos, build e smoke HTTP. Para verificar
+os fluxos e a interface no Chromium, execute também:
+
+```bash
+npm run test:e2e
+```
+
+Na primeira execução, instale o navegador compatível com `npx playwright install chromium`.
+O E2E cobre a partida em 1280 × 720, 1366 × 768 e 1440 × 900. Detalhes em
+[testes](docs/testing.md).
 
 ## Verificação automática
 
-Além da validação local, o repositório traz portões automáticos:
-
-| Onde                | O que roda                                               |
-| ------------------- | -------------------------------------------------------- |
-| `pre-commit`        | `lint-staged` (ESLint e Prettier nos arquivos alterados) |
-| `commit-msg`        | Convenção da mensagem de commit                          |
-| `pre-push`          | `typecheck` e `test:unit` (Vitest sem cobertura)         |
-| CI (GitHub Actions) | `validate` em Node 24, auditoria e E2E no Chromium       |
-
-O CI está em `.github/workflows/ci.yml`. Configure a branch principal para
-exigir os checks **Validate** e **E2E (Chromium)** antes do merge. As
-atualizações de dependência chegam por Dependabot (`.github/dependabot.yml`).
-
-Se um hook falhar, corrija a causa antes de prosseguir. O CI repete os portões
-completos e continua sendo a fonte da verdade para integração.
+| Onde       | O que roda                             |
+| ---------- | -------------------------------------- |
+| pre-commit | lint-staged com ESLint e Prettier      |
+| commit-msg | Convenção de mensagem de commit        |
+| pre-push   | Tipos e testes unitários               |
+| CI         | Validação, auditoria e E2E no Chromium |
 
 ## Comandos
 
@@ -169,96 +104,73 @@ completos e continua sendo a fonte da verdade para integração.
 | `npm run smoke:build`                           | Serve e verifica o conteúdo gerado em `dist/`                       |
 | `npm run sync:skills`                           | Gera as cópias das skills em `.claude/skills` e `.agents/skills`    |
 | `npm run check:skills`                          | Verifica se as cópias das skills estão sincronizadas                |
-| `npm run check:styleguide`                      | Avisa sobre cor literal, token ausente ou ícone fora do padrão      |
+| `npm run check:styleguide`                      | Verifica tokens locais, cores, componentes e ícones do tema escuro  |
 | `npm run validate`                              | Roda skills, arquitetura, formato, lint, tipos, testes e bundle     |
 
 ## Estrutura resumida
 
-```
+```text
 src/
-├── app/          # composição geral (providers, rotas, layout) — sem regra de negócio
-├── features/     # cada capacidade do produto em sua pasta
-│   ├── notes/    # demonstração canônica; removida por --remove-example
-├── shared/       # reutilizável e neutro (config, hooks, lib, types)
-├── test/         # setup.ts e render.tsx
-└── main.tsx
-docs/             # esta documentação
+├── app/             # layout, rotas, erros e referência visual
+├── features/
+│   ├── access/      # acesso Google e leitura Firebase em validação
+│   ├── ai-player/   # oponente aleatório local
+│   ├── chess/       # regras, tabuleiro e peças SVG
+│   ├── games/       # partidas e persistência local
+│   ├── home/        # entrada do produto
+│   └── notes/       # exemplo herdado, fora da navegação principal
+├── shared/ui/       # componentes neutros locais
+├── styles/          # tokens e base global do tema escuro
+└── test/            # utilitários de teste
 ```
 
-Detalhes em [docs/architecture.md](docs/architecture.md).
-
-## Styleguide
-
-O template consome `@vitru/styleguide`, pacote que concentra tokens, tema
-`vitru`, Archivo, componentes e a referência visual. TheMix permanece local ao
-projeto consumidor em `public/fonts`, sem ser redistribuída pelo pacote. Rode
-`npm run dev` e abra `/styleguide` para ver a referência viva.
-
-Essas regras continuam valendo depois do `npm run setup`. Leia
-[docs/styleguide.md](docs/styleguide.md) antes de criar telas; `npm run check:styleguide`
-avisa quando algo sai do padrão.
+Arquitetura por features em [docs/architecture.md](docs/architecture.md). A
+referência visual fica em `/styleguide`, com regras em
+[docs/styleguide.md](docs/styleguide.md). Não há dependência do kit Vitru nem de
+fontes externas. Os scripts de setup e migração permanecem herdados da base;
+não são necessários para usar o produto e devem preservar a identidade local.
 
 ## Como usar agentes
 
-As regras que os agentes devem seguir ficam em dois arquivos na raiz:
-
-- `AGENTS.md` — regras gerais válidas para qualquer agente
-- `CLAUDE.md` — instruções específicas para o Claude Code
-
-Além disso, há skills que guiam tarefas comuns. Veja [docs/agents.md](docs/agents.md) para a lista e para exemplos de como acioná-las.
+Leia `AGENTS.md` e `CLAUDE.md`. As skills canônicas ficam em `skills/`; os comandos
+de sincronização geram as cópias dos agentes. Veja [docs/agents.md](docs/agents.md).
 
 ## Como criar uma feature
 
-Se a ideia do aplicativo ainda não tem escopo fechado, comece com: "Use a skill plan-app para me ajudar a definir este produto". A skill conduz a conversa em linguagem simples, cria `docs/prd.md` após sua aprovação e registra as decisões em `docs/architecture.md`.
-
-Depois que o produto estiver definido:
-
-1. Peça ao agente um plano: "Use a skill plan-feature para planejar..."
-2. Revise o plano.
-3. Peça a implementação: "Use a skill implement-feature...".
-4. Gere a base com `npm run generate:feature -- --name="minha-feature"`; use `--dry-run` para apenas listar os arquivos. O gerador cria `components` (com CSS Module já baseado nos tokens), `model`, `services`, `tests` e o `index.ts` público, mas não registra a feature na composição da aplicação.
-5. Rode `npm run validate`.
-6. Peça a evidência da entrega: "Use a skill document-delivery...". O resumo do que foi entregue, dos testes e das validações fica em [docs/entregas](docs/entregas/README.md).
-
-Regras de arquitetura em [docs/architecture.md](docs/architecture.md); regras visuais em [docs/styleguide.md](docs/styleguide.md).
+1. Planeje com `plan-feature` e revise os critérios de aceite.
+2. Implemente com `implement-feature` dentro das fronteiras existentes.
+3. Execute `npm run validate` e testes de navegador quando aplicável.
+4. Revise o diff e registre a entrega em `docs/entregas`.
 
 ## Como registrar uma decisão
 
-Decisões relevantes de arquitetura ou tecnologia viram um ADR (Architecture Decision Record) em `docs/decisions/`. Use o formato do primeiro registro, [0001-initial-architecture.md](docs/decisions/0001-initial-architecture.md), como modelo.
+Registre decisões relevantes em `docs/decisions`. A reconstrução visual está na
+[ADR 0016](docs/decisions/0016-interface-escura-local.md).
 
 ## Variáveis de ambiente
 
-Copie `.env.example` para `.env.local` e preencha os valores. Só variáveis com o prefixo `VITE_` chegam ao front-end, e **tudo que chega ao front-end é público** — nunca coloque segredos ali.
+O modo local não exige configuração. Para preparar a rota `/firebase`, copie
+`.env.example` para `.env.local` e preencha os quatro campos públicos:
+`VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID` e
+`VITE_FIREBASE_APP_ID`. A leitura ocorre somente em `shared/config/env.ts`.
+Tudo que chega ao navegador é público; nunca inclua segredos de servidor.
 
-A leitura fica concentrada em [src/shared/config/env.ts](src/shared/config/env.ts): declare a variável em `ImportMetaEnv` (`src/vite-env.d.ts`) e, se ela for obrigatória, acrescente a chave em `REQUIRED_KEYS`. Assim uma configuração ausente ou malformada falha no boot, com mensagem dizendo qual variável corrigir, em vez de virar `undefined` em algum ponto distante do código.
+O cliente usa o app nomeado `ai-chess` e exclusivamente a database `ai-chess` no
+projeto compartilhado `timekeeper-d9a0a`. Não inicializa a database `(default)`,
+Analytics, Realtime Database ou Storage. O site de destino informado é
+`roda-chess`; nenhuma publicação faz parte desta entrega.
 
 ## Limitações conhecidas
 
-- Sem backend: os dados vivem no navegador ou vêm de APIs externas.
-- Sem autenticação real nem armazenamento seguro de segredos — tudo no front-end é público.
-- Sem gerenciador global de estado por padrão.
-- Voltado a aplicações simples; não substitui projetos de alta criticidade.
-
-## Acesso Firebase em validação
-
-A rota `/firebase` prepara login Google e consulta de aprovação/jogos. O cliente
-usa o app nomeado `ai-chess` e chama exclusivamente `getFirestore(app, 'ai-chess')`
-no projeto compartilhado `timekeeper-d9a0a`. Nunca usa a database `(default)`.
-O site de destino informado é `roda-chess`; não houve publicação ou mudança de
-recursos remotos. Não foi adicionado Analytics, Realtime Database ou Storage.
-
-A configuração pública fornecida está em `.env.local`, ignorado pelo Git. Os
-quatro campos esperados constam de `.env.example`. Não coloque credenciais de
-servidor nesses campos. O modo local continua sem exigir configuração Firebase.
-
-A integração lê aprovação em `members/<e-mail em minúsculas>` com `approved: true`
-e consulta `games` por `ownerUid`, ordenando por `lastMoveAt` decrescente. A escrita
-da lista de membros deve ser exclusiva do proprietário pelo console. Regras de
-backend, índice composto e autorização da IA precisam de validação antes da
-liberação; uma verificação no frontend não substitui essas regras. Esta etapa
-não grava jogos nem aprova membros no projeto compartilhado.
-
-O ambiente retornou HTTP 403 para `firestore.googleapis.com`,
-`identitytoolkit.googleapis.com` e `firebasevertexai.googleapis.com`. Por isso os
-testes de sessão, aprovação e consulta usam serviços simulados, sem comprovar
-acesso ao projeto real. Os modelos solicitados continuam sem suporte confirmado.
+- O produto é voltado ao computador; sem interface mobile ou tema claro.
+- O modo local depende de Web Locks para evitar gravações concorrentes e não
+  sincroniza seus dados com outros dispositivos.
+- A rota `/firebase` lê aprovação em `members/<e-mail em minúsculas>` e jogos por
+  `ownerUid`, ordenados por `lastMoveAt`. Não grava jogos nem aprova membros.
+- Regras de backend, índice composto e autorização das chamadas de IA precisam
+  de validação real; testes com SDK simulado não comprovam essas permissões.
+- Os modelos solicitados e as opções de raciocínio não têm suporte confirmado.
+  O ambiente retornou HTTP 403 nos serviços Firebase durante a investigação
+  inicial. A aplicação não oferece opções inventadas nem substituição silenciosa.
+- Em janelas com altura inferior a 620 px, a partida permite rolagem para manter
+  o tabuleiro legível. Em partidas longas, o histórico tem rolagem própria.

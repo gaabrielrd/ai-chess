@@ -1,41 +1,42 @@
-// App: layout principal da aplicacao e roteamento base.
-//
-// Erros de renderizacao deste layout ou das rotas filhas sao tratados pelo
-// `errorElement` registrado em `app/routes`, que cobre inclusive falhas no
-// proprio header. Para isolar um widget arriscado dentro de uma pagina, use
-// o `ErrorBoundary` de `@vitru/styleguide`.
-import { CircleCheck, Home, Palette } from 'lucide-react';
-import { Link, Outlet } from 'react-router';
+import { CircleDot, Grid2X2, Palette, Sparkles } from 'lucide-react';
+import { NavLink, Outlet } from 'react-router';
 import styles from './App.module.css';
 
 const PROJECT_NAME = 'AI Chess';
 
 export function App() {
   return (
-    <main className={styles.app}>
+    <div className={styles.app}>
+      <a className={styles.skip} href="#workspace">
+        Ir para o conteúdo
+      </a>
       <header className={styles.header}>
-        <div className={styles.brand}>
-          {/* Marca decorativa: o nome do projeto ao lado ja identifica a pagina. */}
-          <img className={styles.mark} src="/favicon.svg" alt="" width="28" height="28" />
-          <h1>{PROJECT_NAME}</h1>
-        </div>
-        <p className={styles.status}>
-          <CircleCheck className="icon" aria-hidden="true" />
-          Modo local disponível.
-        </p>
+        <NavLink to="/" className={styles.brand} aria-label={`${PROJECT_NAME} — início`}>
+          <Grid2X2 className="icon" aria-hidden="true" />
+          <span>
+            {PROJECT_NAME.split(' ')[0]}
+            <span className={styles.brandLight}>{PROJECT_NAME.split(' ').slice(1).join(' ')}</span>
+          </span>
+        </NavLink>
+        <span className={styles.separator} />
         <nav className={styles.nav} aria-label="Navegação principal">
-          <Link to="/">
-            <Home className="icon icon-sm" aria-hidden="true" />
-            Início
-          </Link>
-          <Link to="/styleguide">
-            <Palette className="icon icon-sm" aria-hidden="true" />
-            Styleguide
-          </Link>
+          <NavLink to="/local">
+            <CircleDot className="icon icon-sm" aria-hidden="true" />
+            Partidas locais
+          </NavLink>
+          <NavLink to="/firebase">
+            <Sparkles className="icon icon-sm" aria-hidden="true" />
+            Acesso conectado
+          </NavLink>
         </nav>
+        <NavLink className={styles.designLink} to="/styleguide" aria-label="Styleguide">
+          <Palette className="icon icon-sm" aria-hidden="true" />
+          Interface
+        </NavLink>
       </header>
-
-      <Outlet />
-    </main>
+      <main id="workspace" className={styles.workspace}>
+        <Outlet />
+      </main>
+    </div>
   );
 }

@@ -1,6 +1,6 @@
 import { Plus, Trash2 } from 'lucide-react';
 import type { FormEvent } from 'react';
-import { Button } from '@vitru/styleguide';
+import { Button, Input } from '@/shared/ui';
 import { useNotes } from '../hooks/useNotes';
 import styles from './NoteList.module.css';
 
@@ -21,31 +21,19 @@ export function NoteList() {
         </p>
       )}
       <form onSubmit={handleSubmit} className={styles.form}>
-        <label className={styles.label} htmlFor="note-title">
-          Título da nota
-        </label>
         <div className={styles.inputGroup}>
-          <input
+          <Input
+            label="Título da nota"
             id="note-title"
-            type="text"
             value={title}
             onChange={(event) => updateTitle(event.target.value)}
             placeholder="Nova nota..."
-            className={styles.input}
-            aria-invalid={!!validationError}
-            aria-describedby={validationError ? 'note-title-error' : undefined}
+            error={validationError || undefined}
           />
           <Button type="submit">
             <Plus className="icon icon-sm" aria-hidden="true" />
             Adicionar
           </Button>
-        </div>
-        <div aria-live="polite">
-          {validationError && (
-            <p id="note-title-error" className={styles.error}>
-              {validationError}
-            </p>
-          )}
         </div>
       </form>
 

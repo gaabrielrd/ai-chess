@@ -1,15 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import {
-  Alert,
-  Button,
-  Card,
-  Dialog,
-  EmptyState,
-  ErrorState,
-  PageHeader,
-  Select,
-} from '@vitru/styleguide';
+import { Button, Card, Dialog, EmptyState, ErrorState, PageHeader, Select } from '@/shared/ui';
 import { ChessBoard, canClaimDraw, claimableMoves, replay, type Ply } from '@/features/chess';
 import {
   newGame,
@@ -23,6 +14,7 @@ import {
 import { browserRepository, type LocalRepository } from '../services/localRepository';
 import { useLocalGames } from '../hooks/useLocalGames';
 import styles from './LocalGamesPage.module.css';
+import { ArrowLeft, Bot, ChevronRight, CircleDot, Flag, Handshake, UserRound } from 'lucide-react';
 
 function outcomeLabel(game: LocalGame) {
   if (!game.outcome) return 'Em andamento';
@@ -40,6 +32,10 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
   const humanTurn = game ? replay(game).chess.turn() === game.human : false;
   const choices = game && !game.outcome && !game.drawOffer && humanTurn ? claimableMoves(game) : [];
   const blocked = state.busy || !!state.error;
+  const history = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (history.current) history.current.scrollTop = history.current.scrollHeight;
+  }, [game?.id, game?.moves.length]);
 
   async function create() {
     const saved = await state.save(newGame(color), null);
@@ -47,15 +43,13 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
   }
   return (
     <>
-      <PageHeader
-        title="Modo local"
-        description="Oponente aleatório · sem login, Firebase ou modelo de IA"
-        actions={<Link to="/">Início</Link>}
-      />
-      <Alert>
-        Jogos salvos apenas neste navegador. O computador sorteia movimentos legais e decisões de
-        empate; não há análise estratégica nem chamadas de IA.
-      </Alert>
+      {!gameId && (
+        <PageHeader
+          title="Suas partidas"
+          description="Modo local · oponente aleatório · salvo neste navegador"
+          actions={<Link to="/firebase">Acesso conectado</Link>}
+        />
+      )}
       {state.error && (
         <ErrorState
           description={state.error}
@@ -67,7 +61,7 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
         />
       )}
       {!gameId ? (
-        <>
+        <div className={styles.library}>
           <Card title="Nova partida">
             <div className={styles.actions}>
               <Select
@@ -120,12 +114,27 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
               </ul>
             )}
           </Card>
-        </>
+          <details className={styles.modeHelp}>
+            <summary>Sobre o modo local</summary>
+            <p>
+              Jogos salvos apenas neste navegador. O computador sorteia movimentos legais e decisões
+              de empate; não há análise estratégica nem chamadas de IA.
+            </p>
+          </details>
+        </div>
       ) : game ? (
         <>
-          <Link to="/local">Voltar aos jogos locais</Link>
           <div className={styles.layout}>
             <section aria-label="Partida" className={styles.boardArea}>
+              <h1 className={styles.pageTitle}>Partida local</h1>
+              <div className={styles.player}>
+                <span className={styles.avatar}>
+                  <Bot className="icon" aria-hidden="true" />
+                </span>
+                <strong>Computador</strong>
+                <span>Oponente aleatório</span>
+                <span className={styles.colorTag}>{game.human === 'w' ? 'Pretas' : 'Brancas'}</span>
+              </div>
               <ChessBoard
                 key={game.id}
                 position={game}
@@ -135,29 +144,99 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
                   void state.update((current) => moveGame(current, move, 'human'));
                 }}
               />
+              <div className={styles.player}>
+                <span className={styles.avatar}>
+                  <UserRound className="icon" aria-hidden="true" />
+                </span>
+                <strong>Você</strong>
+                <span>{humanTurn && !game.outcome ? 'Sua vez de jogar' : 'Modo local'}</span>
+                <span className={styles.colorTag}>{game.human === 'w' ? 'Brancas' : 'Pretas'}</span>
+              </div>
             </section>
             <aside aria-label="Painel de controle e status" className={styles.panel}>
-              <Card title="Status">
+              <div className={styles.panelHeader}>
+                <Link to="/local">
+                  <ArrowLeft className="icon icon-sm" aria-hidden="true" />
+                  Voltar aos jogos locais
+                </Link>
+                <span className={styles.modeBadge}>
+                  <CircleDot className="icon icon-sm" aria-hidden="true" />
+                  Local
+                </span>
+              </div>
+              <section className={styles.status} aria-label="Status">
                 <div aria-live="polite" role="status" aria-label="Estado da partida">
-                  <p>{outcomeLabel(game)}</p>
+                  <span className={styles.eyebrow}>{outcomeLabel(game)}</span>
                   {!game.outcome && (
-                    <p>
+                    <h2>
                       {game.drawOffer
                         ? 'Aguardando resposta à proposta de empate'
                         : humanTurn
                           ? 'Sua vez'
                           : 'Computador escolhendo um movimento legal'}
-                    </p>
+                    </h2>
                   )}
                   {replay(game).chess.isCheck() && !game.outcome && <p>Xeque!</p>}
-                  <p>{game.message}</p>
+                  <p className={styles.message}>{game.message}</p>
                 </div>
-              </Card>
-              <Card title="Oponente">
-                <p>Movimento aleatório válido</p>
-                <p>Modelo e nível de raciocínio não se aplicam ao modo local.</p>
-              </Card>
-              <Card title="Controles">
+              </section>
+              <section className={styles.historySection} aria-label="Histórico de movimentos">
+                <div className={styles.historyTitle}>
+                  <h3>Movimentos</h3>
+                  <span>{game.moves.length} lances</span>
+                </div>
+                <div className={styles.historyColumns} aria-hidden="true">
+                  <span>#</span>
+                  <span>Brancas</span>
+                  <span>Pretas</span>
+                </div>
+                {/* eslint-disable jsx-a11y/no-noninteractive-tabindex -- Região rolável precisa receber foco para leitura pelo teclado. */}
+                <div
+                  className={styles.historyScroll}
+                  ref={history}
+                  tabIndex={0}
+                  role="region"
+                  aria-label="Lista de movimentos"
+                >
+                  <ol className={styles.history}>
+                    {Array.from({ length: Math.ceil(game.moves.length / 2) }, (_, row) => (
+                      <li key={row}>
+                        <span className={styles.moveNumber}>{row + 1}.</span>
+                        {[0, 1].map((offset) => {
+                          const index = row * 2 + offset;
+                          const move = game.moves[index];
+                          return (
+                            <span
+                              key={offset}
+                              data-ply={move ? index : undefined}
+                              className={index === game.moves.length - 1 ? styles.latest : ''}
+                              aria-label={
+                                move
+                                  ? `${index + 1}: ${move.san}, ${move.source === 'human' ? 'Você' : 'Computador'}`
+                                  : undefined
+                              }
+                            >
+                              {move?.san ?? '—'}
+                            </span>
+                          );
+                        })}
+                      </li>
+                    ))}
+                  </ol>
+                  {!game.moves.length && (
+                    <div className={styles.noMoves}>
+                      <ChevronRight className="icon" aria-hidden="true" />
+                      <p>
+                        Nenhum movimento ainda.
+                        <br />
+                        <span>Selecione uma peça para começar.</span>
+                      </p>
+                    </div>
+                  )}
+                </div>
+                {/* eslint-enable jsx-a11y/no-noninteractive-tabindex */}
+              </section>
+              <section className={styles.controlSection} aria-label="Controles">
                 <div className={styles.controls}>
                   {game.drawOffer === 'computer' && (
                     <>
@@ -188,6 +267,7 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
                       void state.update((current) => offerDraw(current, 'human'));
                     }}
                   >
+                    <Handshake className="icon icon-sm" aria-hidden="true" />
                     Oferecer empate
                   </Button>
                   {humanTurn &&
@@ -249,20 +329,18 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
                     disabled={blocked || !!game.outcome}
                     onClick={() => setConfirmation('resign')}
                   >
+                    <Flag className="icon icon-sm" aria-hidden="true" />
                     Desistir
                   </Button>
                 </div>
-              </Card>
-              <Card title="Movimentos">
-                <ol className={styles.history}>
-                  {game.moves.map((move, index) => (
-                    <li key={index}>
-                      {move.san} — {move.source === 'human' ? 'Você' : 'Computador aleatório'}
-                    </li>
-                  ))}
-                </ol>
-                {!game.moves.length && <p>Nenhum movimento ainda.</p>}
-              </Card>
+              </section>
+              <details className={styles.help}>
+                <summary>Teclado e modo local</summary>
+                <p>
+                  Use as setas para navegar, Enter para selecionar e Esc para cancelar. O computador
+                  sorteia movimentos legais; jogos ficam somente neste navegador.
+                </p>
+              </details>
             </aside>
           </div>
         </>

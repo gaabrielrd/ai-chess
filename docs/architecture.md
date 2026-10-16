@@ -101,7 +101,7 @@ As rotas ficam em `app/routes`, que exporta `routes` (a árvore, montável com `
 
 A rota raiz registra um `errorElement`, então um erro de renderização no layout ou em qualquer rota filha vira uma tela de falha, nunca tela branca. Uma rota curinga (`path: '*'`) atende endereços desconhecidos dentro do layout — mantenha-a como último filho ao acrescentar rotas.
 
-O `ErrorBoundary` de `@vitru/styleguide` não envolve o `<Outlet />`, para não sombrear o `errorElement`. Use-o para isolar um widget arriscado dentro de uma página.
+O `<Outlet />` permanece sem ErrorBoundary adicional, para preservar o `errorElement` das rotas.
 
 ## Configuração de ambiente
 
@@ -109,23 +109,25 @@ Toda leitura de `import.meta.env` passa por `shared/config/env.ts`. As variávei
 
 ## Estilo e identidade visual
 
-Estilização por CSS Modules ([ADR 0005](decisions/0005-css-modules.md)), com os
-valores fornecidos por `@vitru/styleguide/tokens.css`
-([ADR 0011](decisions/0011-design-tokens-and-styleguide.md)). Cor, tipografia,
-espaçamento, raio, sombra e movimento vêm de tokens; nenhum CSS de componente
-declara cor literal. Archivo vem do pacote; os arquivos licenciados da TheMix
-ficam apenas no projeto consumidor, em `public/fonts/`
-([ADR 0013](decisions/0013-official-fonts.md)). O tema padrão é `vitru`, aplicado pelo atributo
-`data-theme` no `index.html`.
+A interface usa tokens próprios em `src/styles/tokens.css`, reset e tipografia
+em `src/styles/global.css` e componentes neutros em `shared/ui`. A página local
+`app/components/StyleguidePage.tsx` compõe a referência `/styleguide`. O tema
+escuro e compacto substitui o pacote visual anterior; decisão na
+[ADR 0016](decisions/0016-interface-escura-local.md).
 
-As telas são montadas com o kit de `@vitru/styleguide` (cabeçalho, blocos,
-campos, tabela, avisos, modal e os estados de carregando, vazio e erro), que já
-consome os tokens e traz a semântica de acessibilidade esperada
-([ADR 0012](decisions/0012-component-kit-and-visual-guardrails.md)). O subpath
-`@vitru/styleguide/showcase` renderiza tokens e kit em `/styleguide` e serve de
-referência viva para pessoas e agentes. Ícones vêm de `lucide-react`. As regras
-completas estão em [styleguide.md](styleguide.md) e `npm run check:styleguide`
-avisa quando são quebradas.
+As features consomem o entrypoint `@/shared/ui`; o kit não conhece xadrez,
+Firebase ou persistência. Diálogos usam a modalidade nativa do navegador com
+retorno de foco. CSS Modules consomem os tokens locais, ícones são Lucide e fontes
+são de sistema. Superfícies de vidro têm alternativa opaca sem backdrop-filter.
+
+`chess/components/Piece.tsx` contém as seis silhuetas SVG locais, coloridas por
+tokens. `ChessBoard` continua baseado em botões acessíveis. O painel de `games`
+organiza histórico em pares de lances, com rolagem própria e último lance visível.
+A composição usa a altura útil da janela para priorizar o tabuleiro, mantendo
+regras, persistência, fluxos de acesso e fronteiras das features.
+
+Consulte [styleguide](styleguide.md) para medidas e estados. O verificador de
+estilo aplica o novo contrato local; não reduzimos limites de cobertura.
 
 ## Estado
 

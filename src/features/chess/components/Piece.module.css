@@ -1,0 +1,19 @@
+.piece {
+  width: 86%;
+  height: 86%;
+  display: block;
+  overflow: visible;
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  filter: drop-shadow(0 2px 1px var(--shadow));
+  transition: transform var(--transition-base);
+}
+.white {
+  fill: var(--piece-white);
+  stroke: var(--piece-white-edge);
+}
+.black {
+  fill: var(--piece-black);
+  stroke: var(--piece-black-edge);
+}

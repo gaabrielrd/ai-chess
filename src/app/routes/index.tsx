@@ -1,5 +1,5 @@
 import { createBrowserRouter, type RouteObject } from 'react-router';
-import { StyleguidePage } from '@vitru/styleguide/showcase';
+import { StyleguidePage } from '@/app/components/StyleguidePage';
 import { App } from '@/app/App';
 import { NotFound, RouteErrorFallback } from '@/app/components/RouteErrorFallback';
 import { LocalGamesPage } from '@/features/games';
@@ -30,7 +30,7 @@ export const routes: RouteObject[] = [
       { path: 'local', element: <LocalGamesPage /> },
       { path: 'local/:gameId', element: <LocalGamesPage /> },
       {
-        // Referência viva fornecida pelo pacote compartilhado.
+        // Referência viva do sistema visual local.
         path: 'styleguide',
         element: <StyleguidePage />,
       },

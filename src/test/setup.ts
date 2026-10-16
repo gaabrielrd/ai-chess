@@ -9,3 +9,12 @@ afterEach(() => {
   cleanup();
   localStorage.clear();
 });
+
+// jsdom não implementa os métodos de diálogo nativo. Os testes Chromium cobrem
+// foco, modalidade e fechamento por Esc com a implementação do navegador.
+HTMLDialogElement.prototype.showModal = function () {
+  this.setAttribute('open', '');
+};
+HTMLDialogElement.prototype.close = function () {
+  this.removeAttribute('open');
+};

@@ -38,20 +38,12 @@ Não use `--allow-unrelated-histories` como fluxo padrão. Projetos derivados
 podem ter mudanças incompatíveis, e conflitos devem ser resolvidos de forma
 consciente antes de executar as migrações.
 
-## Projetos criados antes do pacote compartilhado
+## Identidade visual específica do AI Chess
 
-Para migrar um projeto que ainda mantém tokens e componentes locais:
-
-1. instale `@vitru/styleguide` pelo registro público do npm;
-2. importe `@vitru/styleguide/styles.css` uma vez no entrypoint;
-3. substitua imports do kit local por `@vitru/styleguide`;
-4. remova as cópias locais somente depois de testes e build verdes;
-5. mantenha arquivos licenciados da TheMix no consumidor e execute
-   `npx vitru-install-themix` se necessário;
-6. opcionalmente exponha `@vitru/styleguide/showcase` em `/styleguide`;
-7. rode `npm run check:styleguide`, `npm run validate` e o E2E.
-
-Veja a [ADR 0014](decisions/0014-extract-shared-styleguide-package.md).
+A migração histórica para o pacote Vitru foi substituída pela
+[ADR 0016](decisions/0016-interface-escura-local.md). Atualizações herdadas do
+template precisam preservar os tokens e o kit local em `shared/ui`, sem
+reintroduzir pacote, fontes ou testes da identidade anterior.
 
 ## Limites
 
