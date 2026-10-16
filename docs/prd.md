@@ -1,0 +1,235 @@
+# PRD — AI Chess
+
+**Status:** Aprovado pelo usuário em 2026-10-16  
+**Última atualização:** 2026-10-16
+
+## 1. Visão do produto
+
+### Problema
+
+O proprietário quer jogar xadrez contra modelos de IA em uma interface própria, comparar modelos e configurações durante a partida e continuar jogos anteriores. O uso será pessoal, com acesso também para membros que ele aprovar. Não foi relatado um fluxo anterior a substituir.
+
+### Proposta de valor
+
+Reunir tabuleiro, histórico, explicações das jogadas e controle do modelo em um aplicativo privado, sem exigir que o jogador descreva posições manualmente em um chat.
+
+### Objetivo da primeira versão
+
+Permitir que um membro aprovado entre com Google, crie uma partida de xadrez clássico contra IA, jogue movimentos legais e retome a partida salva, em português no computador.
+
+## 2. Usuários
+
+### Usuário principal
+
+O proprietário do projeto, jogando por interesse pessoal no computador.
+
+### Usuários secundários
+
+Membros cujos e-mails o proprietário aprovar no console do Firebase. O proprietário administra essa lista pelo console, sem interface administrativa no aplicativo.
+
+### Usuários não atendidos nesta versão
+
+Visitantes não aprovados, jogadores em celular e pessoas procurando partidas contra outros humanos.
+
+## 3. Jornada principal
+
+1. O usuário abre o site e escolhe entrar com Google.
+2. O aplicativo verifica a sessão e a aprovação. Quem não tem acesso vê “Acesso não autorizado” e a opção de sair.
+3. O membro vê apenas seus jogos, do último movimento mais recente ao mais antigo, ou uma lista vazia com ação para começar.
+4. Ao criar um jogo, escolhe brancas, pretas ou aleatório, um modelo e uma opção de raciocínio suportada. O padrão é `gemini-3.5-flash-lite` com raciocínio padrão do modelo.
+5. O tabuleiro aparece à esquerda e o painel de controle/status à direita. Se o usuário joga com pretas, a IA começa.
+6. O usuário seleciona uma peça e um destino legal por clique ou teclado. O movimento é validado e salvo; na vez da IA, o painel informa sua atividade.
+7. O aplicativo obtém e valida a jogada da IA, salva o movimento com sua explicação e configuração e devolve a vez ao usuário.
+8. O usuário pode trocar modelo e raciocínio para a próxima chamada, oferecer/responder a empate, desistir ou sair e retomar mais tarde.
+9. Ao terminar, o resultado fica salvo e a partida pode ser consultada. O proprietário da partida também pode excluí-la.
+
+## 4. Escopo da primeira versão
+
+| Capacidade           | Benefício para o usuário      | Limites                                         |
+| -------------------- | ----------------------------- | ----------------------------------------------- |
+| Login e aprovação    | Acesso privado                | Google; lista de e-mails pelo console           |
+| Lista e persistência | Retomar os próprios jogos     | Sem acesso a jogos de outros membros            |
+| Xadrez clássico      | Jogar uma partida válida      | Sem relógio ou desfazer movimentos              |
+| Agente configurável  | Escolher modelo e raciocínio  | Somente opções suportadas pela integração       |
+| Painel               | Acompanhar execução e jogadas | Explicação curta; sem raciocínio interno        |
+| Encerramento         | Registrar resultado           | Regras clássicas, desistência e empate acordado |
+
+## 5. Requisitos funcionais
+
+### RF-01 — Autenticação e autorização
+
+- **Quem:** visitante ou membro.
+- **Interface/gatilho:** entrada no site, login Google e operações protegidas.
+- **Entrada:** identidade autenticada e lista de e-mails aprovados no Firebase.
+- **Comportamento:** validar identidade, aprovação e propriedade dos dados no backend; proteger também operações de IA.
+- **Saída:** lista privada de jogos ou aviso de acesso não autorizado com opção de sair.
+- **Exceções:** login cancelado ou falho permite nova tentativa. Revogação de aprovação bloqueia operações protegidas posteriores, inclusive com sessão ainda aberta. Dados já exibidos não podem ser apagados da memória de quem os viu.
+
+### RF-02 — Listar, criar e excluir partidas
+
+- **Quem:** membro aprovado.
+- **Interface/gatilho:** lista de jogos, novo jogo e exclusão.
+- **Entrada:** cor, modelo e raciocínio; identificador da partida na exclusão.
+- **Comportamento:** listar somente jogos próprios em ordem decrescente do último movimento; criar partida com posição inicial; excluir somente partida própria.
+- **Saída:** lista atualizada ou tabuleiro da nova partida.
+- **Exceções:** lista vazia mantém ação de criação; falha de gravação ou exclusão mostra erro e não confirma sucesso. Partida inexistente ou alheia não expõe conteúdo.
+
+### RF-03 — Operar o tabuleiro
+
+- **Quem:** jogador na própria vez.
+- **Interface/gatilho:** seleção de peça e casa por clique ou teclado.
+- **Entrada:** origem, destino e peça escolhida na promoção.
+- **Comportamento:** destacar destinos legais e validar a jogada conforme xadrez clássico, incluindo roque, en passant e promoção.
+- **Saída:** posição e histórico atualizados após persistência confirmada.
+- **Exceções:** movimento ilegal, fora de turno ou em partida encerrada não altera a posição. A promoção oferece dama, torre, bispo e cavalo.
+
+### RF-04 — Executar a vez da IA
+
+- **Quem:** agente do jogo.
+- **Interface/gatilho:** turno da IA ou botão “Tentar novamente”.
+- **Entrada:** posição, histórico necessário, modelo e raciocínio vigentes para a chamada.
+- **Comportamento:** solicitar jogada e explicação curta; validar resposta e legalidade antes de aplicar; fazer até três tentativas automáticas no total por ciclo, inclusive a primeira.
+- **Saída:** um único movimento válido e sua explicação, ou erro recuperável com botão de nova tentativa.
+- **Exceções:** resposta malformada, movimento ilegal ou falha transitória consome uma tentativa sem modificar o tabuleiro. Após três falhas, aguardar ação do usuário; o botão inicia novo ciclo de até três tentativas. Modelo indisponível gera aviso e permite escolha de outro, sem substituição automática. Acesso revogado interrompe operações protegidas.
+
+### RF-05 — Consultar painel e configurar agente
+
+- **Quem:** membro proprietário do jogo.
+- **Interface/gatilho:** abertura da partida e alteração de modelo/raciocínio.
+- **Entrada:** seleção dentre modelos configurados e opções suportadas.
+- **Comportamento:** mostrar estados “Preparando posição”, “Aguardando modelo”, “Validando movimento” e “Concluído”, tentativas/falhas, histórico, explicações e configuração. Alterações valem para a próxima chamada; a chamada em andamento mantém sua configuração original.
+- **Saída:** configuração visível e histórico que identifica o modelo e raciocínio usados em cada jogada da IA.
+- **Exceções:** opções não suportadas não são oferecidas. Indisponibilidade não deve ser mascarada. Não exibir raciocínio interno nem apresentar estados locais como telemetria interna do provedor.
+
+### RF-06 — Salvar, retomar e consultar
+
+- **Quem:** membro proprietário do jogo.
+- **Interface/gatilho:** movimento, mudança de configuração ou reabertura de partida.
+- **Entrada:** estado salvo e revisão atual do jogo.
+- **Comportamento:** salvar automaticamente cada movimento e configuração; restaurar posição, turno, histórico, explicações, resultado e eventual proposta de empate. Se fechar na vez da IA, retomar essa vez sem duplicar movimentos.
+- **Saída:** partida em andamento utilizável ou partida encerrada em consulta.
+- **Exceções:** falha de rede não confirma gravação; respostas antigas ou concorrentes não acrescentam movimentos duplicados nem sobrescrevem posição mais recente.
+
+### RF-07 — Encerrar e negociar empate
+
+- **Quem:** jogador, IA ou regras do jogo.
+- **Interface/gatilho:** fim regulamentar, desistência, oferta ou resposta de empate.
+- **Entrada:** posição, histórico e decisão de aceitar/recusar.
+- **Comportamento:** aplicar regras clássicas completas, registrar resultado e impedir novos movimentos após término. O jogador pode oferecer empate na própria vez; a IA aceita ou recusa. A IA também pode oferecer empate, com botões “Aceitar” e “Recusar”.
+- **Saída:** partida encerrada quando houver acordo ou outra condição de término; na recusa à oferta do jogador, continua sendo sua vez de jogar.
+- **Exceções:** falha na resposta da IA não equivale a aceitação ou recusa; preservar a proposta e permitir recuperação. Não permitir ofertas ou respostas em partida já encerrada.
+
+## 6. Regras de negócio
+
+- **RN-01:** autenticação Google não implica aprovação. Somente membros aprovados acessam operações protegidas, sempre limitadas aos próprios jogos.
+- **RN-02:** cada partida tem um humano e uma IA, cores opostas e brancas começando; aleatório escolhe uma das duas cores.
+- **RN-03:** o aplicativo valida as regras independentemente da opinião do modelo. Nenhuma resposta de IA autoriza movimento ilegal.
+- **RN-04:** sem relógio e sem desfazer movimentos; ações ficam indisponíveis fora do turno aplicável ou após encerramento.
+- **RN-05:** três tentativas automáticas significam três chamadas no total por ciclo, não uma chamada inicial mais três repetições.
+- **RN-06:** troca de configuração não altera movimentos anteriores nem uma chamada já iniciada. Respostas para uma revisão superada não podem ser aplicadas.
+- **RN-07:** empate por afogamento e posição morta encerra automaticamente; repetição tripla e regra dos 50 movimentos permitem reivindicação pela parte elegível; repetição quíntupla e 75 movimentos encerram automaticamente, respeitada a precedência do mate. Empate acordado exige aceitação explícita.
+- **RN-08:** exclusão remove a partida do acesso pelo aplicativo, incluindo histórico e explicações associados; não promete apagar imediatamente backups internos do provedor.
+- **RN-09:** os identificadores de modelos foram escolhidos pelo usuário e não tiveram suporte confirmado. A implementação deve verificar disponibilidade e níveis de raciocínio antes de oferecê-los como utilizáveis.
+
+## 7. Dados e arquivos
+
+| Dado/arquivo          | Formato                                                                                        | Origem                         | Obrigatório        | Armazenamento e prazo                                           | Alteração/exclusão                                  | Sensível                               |
+| --------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------ | ------------------ | --------------------------------------------------------------- | --------------------------------------------------- | -------------------------------------- |
+| Identidade            | UID e e-mail verificado                                                                        | Google/Firebase Authentication | Sim                | Serviço de autenticação durante a existência da conta           | Gestão pelo proprietário no Firebase                | Dados pessoais; acesso restrito        |
+| Aprovação             | E-mail e condição de aprovado                                                                  | Proprietário pelo console      | Sim                | Firebase enquanto autorizada                                    | Proprietário adiciona/remove                        | Lista privada; sem escrita pelo membro |
+| Partida               | Registro estruturado com proprietário, cor, posição, turno, revisão, datas, estado e resultado | Aplicativo                     | Sim                | Firebase até exclusão pelo proprietário da partida              | Atualização autorizada e exclusão                   | Histórico privado                      |
+| Movimento             | Sequência, origem/destino, promoção, posição resultante e horário                              | Jogador ou IA validada         | Sim                | Associado à partida                                             | Acrescentado durante o jogo; removido com a partida | Privado                                |
+| Configuração          | Identificador do modelo e raciocínio suportado                                                 | Seleção do usuário             | Sim                | Partida e registro da chamada/jogada                            | Próximas chamadas usam seleção atual                | Sem segredos                           |
+| Explicação e execução | Texto curto, estados, tentativa e erro recuperável                                             | Aplicativo e IA                | Para jogadas da IA | Explicações e estado necessário à retomada associados à partida | Removidos com a partida                             | Sem cadeia interna de raciocínio       |
+| Proposta de empate    | Proponente e estado da resposta                                                                | Jogador ou IA                  | Quando existir     | Associada à partida                                             | Aceitar/recusar; removida com a partida             | Privada                                |
+
+Importação, exportação e upload de arquivos não fazem parte da primeira versão. A posição e o histórico enviados ao provedor devem conter somente os dados necessários ao jogo, sem lista de membros ou credenciais.
+
+## 8. Integrações e dependências
+
+| Integração/dependência                                    | Finalidade                                    | Comportamento em falha                                                  |
+| --------------------------------------------------------- | --------------------------------------------- | ----------------------------------------------------------------------- |
+| Firebase Authentication com Google                        | Identificação                                 | Aviso e nova tentativa; sem conceder acesso                             |
+| Armazenamento e autorização Firebase                      | Jogos privados e lista de aprovação           | Não confirmar operações não persistidas; bloquear acesso não autorizado |
+| Firebase AI Logic via `firebase/ai`, Gemini Developer API | Jogada, explicação e decisões de empate da IA | Preservar posição, respeitar tentativas e informar indisponibilidade    |
+
+Modelos solicitados: `gemini-3.5-flash-lite`, `gemini-3.8-flash` e `gemini-4-argon`. Modelo inicial: `gemini-3.5-flash-lite`, com raciocínio padrão. Não há lista de níveis inventada ou garantia de suporte. O projeto Firebase existente foi informado pelo usuário, mas não foi inspecionado. A consulta à documentação oficial foi bloqueada por HTTP 403 no ambiente; a compatibilidade e a proteção efetiva das chamadas de IA são verificações obrigatórias da integração, não funcionalidades já implementadas.
+
+## 9. Interface e estados
+
+| Tela ou componente | Carregando                     | Vazio                            | Sucesso                               | Erro                                  | Sem permissão                  | Navegação por teclado                              |
+| ------------------ | ------------------------------ | -------------------------------- | ------------------------------------- | ------------------------------------- | ------------------------------ | -------------------------------------------------- |
+| Entrada            | Verificando sessão/aprovação   | Sem sessão: entrar com Google    | Abrir lista                           | Aviso e repetir login                 | Acesso não autorizado e sair   | Botões com foco visível                            |
+| Lista              | Buscando jogos                 | Nenhum jogo e ação de criar      | Jogos ordenados                       | Mensagem e repetir consulta           | Bloquear dados e permitir sair | Percorrer e abrir jogos/criação                    |
+| Nova partida       | Criando                        | Valores padrão explícitos        | Abrir partida criada                  | Preservar escolhas e tentar novamente | Não criar                      | Seletores e ações acessíveis                       |
+| Tabuleiro          | Restaurando posição            | Nova partida usa posição inicial | Peças e destinos legais               | Preservar posição confirmada          | Não exibir dados protegidos    | Selecionar peça/destino e promoção sem mouse       |
+| Painel             | Estado e tentativa atual da IA | Sem movimentos no início         | Histórico, explicações e configuração | Erro e ação de recuperação            | Bloquear chamadas              | Seletores e ações de empate/desistência acessíveis |
+| Partida encerrada  | Carregando histórico           | Não se aplica: possui posição    | Resultado e consulta                  | Repetir consulta                      | Bloquear dados                 | Consulta e exclusão sem ativar jogadas             |
+
+## 10. Plataformas e distribuição
+
+- **Dispositivos e navegadores:** navegador de computador; Chromium é o alvo inicial de verificação E2E, sem promessa adicional de compatibilidade específica.
+- **Forma de entrega:** site SPA com bundle estático React/Vite e serviços Firebase. Hospedar/publicar não está autorizado nesta entrega de planejamento.
+- **Instalação e atualização:** acesso por navegador, sem instalação de aplicativo ou PWA.
+- **Uso sem conexão:** não é suportado para login, IA e persistência; mostrar falha/conexão necessária e não simular gravação concluída.
+
+## 11. Restrições e requisitos de qualidade
+
+- **Acessibilidade:** operar login, lista, tabuleiro, promoção e controles por teclado; foco visível, nomes acessíveis e estados textuais além de cor.
+- **Idiomas:** somente português, incluindo controles, erros e explicações solicitadas ao modelo.
+- **Desempenho:** sem meta numérica específica de Core Web Vitals ou latência da IA nesta versão; informar espera e falhas visivelmente.
+- **Privacidade e acesso:** aprovação e propriedade verificadas em fronteira confiável; ocultar botões no navegador não constitui autorização. Sem segredos no frontend.
+- **Portabilidade:** aplicação web, com persistência remota para retomada; importação/exportação fora do escopo.
+- **Responsividade visual:** ajustar o espaço em janelas de computador mantendo tabuleiro à esquerda e painel à direita; interface mobile fora do escopo.
+- **Outras restrições:** sem prazo ou teto de gasto definido. Chamadas e repetições podem ser cobradas. Não criar credenciais, reutilizar segredos de outros projetos, ampliar permissões persistentes, comprar serviços ou publicar como parte desta tarefa.
+
+## 12. Critérios de sucesso
+
+| Indicador            | Meta                                                                                  | Como medir                                        | Quando avaliar            |
+| -------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------- | ------------------------- |
+| Jornada principal    | Criar, jogar e retomar uma partida própria preservando posição                        | Teste funcional com membro aprovado               | Aceite da primeira versão |
+| Isolamento de acesso | Zero operações protegidas aceitas nos cenários de usuário não aprovado ou jogo alheio | Testes de autorização, incluindo chamadas diretas | Antes de disponibilizar   |
+| Integridade do jogo  | Zero movimentos ilegais ou duplicados nos cenários de teste                           | Testes de regras, falhas e retomada               | Cada entrega da partida   |
+| Recuperação da IA    | Encerrar cada ciclo falho em até três tentativas automáticas                          | Respostas controladas e falhas simuladas          | Aceite da integração      |
+
+## 13. Critérios de aceite
+
+- **CA-01:** dado login Google aprovado, abrir somente a lista do membro; para não aprovado, mostrar acesso negado sem dados de jogos.
+- **CA-02:** ao revogar um membro ou tentar acessar jogo alheio, negar leituras, escritas e operações de IA protegidas, inclusive fora da interface.
+- **CA-03:** ao criar partida, aceitar as três opções de cor, iniciar na posição clássica e fazer a IA começar quando o humano tiver pretas.
+- **CA-04:** ao listar partidas com movimentos em horários diferentes, ordenar pelo último movimento em ordem decrescente.
+- **CA-05:** permitir clique e teclado; rejeitar movimento ilegal/fora de turno e verificar roque, en passant e as quatro promoções.
+- **CA-06:** diante de resposta válida da IA, aplicar exatamente um movimento legal e registrar explicação em português, modelo e raciocínio usados.
+- **CA-07:** diante de três respostas inválidas ou falhas transitórias, preservar a posição e mostrar “Tentar novamente”; uma resposta válida anterior encerra o ciclo.
+- **CA-08:** para modelo indisponível, informar o problema e permitir troca, sem selecionar outro silenciosamente; mostrar apenas raciocínio suportado.
+- **CA-09:** ao alterar configuração durante chamada, manter a original nessa chamada e usar a nova na próxima.
+- **CA-10:** ao fechar/reabrir durante turno da IA ou receber respostas concorrentes, retomar sem perder movimentos confirmados ou duplicar jogadas.
+- **CA-11:** detectar mate, afogamento, posição morta, reivindicações por repetição tripla/50 movimentos e término automático por repetição quíntupla/75 movimentos conforme regras clássicas.
+- **CA-12:** ao oferecer empate na vez do humano, aceitação encerra e recusa mantém sua vez; ofertas da IA exibem aceitar/recusar e somente aceitação encerra.
+- **CA-13:** desistência registra derrota do humano; partidas encerradas ficam consultáveis sem novas jogadas; exclusão autorizada retira jogo e dados associados do aplicativo.
+- **CA-14:** falhas de rede, persistência e autorização mostram estado recuperável ou acesso negado, sem confirmar operação não concluída.
+- **CA-15:** verificar o fluxo em português no computador com tabuleiro à esquerda, painel à direita e ações por teclado; os controles de qualidade existentes continuam obrigatórios.
+
+## 14. Não escopo
+
+- Interface para celular, aplicativo nativo, PWA e partidas offline.
+- Multiplayer humano, relógio, desfazer movimentos e análise pós-jogo adicional.
+- Painel administrativo, pedido de aprovação pelo site e compartilhamento de jogos.
+- Importação/exportação de partidas e upload de arquivos.
+- Exposição de raciocínio interno dos modelos ou substituição automática de modelo indisponível.
+- Controle financeiro dentro do aplicativo, compras, criação de credenciais e publicação nesta etapa.
+
+## 15. Decisões e motivos
+
+| Decisão      | Escolha                                      | Motivo                                           | Alternativa descartada                                  |
+| ------------ | -------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------- |
+| Acesso       | Google e membros aprovados no console        | Uso pessoal com controle do proprietário         | Cadastro aberto e administração no site ampliam escopo  |
+| Plataforma   | Português no computador                      | Preferência aprovada                             | Mobile e outros idiomas fora da primeira versão         |
+| IA           | Firebase AI Logic e Gemini Developer API     | Integração solicitada                            | Outro provedor não foi solicitado                       |
+| Configuração | Modelo e raciocínio por chamada              | Permitir troca durante o jogo com histórico fiel | Alterar chamada em andamento compromete rastreabilidade |
+| Regras       | Validação independente do modelo             | IA pode propor jogadas ilegais                   | Confiar somente no texto gerado compromete a partida    |
+| Template     | Ampliar para autenticação e backend Firebase | Necessário para autorização e persistência reais | Limite original sem backend não atende ao produto       |
+
+## 16. Decisões em aberto
+
+Nenhuma. As verificações técnicas de disponibilidade dos modelos, suporte dos níveis de raciocínio e autorização das chamadas permanecem critérios de viabilidade da implementação; não equivalem a suporte confirmado ou configuração do projeto já realizada.

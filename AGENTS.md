@@ -52,6 +52,14 @@
 - Não expanda o escopo além do solicitado.
 - Uma funcionalidade por vez.
 
+## Produto AI Chess
+
+- O escopo aprovado está em `docs/prd.md`; as fronteiras planejadas estão na seção `Decisões do produto` de `docs/architecture.md`.
+- A ADR 0015 autoriza autenticação real e backend Firebase para este produto, preservando as demais regras do template.
+- Aprovação de membros e propriedade dos jogos devem ser verificadas no backend; proteger também chamadas de IA, sem depender de bloqueios visuais.
+- Confirmar suporte dos modelos e opções de raciocínio na integração antes de oferecê-los; não inventar disponibilidade nem substituir modelos silenciosamente.
+- Validar movimentos independentemente do modelo e impedir duplicação de jogadas na persistência/retomada.
+
 ## Dependências
 
 - Não adicione dependências sem explicar a necessidade.

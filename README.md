@@ -2,6 +2,15 @@
 
 Template de projeto front-end em React + TypeScript + Vite, pensado para pessoas que constroem interfaces com a ajuda de agentes de código. Vem com organização de pastas, padrões de qualidade e instruções para agentes já prontos.
 
+## Produto aprovado neste repositório
+
+O escopo do AI Chess está aprovado no [PRD](docs/prd.md), com decisões em
+[arquitetura](docs/architecture.md) e na [ADR 0015](docs/decisions/0015-firebase-ai-chess.md).
+O código continua sendo a demonstração do template; Firebase, autenticação e
+xadrez ainda não foram implementados. A exceção aprovada para esse produto
+permite autenticação real e backend Firebase. Os limites genéricos do template
+abaixo permanecem como referência da base original.
+
 ## Objetivo
 
 Dar um ponto de partida seguro e organizado para criar aplicações web simples. Você descreve o que quer, o agente implementa seguindo as regras deste template, e você valida com um único comando.

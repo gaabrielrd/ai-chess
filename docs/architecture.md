@@ -142,3 +142,69 @@ Detalhes em [testing.md](testing.md).
 ## Evolução incremental
 
 O template começa simples de propósito. Adicione estrutura, bibliotecas ou camadas apenas quando um problema real aparecer, e registre a mudança em um ADR (`docs/decisions/`).
+
+## Decisões do produto
+
+Escopo aprovado em 2026-10-16: [PRD do AI Chess](prd.md). Esta seção descreve a arquitetura pretendida; o código ainda é o template demonstrativo. A exceção aos limites originais está registrada na [ADR 0015](decisions/0015-firebase-ai-chess.md).
+
+### Limite e interfaces
+
+SPA React + TypeScript + Vite, em português, para navegador de computador. A composição apresenta entrada com Google, lista privada de partidas, criação e tela de jogo com tabuleiro à esquerda e painel à direita. Chromium é o alvo inicial dos testes E2E. Mobile, PWA, multiplayer humano e uso offline não integram a primeira versão.
+
+A ampliação aprovada inclui autenticação real, persistência remota e autorização no Firebase. As fronteiras de features, interfaces públicas, configuração centralizada, kit visual e verificações de qualidade do template continuam válidas. A demonstração `notes` não é removida nesta entrega documental.
+
+### Mapa das capacidades
+
+| Feature planejada | Responsabilidade                                                                                   | Interface pública                             |
+| ----------------- | -------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `access`          | Sessão Google, condição de membro aprovado e saída                                                 | Estado de acesso e ações de sessão            |
+| `games`           | Lista privada, criação, carregamento, exclusão e persistência das partidas                         | Casos de uso de partidas e respectivos tipos  |
+| `chess`           | Posição, legalidade, turno, promoção, condições de término e reivindicações de empate              | Operações de regras e componente de tabuleiro |
+| `ai-player`       | Catálogo de modelos, configuração, chamadas, tentativas, explicações e ofertas/respostas de empate | Operações do agente e estados observáveis     |
+
+Esse mapa não cria pastas nem dependências agora. `app/routes` compõe as interfaces públicas e mantém o fallback por último. Não haverá imports de arquivos internos entre features. Tipos que dependam do xadrez permanecem no domínio, sem transformar `shared` em depósito de lógica do produto.
+
+- `model/`: regras puras, tipos, estados e validação dos dados do domínio.
+- `services/`, `adapters/` e `repositories/`: autenticação, Firebase, persistência e chamadas do agente; componentes não acessam SDKs diretamente.
+- `components/`: apresentação, teclado, foco, controles e feedback com o kit visual existente.
+- Hooks internos coordenam os casos de uso e expõem estados aos componentes. Não se adota gerenciador global de estado; sessão pode usar o mecanismo de contexto do React já disponível, sem nova biblioteca.
+- `shared/config/env.ts` continua sendo o único ponto de leitura de `import.meta.env`. Apenas configuração pública chega ao navegador; credenciais e segredos nunca são incorporados ao bundle.
+
+### Dados e fluxo
+
+1. Firebase Authentication fornece identidade Google. Uma fronteira confiável verifica aprovação pelo e-mail autenticado e propriedade pelo UID antes de operações protegidas.
+2. O membro consulta registros próprios de partidas, ordenados pelo horário do último movimento. O registro inclui posição, cor, turno, revisão, resultado, configuração atual e eventual proposta de empate.
+3. A interface envia intenção de movimento como origem, destino e promoção opcional. O domínio valida regras clássicas e produz posição resultante e registro de movimento. A persistência confirma a revisão antes de a operação ser anunciada como concluída.
+4. Na vez da IA, a orquestração captura posição/revisão e configuração da chamada. O adaptador solicita jogada estruturada e explicação curta em português via Firebase AI Logic, usando `firebase/ai` e Gemini Developer API conforme escopo aprovado.
+5. A resposta é tratada como dado não confiável: validar formato, movimento e posição de origem antes de persistir. Modelo e raciocínio efetivamente usados ficam associados à jogada; não guardar cadeia interna de raciocínio.
+6. Cada ciclo de jogada tem até três tentativas no total. Respostas ilegais ou falhas transitórias não alteram o tabuleiro. Esgotado o ciclo, exigir ação “Tentar novamente”. Modelo indisponível gera erro explícito e seleção manual de outro.
+7. Mudança de configuração é persistida para chamadas futuras; uma chamada já iniciada mantém a configuração capturada. Revisões e gravação condicional devem impedir aplicação de resposta antiga e duplicação de movimento na retomada ou entre abas. Não há promessa de execução contínua enquanto o site está fechado.
+8. Propostas de empate são explícitas e persistidas. Resposta válida aceita ou recusa sem gerar movimento fictício; falhas não contam como decisão de empate. Condições regulamentares e desistência registram o resultado e encerram a edição do tabuleiro.
+
+Os formatos externos serão registros estruturados, com limites e validação definidos no plano da integração, e não texto livre interpretado como comando. A posição deve ter representação verificável pelo validador de xadrez; os identificadores e a sequência de movimentos devem permitir reconstruir a partida. Não há importação/exportação de arquivos nesta versão.
+
+### Persistência, acesso e privacidade
+
+O Firebase armazena jogos, histórico, explicações, configuração e lista de membros, conforme o contrato de dados do PRD. A lista é administrada pelo proprietário no console; o cliente não pode aprovar a si mesmo. Regras/operações de backend devem exigir membro aprovado e proprietário da partida, inclusive em acessos diretos e após revogação. Uma proteção visual de rota não satisfaz esse requisito.
+
+As chamadas de IA também precisam de autorização efetiva para membros aprovados. Antes de implementar, demonstrar como essa restrição é aplicada com a integração escolhida. Não presumir que regras do armazenamento protegem Firebase AI Logic, nem que autenticação ou proteção contra abuso isoladamente implementam a lista de membros. Se o SDK/serviço não permitir esse contrato diretamente, documentar a incompatibilidade e resolver a fronteira de execução confiável antes de liberar a funcionalidade; não substituir silenciosamente `firebase/ai` nem o provedor aprovado.
+
+A implementação deve testar autorização e concorrência, além de validar o xadrez no cliente. A escolha concreta de serviço de armazenamento Firebase e mecanismo de orquestração será justificada no plano técnico, sem afirmar que já existem ou adicionar dependências nesta etapa. O projeto Firebase existente não foi inspecionado e nenhuma credencial foi solicitada ou criada.
+
+Somente dados necessários à partida são enviados ao modelo. Lista de membros e credenciais não entram no prompt. A exclusão retira os dados associados do acesso pela aplicação, sem prometer apagamento imediato dos backups geridos pelo provedor. Revogação impede novos acessos, mas não desfaz informação já visualizada.
+
+### Modelos e verificações de viabilidade
+
+Identificadores solicitados pelo usuário: `gemini-3.5-flash-lite`, `gemini-3.8-flash` e `gemini-4-argon`; o primeiro é o padrão desejado. Não foram confirmados na documentação oficial ou no projeto Firebase. A consulta ao domínio oficial retornou HTTP 403 no ambiente.
+
+Antes de disponibilizar o seletor, verificar os identificadores e níveis de raciocínio suportados no Gemini Developer API via Firebase AI Logic. Não inventar níveis nem tratar os identificadores como modelos já disponíveis. Ausência de suporte deve ser relatada como incompatibilidade, sem substituição automática. Esse teste de viabilidade, juntamente com autorização das chamadas, precede a implementação do agente.
+
+### Distribuição, operação e qualidade
+
+O frontend continua gerando bundle estático Vite para acesso pelo navegador, conectado aos serviços Firebase. Não se escolheu outro framework, SSR, container ou hospedagem específica. A publicação depende de tarefa e autorização próprias; este planejamento não faz deploy nem altera permissões persistentes.
+
+O tabuleiro oferece cliques e teclado, destinos legais, promoção acessível e foco visível. O painel usa estados textuais locais de execução e explicações curtas; não representa acesso ao raciocínio interno do modelo. Os estados de carregamento, vazio, erro, sucesso e acesso negado estão definidos no PRD. O layout se ajusta a janelas de computador preservando as duas colunas; não há suporte mobile contratado.
+
+Sem conexão, não confirmar gravações nem simular respostas da IA. Manter a última posição confirmada e permitir recuperação após reconexão. Não há meta numérica específica de latência, prazo ou teto financeiro. As tentativas automáticas podem gerar cobrança; um limite de gastos implementado pelo aplicativo está fora do escopo.
+
+`npm run validate` permanece obrigatório. Testes futuros devem cobrir autorização (incluindo chamadas diretas), isolamento dos jogos, regras clássicas, empates, tentativas, configuração por chamada, persistência e retomada sem duplicação. O E2E deve exercitar a jornada no Chromium com falhas controladas; chamadas reais e disponibilidade de modelos exigem validação de integração separada. Os testes atuais do template não demonstram que Firebase ou xadrez já funcionam.
