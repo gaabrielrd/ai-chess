@@ -10,3 +10,5 @@ export {
 export type { Ply, Position, Outcome, Color, Square, PieceSymbol } from './model/position';
 
 export { CapturedPieces } from './components/CapturedPieces';
+
+export { BoardPreview } from './components/BoardPreview';

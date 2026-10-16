@@ -504,3 +504,15 @@ atualiza somente a exibição a cada 100 ms, sem gravar ticks nem decidir o resu
 remoto. Erros de operação não concedem tempo adicional. Datas do dispositivo
 podem afetar a exibição remota, mas não a autoridade do servidor; no modo local,
 a integridade depende do dispositivo e armazenamento do usuário.
+
+## Prévias nas bibliotecas
+
+`chess/BoardPreview` renderiza a posição legal como imagem acessível, sem controles.
+`games/GamePreviewLink` mantém o link de navegação e apresenta a prévia em popover
+na top layer por hover ou foco. Esc, saída, blur, resize e rolagem externa fecham.
+O modo local usa a partida já lida pelo repositório. Gemini consulta `read` do
+serviço público de games somente ao abrir, validando proprietário e histórico;
+não executa comandos, reconciliação, geração nem gravações. Cada abertura consulta
+novamente o servidor; respostas de aberturas encerradas são descartadas. Durante
+a consulta há carregamento; falhas ou ausência de jogo preservam o link e mostram
+prévia indisponível. A posição é uma fotografia da consulta, sem listener adicional.

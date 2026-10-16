@@ -7,7 +7,12 @@ import {
   THINKING_LABELS,
   isAiConfiguration,
 } from '@/features/ai-player';
-import { NewRemoteGame, RemoteGamePage } from '@/features/games';
+import {
+  NewRemoteGame,
+  RemoteGamePage,
+  GamePreviewLink,
+  createRemoteGamesService,
+} from '@/features/games';
 import {
   Alert,
   Button,
@@ -81,7 +86,11 @@ function GameLibrary({
           <ul className={styles.list}>
             {games.map((game) => (
               <li key={game.id}>
-                <Link to={`/firebase/${game.id}`} className={styles.game}>
+                <GamePreviewLink
+                  to={`/firebase/${game.id}`}
+                  className={styles.game}
+                  loadPosition={() => createRemoteGamesService().read(game.id, uid)}
+                >
                   <span className={styles.gameIdentity}>
                     <span className={styles.gameIcon}>
                       <Bot className="icon" aria-hidden="true" />
@@ -120,7 +129,7 @@ function GameLibrary({
                     {game.status === 'active' ? 'Continuar' : 'Consultar'}
                     <ArrowRight className="icon icon-sm" aria-hidden="true" />
                   </span>
-                </Link>
+                </GamePreviewLink>
               </li>
             ))}
           </ul>

@@ -1,0 +1,25 @@
+.tooltip {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  box-sizing: border-box;
+  width: min(360px, calc(100vw - 16px), calc(100dvh - 80px));
+  height: min(410px, calc(100vw + 34px), calc(100dvh - 30px));
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  background: var(--paper-2);
+  color: var(--ink);
+  box-shadow: var(--elevation);
+  font: var(--text-sm) var(--font-sans);
+}
+.tooltip:popover-open {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.tooltip > small {
+  color: var(--ink-soft);
+}

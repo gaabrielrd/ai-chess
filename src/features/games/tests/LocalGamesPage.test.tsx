@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { randomDrawDecision, engineMove } from '@/features/ai-player';
 import { LocalGamesPage } from '../components/LocalGamesPage';
-import { newGame, offerDraw, resign, type LocalGame } from '../model/localGame';
+import { newGame, moveGame, offerDraw, resign, type LocalGame } from '../model/localGame';
 import {
   createLocalRepository,
   LOCAL_GAMES_KEY,
@@ -59,6 +59,15 @@ beforeEach(() => {
 });
 
 describe('jornada local', () => {
+  it('mostra a posição salva ao passar sobre um jogo sem alterar o armazenamento', async () => {
+    const { repository } = await seed(moveGame(newGame('w'), { from: 'e2', to: 'e4' }, 'human'));
+    open(repository);
+    const before = localStorage.getItem(LOCAL_GAMES_KEY);
+    fireEvent.mouseEnter(screen.getByRole('link', { name: /Partida de/ }));
+    expect(await screen.findByRole('img')).toHaveAccessibleName(/e4: peão branco/);
+    expect(localStorage.getItem(LOCAL_GAMES_KEY)).toBe(before);
+    expect(engineMove).not.toHaveBeenCalled();
+  });
   it('cria, joga, recebe resposta, mantém histórico e volta à lista', async () => {
     const user = userEvent.setup();
     const repository = repo();

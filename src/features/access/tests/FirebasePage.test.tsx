@@ -27,6 +27,7 @@ vi.mock('@/features/games', async (original) => {
   const actual = await original<typeof import('@/features/games')>();
   return {
     ...actual,
+    createRemoteGamesService: () => remote,
     NewRemoteGame: (props: { embedded?: boolean; onBusyChange?: (value: boolean) => void }) => (
       <actual.NewRemoteGame {...props} service={remote} />
     ),
@@ -105,6 +106,21 @@ describe('Jogar com Gemini', () => {
     await user.click(screen.getByRole('button', { name: 'Conta de Gabriel Ribeiro' }));
     await user.click(screen.getByRole('menuitem', { name: 'Sair' }));
     expect(service.logout).toHaveBeenCalledOnce();
+  });
+  it('consulta a prévia somente no hover com o proprietário atual e remove ao perder acesso', async () => {
+    remote.read.mockResolvedValue({ human: 'b', moves: [{ from: 'e2', to: 'e4' }] });
+    open();
+    act(() => update(approved));
+    act(() => games([{ id: 'one', lastMoveAt: '2026-10-16T00:00:00Z', status: 'active' }]));
+    expect(remote.read).not.toHaveBeenCalled();
+    fireEvent.mouseEnter(screen.getByRole('link', { name: /Partida com Gemini/ }));
+    expect(await screen.findByRole('img', { name: /pretas embaixo/ })).toHaveAccessibleName(
+      /e4: peão branco/,
+    );
+    expect(remote.read).toHaveBeenCalledWith('one', 'member');
+    expect(remote.command).not.toHaveBeenCalled();
+    act(() => update({ phase: 'denied', profile }));
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
   });
   it('lista partidas, estado vazio e limpa dados ao perder aprovação', () => {
     open();

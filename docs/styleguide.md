@@ -149,3 +149,12 @@ acessíveis, foco visível e hover discreto. A seta respeita movimento reduzido.
 O texto distingue dados no navegador de partidas na conta e explica login Google
 e solicitação de acesso, sem expor termos internos como jogos Firebase.
 A composição cabe no primeiro viewport nas três resoluções de referência.
+
+## Prévia de partida
+
+Hover ou foco no link de uma partida local ou Gemini abre tooltip de até 360 px,
+limitada à janela e na top layer. Mostra o tabuleiro salvo com a cor do jogador
+embaixo, coordenadas externas e indicação do turno. A imagem possui descrição
+acessível das peças; não há controles interativos dentro da tooltip. É possível
+mover o ponteiro para a prévia sem fechá-la; Esc fecha e preserva o foco no link.
+Carregamento e indisponibilidade têm mensagens próprias, sem impedir a navegação.

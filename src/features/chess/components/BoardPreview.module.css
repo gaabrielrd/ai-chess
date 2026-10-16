@@ -1,0 +1,57 @@
+.board {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  aspect-ratio: 1;
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+}
+.square {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  aspect-ratio: 1;
+}
+.square svg {
+  width: 90%;
+  height: 90%;
+}
+.light {
+  background: var(--board-light);
+}
+.dark {
+  background: var(--board-dark);
+}
+.frame {
+  position: relative;
+  width: 100%;
+  padding-left: 16px;
+  padding-bottom: 16px;
+  box-sizing: border-box;
+}
+.ranks {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 16px;
+  width: 16px;
+  display: grid;
+  grid-template-rows: repeat(8, 1fr);
+}
+.files {
+  position: absolute;
+  left: 16px;
+  right: 0;
+  bottom: 0;
+  height: 16px;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+}
+.ranks span,
+.files span {
+  display: grid;
+  place-items: center;
+  color: var(--board-label);
+  font: var(--text-xs) var(--font-mono);
+}

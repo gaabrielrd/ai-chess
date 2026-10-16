@@ -1,3 +1,4 @@
+import { GamePreviewLink } from './GamePreviewLink';
 import { TimeControlSelect } from './TimeControlSelect';
 import { PlayerClock } from './PlayerClock';
 import { useClockNow } from '../hooks/useClockNow';
@@ -129,7 +130,11 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
               <ul className={library.list}>
                 {state.games.map((entry) => (
                   <li key={entry.id} className={library.row}>
-                    <Link to={`/local/${entry.id}`} className={library.game}>
+                    <GamePreviewLink
+                      to={`/local/${entry.id}`}
+                      className={library.game}
+                      loadPosition={() => entry}
+                    >
                       <span className={library.identity}>
                         <span className={library.gameIcon}>
                           <Bot className="icon" aria-hidden="true" />
@@ -164,7 +169,7 @@ export function LocalGamesPage({ repository: provided }: { repository?: LocalRep
                         {entry.outcome ? 'Consultar' : 'Continuar'}
                         <ChevronRight className="icon icon-sm" aria-hidden="true" />
                       </span>
-                    </Link>
+                    </GamePreviewLink>
                     <Button
                       variant="secondary"
                       disabled={blocked}

@@ -18,3 +18,11 @@ HTMLDialogElement.prototype.showModal = function () {
 HTMLDialogElement.prototype.close = function () {
   this.removeAttribute('open');
 };
+
+// A top layer real é verificada no Chromium; jsdom mantém a visibilidade observável.
+HTMLElement.prototype.showPopover = function () {
+  this.style.display = 'block';
+};
+HTMLElement.prototype.hidePopover = function () {
+  this.style.display = 'none';
+};

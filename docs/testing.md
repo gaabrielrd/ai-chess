@@ -294,3 +294,14 @@ acesso e navegação por Enter. e2e/home.spec.ts confirma a home em 1280 × 720,
 de solicitações externas antes da escolha. A captura de 1280 × 720 foi
 inspecionada. A verificação Chromium em produção também confere links, conteúdo
 e ausência de pageerror/requests externos ao abrir a home.
+
+## Prévias de partidas
+
+`GamePreviewLink.test.tsx` cobre hover/foco, posição após lance, orientação das
+pretas, Esc, blur, rolagem externa, resize, passagem do ponteiro para a tooltip,
+erros, jogo ausente, histórico inválido e descarte de respostas atrasadas.
+Os testes de LocalGamesPage e FirebasePage verificam integração, ausência de
+mutações/comandos, consulta remota somente ao abrir com o proprietário atual e
+remoção da prévia ao perder acesso. `e2e/game-preview.spec.ts` cobre hover,
+teclado, navegação, ausência de alteração no armazenamento e limites da tooltip
+nas três resoluções de referência. Não usa Firebase nem serviços externos.
