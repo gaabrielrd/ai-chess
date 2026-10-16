@@ -100,6 +100,7 @@ it('recarrega erro de gravação e não mantém conteúdo quando leitura é nega
   act(() => fail({ code: 'permission-denied' }));
   expect(screen.getByText(/Acesso negado/)).toBeInTheDocument();
   expect(screen.queryByRole('grid')).not.toBeInTheDocument();
+  expect(screen.queryByRole('meter')).not.toBeInTheDocument();
 });
 
 it('confirma desistência e exclusão, permite cancelar, e consulta jogo encerrado', async () => {
@@ -454,3 +455,61 @@ it('configura a próxima IA durante geração e mantém o histórico do modelo a
   );
   expect(screen.getByText('Gemini 3.5 Flash-Lite · Padrão do modelo')).toBeInTheDocument();
 });
+
+it.each(['w', 'b'] as const)(
+  'avalia a posição exibida com humano %s sem comandar jogadas extras',
+  async (human) => {
+    open(
+      remoteFixture({
+        human,
+        ai: { phase: 'thinking', attempts: 1, leaseUntil: Date.now() + 270000 },
+      }),
+    );
+    const meter = screen.getByRole('meter', { name: 'Vantagem das brancas' });
+    await waitFor(() => expect(meter).toHaveAttribute('aria-busy', 'false'));
+    expect(meter).toHaveAttribute('data-white-at', human === 'w' ? 'bottom' : 'top');
+    expect(service.command).not.toHaveBeenCalled();
+    const chess = replay({ moves: [] }).chess;
+    const moves: RemotePly[] = ['e2e4', 'd7d5', 'e4d5', 'g8f6'].map((uci) => {
+      const move = chess.move(uci);
+      return {
+        from: move.from,
+        to: move.to,
+        san: move.san,
+        source: move.color === human ? 'human' : 'ai',
+        at: '2026-10-16T00:00:00Z',
+      };
+    });
+    act(() =>
+      emit(
+        remoteFixture({
+          human,
+          revision: 4,
+          moves,
+          ai: { phase: 'thinking', attempts: 1, leaseUntil: Date.now() + 270000 },
+        }),
+        true,
+      ),
+    );
+    const updated = screen.getByRole('meter');
+    await waitFor(() => expect(updated).toHaveAttribute('aria-busy', 'false'));
+    expect(Number(updated.getAttribute('aria-valuenow'))).toBeGreaterThan(0.2);
+    expect(updated.getAttribute('aria-valuetext')).toContain(
+      human === 'w' ? 'Brancas (você)' : 'Brancas (IA)',
+    );
+    expect(service.command).not.toHaveBeenCalled();
+    act(() =>
+      emit(
+        remoteFixture({
+          human,
+          revision: 5,
+          moves,
+          status: 'finished',
+          outcome: { winner: null, reason: 'Empate acordado' },
+        }),
+        true,
+      ),
+    );
+    expect(screen.getByRole('meter')).toHaveAttribute('aria-valuetext', 'Empate: Empate acordado');
+  },
+);

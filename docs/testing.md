@@ -210,3 +210,7 @@ catálogo indisponível e recuperação. A tela de jogo testa mudança durante g
 e retomada de histórico com modelos diferentes. O gate test:rules executa também
 scripts/firebase/models.test.mjs: evidências concorrentes preservadas, isolamento
 por membro e revogação durante abertura legal, sem chamar o provedor real.
+
+Os testes de RemoteGamePage verificam a barra real com as duas cores, atualização
+da posição recebida, resultado de empate e remoção após acesso negado. A avaliação
+não gera comandos extras para o backend; Firebase é simulado nesses testes.

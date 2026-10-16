@@ -379,8 +379,10 @@ com carregamento, erro e anúncio textual. Escala visual satura em ±10 peões s
 alterar o número informado. Não representa probabilidade ou análise certificada.
 
 O layout base de partidas continua compartilhado com a tela conectada. A classe
-`withEvaluation`, aplicada somente na tela local, reserva a largura da barra e
-alinha os jogadores; a tela remota mantém as medidas anteriores.
+`withEvaluation` reserva a largura da barra e alinha os jogadores. As telas local
+e conectada usam a mesma composição com EvaluationBar; no jogo conectado o
+rótulo do adversário é IA. A análise acompanha a posição exibida, inclusive lance
+provisório e eventual reconciliação, sem emitir comandos ou chamar o Gemini.
 
 ### Feedback e reconciliação das partidas IA
 

@@ -1,4 +1,4 @@
-import { aiLabel, AI_MODELS, THINKING_LABELS } from '@/features/ai-player';
+import { EvaluationBar, aiLabel, AI_MODELS, THINKING_LABELS } from '@/features/ai-player';
 import { GameAiSettings } from './GameAiSettings';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
@@ -70,7 +70,7 @@ export function RemoteGamePage({
           }
         />
       )}
-      <div className={styles.layout}>
+      <div className={`${styles.layout} ${styles.withEvaluation}`}>
         <section aria-label="Partida" className={styles.boardArea}>
           <h1 className={styles.pageTitle}>Partida contra IA</h1>
           <div className={styles.player}>
@@ -84,15 +84,23 @@ export function RemoteGamePage({
             </span>
             <span className={styles.colorTag}>{game.human === 'w' ? 'Pretas' : 'Brancas'}</span>
           </div>
-          <ChessBoard
-            key={game.id}
-            position={game}
-            human={game.human}
-            disabled={blocked || !!game.outcome || !humanTurn || !!game.drawOffer}
-            onMove={(move) => {
-              void state.action('move', { move });
-            }}
-          />
+          <div className={styles.boardWithEvaluation}>
+            <EvaluationBar
+              position={game}
+              human={game.human}
+              outcome={game.outcome}
+              opponentLabel="IA"
+            />
+            <ChessBoard
+              key={game.id}
+              position={game}
+              human={game.human}
+              disabled={blocked || !!game.outcome || !humanTurn || !!game.drawOffer}
+              onMove={(move) => {
+                void state.action('move', { move });
+              }}
+            />
+          </div>
           <div className={styles.player}>
             <span className={styles.avatar}>
               <UserRound className="icon" aria-hidden="true" />

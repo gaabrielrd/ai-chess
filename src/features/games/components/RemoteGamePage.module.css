@@ -69,3 +69,10 @@
   max-height: 6lh;
   overflow: auto;
 }
+
+.withEvaluation {
+  composes: withEvaluation from './LocalGamesPage.module.css';
+}
+.boardWithEvaluation {
+  composes: boardWithEvaluation from './LocalGamesPage.module.css';
+}

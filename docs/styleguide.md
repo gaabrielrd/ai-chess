@@ -40,7 +40,7 @@ região rolável por teclado, com último lance destacado e visível automaticam
 Em janelas com altura inferior a 620 px, a página admite rolagem para preservar
 um tabuleiro legível. A interface continua voltada ao computador.
 
-Nas partidas locais, a barra de avaliação fica à esquerda do tabuleiro, com a
+Nas partidas locais e conectadas, a barra de avaliação fica à esquerda do tabuleiro, com a
 mesma altura das casas. Usa os tokens das peças para as faixas clara e escura,
 acompanha a orientação e exibe pontuação em peões abaixo. O meter fornece texto
 acessível, além de tooltip com jogador/cor em vantagem; carregamento, falha e

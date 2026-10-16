@@ -269,3 +269,9 @@ negativo para pretas), identificação de jogador/computador e estados de análi
 erro, mate e empate. Atualizar após jogadas e retomada, sem consultas externas.
 A análise é uma estimativa limitada do motor local, independente da dificuldade.
 Plano: [barra de avaliação](tasks/barra-avaliacao.md).
+
+A pedido do usuário em 2026-10-16, a mesma barra passa a estar disponível também
+nas partidas conectadas com IA. A estimativa continua sendo calculada pelo motor
+local sobre a posição exibida, sem chamadas adicionais ao modelo ou mudanças de
+autorização/persistência. Identifica o adversário como IA e acompanha atualizações
+e encerramento da partida. Plano: [barra nas partidas IA](tasks/barra-avaliacao-ia.md).

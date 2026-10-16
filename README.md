@@ -49,7 +49,7 @@ restaurado ao reabrir. Partidas antigas recebem Fácil sem perder o histórico.
 O motor usa material e posição das peças para buscar 1, 2 ou 3 meios-lances,
 com limite de 10.000 nós/1,2 s nas buscas adicionais e pausas cooperativas.
 É um adversário simples, sem classificação Elo.
-A barra ao lado do tabuleiro estima a vantagem da posição em peões: valores
+Nas partidas locais e contra IA, a barra ao lado do tabuleiro estima a vantagem da posição em peões: valores
 positivos favorecem brancas e negativos favorecem pretas. A faixa clara acompanha
 a orientação das brancas. Passe o ponteiro sobre a barra para identificar quem
 está em vantagem. A análise local busca até dois meios-lances, independente da

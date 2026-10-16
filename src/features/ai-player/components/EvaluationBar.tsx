@@ -7,6 +7,7 @@ interface Props {
   position: Position;
   human: Color;
   outcome: Outcome | null;
+  opponentLabel?: 'computador' | 'IA';
 }
 
 export function EvaluationBar(props: Props) {
@@ -18,7 +19,7 @@ export function EvaluationBar(props: Props) {
     />
   );
 }
-function CurrentEvaluation({ position, human, outcome }: Props) {
+function CurrentEvaluation({ position, human, outcome, opponentLabel = 'computador' }: Props) {
   const [evaluation, setEvaluation] = useState<PositionEvaluation | null>(null);
   const [error, setError] = useState(false);
   useEffect(() => {
@@ -35,7 +36,7 @@ function CurrentEvaluation({ position, human, outcome }: Props) {
   }, [position, outcome]);
 
   const player = (color: Color) =>
-    `${color === 'w' ? 'Brancas' : 'Pretas'} (${color === human ? 'você' : 'computador'})`;
+    `${color === 'w' ? 'Brancas' : 'Pretas'} (${color === human ? 'você' : opponentLabel})`;
   let score = 0;
   let label = error ? 'Avaliação indisponível' : 'Analisando posição';
   let short = error ? '—' : '…';
