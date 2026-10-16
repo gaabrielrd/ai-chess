@@ -88,9 +88,9 @@ export function EvaluationBar({ position, human, outcome, opponentLabel = 'compu
     if (loading) label += '; atualizando avaliação, valor da posição anterior';
     else if (error) label = 'Avaliação indisponível; exibindo última avaliação: ' + label;
   }
-  if (!outcome && !loading && evaluation && !error && analysis.depth > 0) {
+  if (!outcome && !loading && evaluation && analysis.depth > 0) {
     label += `; profundidade ${analysis.depth} meios-lances`;
-    if (analysis.deepening) label += '; aprofundando análise';
+    if (!error && analysis.deepening) label += '; aprofundando análise';
   }
   const whiteShare = 50 + score * 5;
   return (
@@ -117,6 +117,11 @@ export function EvaluationBar({ position, human, outcome, opponentLabel = 'compu
       </div>
       <figcaption className={styles.score} aria-live="polite" aria-atomic="true">
         <span aria-hidden="true">{short}</span>
+        {!finished && (
+          <span className={styles.depth} aria-hidden="true">
+            Prof. {loading ? '…' : analysis.depth > 0 ? analysis.depth : '—'}
+          </span>
+        )}
         <span className={styles.srOnly}>{label}</span>
       </figcaption>
     </figure>

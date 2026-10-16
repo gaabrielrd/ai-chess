@@ -46,6 +46,7 @@ describe('barra de avaliação', () => {
     vi.mocked(analyzePosition).mockReturnValue(new Promise(() => {}));
     render(<EvaluationBar position={initial} human="w" outcome={null} />);
     expect(screen.getByText('Analisando posição')).toBeInTheDocument();
+    expect(screen.getByText('Prof. …')).toBeInTheDocument();
     expect(screen.getByRole('meter')).toHaveAttribute('aria-busy', 'true');
   });
   it.each<PositionEvaluation>([
@@ -94,6 +95,7 @@ describe('barra de avaliação', () => {
     vi.mocked(analyzePosition).mockRejectedValue(new Error('falha'));
     render(<EvaluationBar position={initial} human="w" outcome={null} />);
     expect(await screen.findByText('Avaliação indisponível')).toBeInTheDocument();
+    expect(screen.getByText('Prof. —')).toBeInTheDocument();
   });
   it('cancela e descarta resultado antigo ao receber posição nova', async () => {
     let resolveOld!: (evaluation: PositionEvaluation) => void;
@@ -231,12 +233,14 @@ it('publica apenas níveis completos na mesma barra e mantém valor durante apro
   act(() => publish({ evaluation: { kind: 'score', pawns: 1 }, depth: 2 }));
   expect(meter).toHaveAttribute('aria-busy', 'false');
   expect(meter).toHaveAttribute('data-depth', '2');
+  expect(screen.getByText('Prof. 2')).toBeInTheDocument();
   expect(meter).toHaveAttribute('data-deepening', 'true');
   expect(meter.getAttribute('aria-valuetext')).toContain('aprofundando análise');
   act(() => publish({ evaluation: { kind: 'score', pawns: 2 }, depth: 3 }));
   expect(screen.getByRole('meter')).toBe(meter);
   expect(meter).toHaveAttribute('aria-valuenow', '2');
   expect(meter).toHaveAttribute('data-depth', '3');
+  expect(screen.getByText('Prof. 3')).toBeInTheDocument();
   act(() => publish({ evaluation: { kind: 'score', pawns: 9 }, depth: 2 }));
   expect(meter).toHaveAttribute('aria-valuenow', '2');
   await act(async () => {
@@ -262,6 +266,7 @@ it('descarta progresso antigo após lance, encerramento e desmontagem', () => {
     'valor da posição anterior',
   );
   expect(screen.getByRole('meter')).toHaveAttribute('data-depth', '0');
+  expect(screen.getByText('Prof. …')).toBeInTheDocument();
   act(() => {
     callbacks[1]!({ evaluation: { kind: 'score', pawns: -2 }, depth: 1 });
     callbacks[0]!({ evaluation: { kind: 'score', pawns: 9 }, depth: 4 });
@@ -273,6 +278,7 @@ it('descarta progresso antigo após lance, encerramento e desmontagem', () => {
   expect(signals[1]!.aborted).toBe(true);
   act(() => callbacks[1]!({ evaluation: { kind: 'score', pawns: 5 }, depth: 4 }));
   expect(screen.getByRole('meter')).toHaveAttribute('aria-valuenow', '0');
+  expect(screen.queryByText(/^Prof\./)).not.toBeInTheDocument();
   view.unmount();
 });
 it('preserva última profundidade completa quando o worker falha', async () => {
@@ -288,5 +294,6 @@ it('preserva última profundidade completa quando o worker falha', async () => {
   );
   expect(screen.getByRole('meter')).toHaveAttribute('aria-valuenow', '2');
   expect(screen.getByRole('meter')).toHaveAttribute('data-depth', '3');
+  expect(screen.getByText('Prof. 3')).toBeInTheDocument();
   expect(screen.getByRole('meter')).toHaveAttribute('data-deepening', 'false');
 });

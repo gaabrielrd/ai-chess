@@ -26,6 +26,7 @@
   top: 0;
 }
 .score {
+  position: relative;
   text-align: center;
   line-height: var(--leading-tight);
   color: var(--ink);
@@ -45,4 +46,13 @@
   .white {
     transition: none;
   }
+}
+
+.depth {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  inset-inline: 0;
+  color: var(--ink-soft);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
 }

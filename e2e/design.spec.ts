@@ -37,6 +37,9 @@ for (const viewport of [
     const evaluation = page.getByRole('meter', { name: 'Vantagem das brancas' });
     await expect(evaluation).toHaveAttribute('aria-busy', 'false');
     await expect(evaluation).toBeInViewport();
+    const visibleDepth = page.getByText(/^Prof\. \d+$/);
+    await expect(visibleDepth).toBeInViewport();
+    expect((await visibleDepth.boundingBox())!.y).toBeGreaterThan(bounds.y + bounds.height);
     const barBounds = (await evaluation.boundingBox())!;
     expect(barBounds.height).toBeCloseTo(bounds.height, 0);
     expect(barBounds.x + barBounds.width).toBeLessThan(bounds.x);

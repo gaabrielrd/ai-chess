@@ -353,7 +353,9 @@ assets ficam fora do escopo.
 
 A pedido do usuário, continuar a busca da avaliação enquanto a posição não muda,
 publicando somente profundidades completas e preservando a pontuação anterior.
-A profundidade em meios-lances fica disponível no tooltip/texto acessível. O
+A profundidade concluída aparece abaixo da pontuação como Prof. N e também
+no tooltip/texto acessível. Antes do primeiro resultado, mostrar Prof. …; sem
+nível válido, Prof. —. Partidas encerradas não mostram a linha. O
 cálculo é local, em Web Worker, tanto no modo local quanto Gemini, independente
 do nível do adversário e sem comandos, gravações ou chamadas à IA.
 

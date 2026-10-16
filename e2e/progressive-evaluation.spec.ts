@@ -44,6 +44,7 @@ test('avalia níveis adicionais na mesma posição, suspende e retoma sem gravar
   await expect(meter).toHaveAttribute('aria-busy', 'false');
   await expect(meter).toHaveAttribute('data-deepening', 'true');
   expect(await meter.getAttribute('aria-valuetext')).toContain('profundidade');
+  await expect(page.getByText(/^Prof\. \d+$/)).toBeVisible();
   expect(await meter.evaluate((element, previous) => element === previous, original)).toBe(true);
   expect(await page.evaluate(() => localStorage.getItem('ai-chess:local:v1'))).toBe(before);
   await page.evaluate(() => {
@@ -51,6 +52,7 @@ test('avalia níveis adicionais na mesma posição, suspende e retoma sem gravar
     document.dispatchEvent(new Event('visibilitychange'));
   });
   const paused = await meter.getAttribute('data-depth');
+  await expect(page.getByText(`Prof. ${paused}`)).toBeVisible();
   // Allow a worker checkpoint to run: no further complete levels are published while hidden.
   await page.waitForTimeout(300);
   expect(await meter.getAttribute('data-depth')).toBe(paused);
@@ -65,6 +67,7 @@ test('avalia níveis adicionais na mesma posição, suspende e retoma sem gravar
   await page.getByRole('button', { name: 'Confirmar', exact: true }).click();
   await expect(meter).toHaveAttribute('data-deepening', 'false');
   await expect(meter).toHaveAttribute('aria-valuetext', /Desistência/);
+  await expect(page.getByText(/^Prof\./)).toHaveCount(0);
   const result = await meter.getAttribute('aria-valuetext');
   await page.waitForTimeout(200);
   expect(await meter.getAttribute('aria-valuetext')).toBe(result);

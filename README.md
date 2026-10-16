@@ -54,7 +54,7 @@ positivos favorecem brancas e negativos favorecem pretas. A faixa clara acompanh
 a orientação das brancas. Passe o ponteiro sobre a barra para identificar quem
 está em vantagem. A análise local aprofunda a árvore enquanto a posição não muda, em um Web Worker
 independente da dificuldade do adversário. A barra conserva o último nível
-completo e informa a profundidade no tooltip. A busca suspende em aba oculta e
+completo e mostra a profundidade abaixo da pontuação e no tooltip. A busca suspende em aba oculta e
 é cancelada após novo lance ou término. Continua sendo uma estimativa limitada,
 não uma probabilidade de vitória.
 

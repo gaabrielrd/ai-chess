@@ -359,3 +359,12 @@ de chess. O build de produção não demonstrava funcionamento em desenvolviment
 `check-architecture.test.mjs` aceita a entrada pública específica chess/worker e
 recusa seus internos, outras entradas worker não autorizadas e dependência de
 shared em domínio. A entrada reexporta o domínio existente, sem duplicar lógica.
+
+## Profundidade visível da avaliação
+
+EvaluationBar.test.tsx verifica Prof. N atualizando com os níveis completos,
+Prof. … ao iniciar outra posição, Prof. — em falha sem resultado, último nível
+mantido após falha parcial e remoção no encerramento. A linha usa o mesmo estado
+da avaliação, sem nova busca. Os E2E de progressão e desenvolvimento verificam
+visibilidade sem hover; design.spec.ts confirma que fica abaixo da barra e no
+viewport nas três resoluções, preservando tamanho, posição e ausência de rolagem.

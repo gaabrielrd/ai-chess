@@ -32,6 +32,7 @@ for (const mode of ['local', 'Gemini'] as const) {
       .poll(async () => Number(await meter.getAttribute('data-depth')), { timeout: 15000 })
       .toBeGreaterThanOrEqual(3);
     await expect(meter).toHaveAttribute('aria-busy', 'false');
+    await expect(page.getByText(/^Prof\. \d+$/)).toBeVisible();
     await expect(meter).toHaveAttribute('data-deepening', 'true');
     expect(await meter.getAttribute('aria-valuetext')).not.toContain('indisponível');
     const workers = page.workers();

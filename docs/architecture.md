@@ -565,7 +565,8 @@ O contador de repetições descarta posições com contagem zero ao desfazer ram
 limitando esse mapa ao histórico e caminho ativo mesmo em buscas prolongadas.
 
 A primeira profundidade concluída libera aria-busy; data-deepening identifica a
-continuação e o tooltip/texto acessível informa o nível. A barra mantém a última
+continuação; a linha Prof. N abaixo da pontuação e o tooltip/texto acessível
+informam o nível concluído da posição atual. A barra mantém a última
 pontuação durante níveis adicionais e enquanto recebe outra posição. Somente
 posição e término reiniciam a operação; tema/configuração/metadados não entram
 na chave. Resultado encerrado sempre prevalece. A análise não grava dados nem
