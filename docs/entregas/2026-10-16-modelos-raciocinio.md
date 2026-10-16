@@ -32,7 +32,8 @@ ou para a próxima chamada de uma partida existente, preservando a chamada ativa
 - [x] Configuração nova sobrevive à resposta da chamada anterior.
 - [x] UI mostra somente opções aprovadas para jogar e níveis documentados para testar.
 - [x] Publicar as duas funções atualizadas, conforme autorização do proprietário.
-- [ ] Executar os testes reais dos novos pares e registrar resultados no projeto.
+- [x] Receber confirmação do proprietário de respostas corretas dos três modelos em teste real.
+- [ ] Conferir individualmente todos os pares de modelo/raciocínio; o relato não discrimina os níveis testados.
 
 ## Arquivos alterados
 
@@ -100,8 +101,9 @@ tokens, raciocínio interno e publicação de outras funções. Sem novas depend
 
 ## Limitações e pendências conhecidas
 
-- As funções foram publicadas. Validação real dos novos pares depende de
-  execução com conta aprovada/App Check; publicação e consulta da CLI não comprovam inferência.
+- As funções foram publicadas e o proprietário confirmou respostas corretas dos
+  três modelos. A disponibilidade individual de cada par continua sendo determinada
+  pela evidência de teste salva no backend.
 - O proprietário autorizou explicitamente esta publicação em 2026-10-16,
   após revisão da implementação e das validações locais.
 - Evidência mostra sucesso anterior, não disponibilidade futura. Níveis altos
@@ -155,3 +157,16 @@ aiChessGame: HTTP 401, UNAUTHENTICATED
 
 Após registrar a evidência, check:docs e git diff --check passaram. A implementação
 permanece a mesma da validação completa anterior; esta etapa alterou documentação.
+
+## Confirmação dos testes reais pelo proprietário — 2026-10-16
+
+Após a publicação, o proprietário informou na conversa: “testei os modelos e todos
+respondem corretamente”. Registramos essa confirmação para Gemini 3.5 Flash-Lite,
+Gemini 3.8 Flash e Gemini 4 Argon, os três modelos do catálogo disponível.
+
+A evidência é o relato do proprietário; o agente não executou essas inferências.
+O relato não enumera níveis de raciocínio nem comprova os 13 pares individualmente.
+As evidências privadas já gravadas pelo teste continuam sendo a fonte para liberar
+cada combinação na criação e em Configurar IA. Testar uma partida completa,
+trocar a configuração durante geração e retomar o histórico permanecem no roteiro
+manual de verificação acima.

@@ -81,6 +81,7 @@ Catálogo documentado, teste individual com evidência privada no backend e sele
 por chamada implementados. O padrão anteriormente validado continua disponível;
 os outros 12 pares ficam como candidatos até teste real. A revisão de configuração
 não invalida a chamada ativa. As duas funções foram publicadas com autorização explícita do proprietário.
-Evidências reais de cada novo par continuam pendentes; não marcar a validação real como concluída
-com base nos testes simulados. Ver [plano](modelos-raciocinio.md) e
+Após a publicação, o proprietário confirmou na conversa que os três modelos
+respondem corretamente. O relato não discrimina níveis: a liberação de cada par
+continua dependendo da evidência individual salva pelo teste no backend. Ver [plano](modelos-raciocinio.md) e
 [ADR 0020](../decisions/0020-catalogo-validado-e-configuracao-da-ia.md).
